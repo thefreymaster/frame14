@@ -165,6 +165,19 @@ describe("the tile columns", () => {
     expect(displayLightName("Lights")).toBe("Lights");
     expect(displayLightName("Lightsaber Lamp")).toBe("Lightsaber Lamp");
   });
+
+  // 0.181.1: and a plug's the word Outlet — Home Assistant puts the device's
+  // name before the switch's, and a HomeKit plug's switch is "Outlet".
+  it("shows a switch's name without the word Outlet", () => {
+    expect(displayLightName("Christmas Tree Outlet")).toBe("Christmas Tree");
+    expect(displayLightName("Christmas Tree (iHome) Outlet")).toBe(
+      "Christmas Tree (iHome)",
+    );
+    expect(displayLightName("Porch Outlets")).toBe("Porch");
+    expect(displayLightName("Outlet Lights")).toBe("Outlet Lights");
+    expect(displayLightName("Outlet")).toBe("Outlet");
+    expect(displayLightName("Outletter Lamp")).toBe("Outletter Lamp");
+  });
 });
 
 describe("lightEntry", () => {

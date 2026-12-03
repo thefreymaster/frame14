@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.181.1
+
+- Changed: the Christmas tree's switch is on the Lights page, in its room, with the tree icon Home Assistant gives it. The `light_entities` option's default now lists the tree's plug, `switch.living_room_christmas_tree_ihome_outlet`, where it listed `switch.ihome_smartplug_05b4df_outlet`, a plug Home Assistant no longer has. An install that has saved its own `light_entities` keeps its list: add the tree's switch there in the add-on's Configuration tab. A switch shows the icon set for it in Home Assistant in place of the plug icon, as lights do.
+- Changed: a tile on the Lights page and the Home card drops the word "Outlet" from a switch's name, as it drops "Light" from a light's: "Christmas Tree Outlet" reads "Christmas Tree". Home Assistant names a HomeKit plug's switch "Outlet" after its device; the name in Home Assistant is unchanged, and a name that is only "Outlet" stays as it is.
+
 ## 0.181.0
 
 - Added: while an update of Frame14 is being installed, the header shows a pair of arrows turning among its status icons, on every device — whether the install was started from Settings' Software card, from another device or from Home Assistant's add-on page. Resting a pointer on it says which version ("A new version v0.181.0 is being installed"); a tap opens a small menu saying the same, since a touch screen has no tooltips. It goes when the install is over.

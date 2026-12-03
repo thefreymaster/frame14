@@ -52,11 +52,14 @@ export const LIGHT_TILE_COLUMNS_CARD = "repeat(auto-fill, minmax(10rem, 1fr))";
  * A light's name as the tile shows it (0.139, the user: "drop the word lights
  * from any room that has it"): "Kitchen Cabinet Lights" is "Kitchen Cabinet",
  * "Kid's Hatch Light" "Kid's Hatch" — the word is the page's; a name that is
- * only that word keeps it.
+ * only that word keeps it. A plug's word Outlet too (0.181.1, the user: "drop
+ * the word outlet"): Home Assistant names a HomeKit plug's switch "Outlet"
+ * after its device, so the Christmas tree's was "Christmas Tree Outlet" — the
+ * tile's icon says what it is.
  */
 export function displayLightName(name: string): string {
   const trimmed = name
-    .replace(/\s*\blights?\b\s*/gi, " ")
+    .replace(/\s*\b(?:lights?|outlets?)\b\s*/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
   return trimmed || name;

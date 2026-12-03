@@ -1,5 +1,5 @@
 name: Frame14
-version: "0.181.0"
+version: "0.181.1"
 slug: frame14
 description: A wall-frame dashboard for Home Assistant — rooms, climate, energy, cameras, calendar and a photo slideshow
 url: https://github.com/thefreymaster/frame14
@@ -45,7 +45,7 @@ options:
     - "switch.sonoff_1001816bdb"
     - "light.dining_room_chandelier"
     - "light.front_yard"
-    - "switch.ihome_smartplug_05b4df_outlet"
+    - "switch.living_room_christmas_tree_ihome_outlet"
     - "light.front_porch"
     - "light.hue_ambiance_lamp_1"
     - "light.lizs_lamp"

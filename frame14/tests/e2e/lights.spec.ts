@@ -425,4 +425,37 @@ test.describe("the Lights page", () => {
     await expect(dialog).toBeHidden();
     await expect.poll(() => labels(board(page, "Favorites"))).toEqual(["Smart Plug: On"]);
   });
+
+  // 0.181.1: the Christmas tree's plug is a switch, and it wears the tree
+  // Home Assistant sets for it (mdi:pine-tree) in place of the outlet — the
+  // moment it is set there, on its tile and in its drawer — and a tap turns
+  // the tree on as any tile's does. Its tile drops the word Outlet, as a
+  // light's drops Light ("drop the word outlet"); the drawer's title is Home
+  // Assistant's name, as a light's is.
+  test("a switch wears the icon Home Assistant sets for it, as the Christmas tree's does", async ({ page, request }) => {
+    await page.goto("/lights");
+    const switches = board(page, "Switches");
+    const plug = switches.getByRole("button", { name: /^Smart Plug: / });
+    // No icon set in Home Assistant: the outlet.
+    await expect(plug.locator("svg")).toHaveCount(1);
+    await expect(plug.locator("[data-mdi-icon]")).toHaveCount(0);
+
+    await stub(request, "/_stub/state", {
+      entity_id: "switch.ihome_smartplug_05b4df_outlet",
+      attributes: { friendly_name: "Christmas Tree Outlet", icon: "mdi:pine-tree" },
+    });
+    const tree = switches.getByRole("button", { name: /^Christmas Tree: / });
+    await expect(tree).toHaveAttribute("aria-label", "Christmas Tree: Off");
+    await expect(tree.locator("[data-mdi-icon=pine-tree]")).toHaveCSS("mask-image", /\/api\/icon\/pine-tree/);
+    await expect(tree.locator("svg")).toHaveCount(0);
+    expect((await page.request.get("/api/icon/pine-tree")).status()).toBe(200);
+
+    await tree.click();
+    await expect(tree).toHaveAttribute("aria-label", "Christmas Tree: On");
+
+    await hold(page, tree);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Christmas Tree Outlet" })).toBeVisible();
+    await expect(dialog.locator("[data-mdi-icon=pine-tree]")).toBeVisible();
+  });
 });

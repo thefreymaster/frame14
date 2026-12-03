@@ -22,7 +22,7 @@ process.on("unhandledRejection", (reason) => {
 
 import { INGRESS_PORT, PORT } from "./config.js";
 import { allowSocket, refuseCrossSite } from "./origin-guard.js";
-import { lightsConfig, refreshLightAreas, scheduleLightAreasRefresh } from "./ha-areas.js";
+import { lightsConfig, refreshLightAreas, scheduleLightAreasRefresh, vacuumAreaIds } from "./ha-areas.js";
 import {
   startHaSocket,
   getState,
@@ -390,6 +390,9 @@ httpServer.listen(PORT, () => {
     onRegistryChanged: () => scheduleLightAreasRefresh(io),
     // The lights a page may call: the ones the pages show, rooms and all.
     lights: () => lightsConfig().lights,
+    // The areas a vacuum may be sent to clean: those Home Assistant has
+    // matched to its rooms.
+    vacuumAreas: vacuumAreaIds,
     // An automation's `frame14_notify`: to every phone that turned them on.
     // One that names a `camera` opens the camera's still from that moment
     // (seen.js), taken before it goes.

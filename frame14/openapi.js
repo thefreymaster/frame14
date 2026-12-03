@@ -326,7 +326,7 @@ export const openApiDocument = {
         operationId: "getEntities",
         summary: "The entity configuration, with the lights by room",
         description:
-          "The entity ids the add-on is configured with (options.json, or frame14.json outside the add-on). `lights` is the explicit light_entities list grown by every light in the configured light_areas, and `rooms` groups the lights and switches by Home Assistant area — the configured areas first, then any other area a light is in — each with the configured `cameras` in it (0.144: a camera's full screen carries its room's lights). `unraid` (0.151.0) is every server Home Assistant's Unraid integration has, found in the registries by unique id: its CPU and memory sensors, its containers (each one's switch, read for its state and Docker's status — the page is read only and the server won't switch it — and its CPU and memory sensors while those are enabled) and its VMs (each one's switch, read the same way), for the Unraid page. Until the registries have been read, `lights` is the explicit list and `rooms` and `unraid` are empty. `stocks` (0.179.0) is the Stocks page's tickers — empty without a `finnhub_api_key`. Pushed again over Socket.IO (\"entities\") when any of them change.",
+          "The entity ids the add-on is configured with (options.json, or frame14.json outside the add-on). `lights` is the explicit light_entities list grown by every light in the configured light_areas, and `rooms` groups the lights and switches by Home Assistant area — the configured areas first, then any other area a light is in — each with the configured `cameras` in it (0.144: a camera's full screen carries its room's lights). `unraid` (0.151.0) is every server Home Assistant's Unraid integration has, found in the registries by unique id: its CPU and memory sensors, its containers (each one's switch, read for its state and Docker's status — the page is read only and the server won't switch it — and its CPU and memory sensors while those are enabled) and its VMs (each one's switch, read the same way), for the Unraid page. Until the registries have been read, `lights` is the explicit list and `rooms` and `unraid` are empty. `stocks` (0.179.0) is the Stocks page's tickers — empty without a `finnhub_api_key`. `vacuumRooms` (0.182.0) is each vacuum's rooms to clean. Pushed again over Socket.IO (\"entities\") when any of them change.",
         responses: {
           200: {
             description: "The entity configuration.",
@@ -350,6 +350,23 @@ export const openApiDocument = {
                     },
                     climate: { type: "array", items: { type: "string" } },
                     vacuums: { type: "array", items: { type: "string" } },
+                    vacuumRooms: {
+                      type: "object",
+                      description:
+                        "Each configured vacuum's rooms (0.182.0): the Home Assistant areas its entity settings match to its segments, for `vacuum.clean_area`, each on the vacuum's map its segments are on (`map`, the floor; null where the integration has none). Read from the vacuum's registry entry; empty until areas are matched.",
+                      additionalProperties: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            id: { type: "string", example: "kitchen" },
+                            name: { type: "string", example: "Kitchen" },
+                            map: { type: "string", nullable: true, example: "First Floor" },
+                          },
+                        },
+                      },
+                      example: { "vacuum.roborock_q5_pro": [{ id: "kitchen", name: "Kitchen", map: "First Floor" }] },
+                    },
                     fans: { type: "array", items: { type: "string" } },
                     stocks: {
                       type: "array",

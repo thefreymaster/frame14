@@ -6,11 +6,13 @@ import { VacuumPanel } from "../components/VacuumPanel";
 import { EmptyState } from "../components/ui/empty-state";
 import { useEntitiesConfig } from "../hooks/useEntitiesConfig";
 import { useVacuumMaps, type VacuumMap } from "../hooks/useVacuum";
+import type { VacuumRoom } from "../lib/vacuum";
 
 // Stable empties while the config and the maps load (useEntities re-subscribes
 // when an array changes identity).
 const NO_VACUUMS: string[] = [];
 const NO_MAPS: VacuumMap[] = [];
+const NO_ROOMS: VacuumRoom[] = [];
 
 /** The robot vacuums: one VacuumPanel each. */
 export function Vacuum() {
@@ -31,7 +33,12 @@ export function Vacuum() {
         </Board>
       ) : (
         ids.map((id) => (
-          <VacuumPanel key={id} entityId={id} maps={maps.get(id) ?? NO_MAPS} />
+          <VacuumPanel
+            key={id}
+            entityId={id}
+            maps={maps.get(id) ?? NO_MAPS}
+            rooms={config?.vacuumRooms?.[id] ?? NO_ROOMS}
+          />
         ))
       )}
     </PageShell>

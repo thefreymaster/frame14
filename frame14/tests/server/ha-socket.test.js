@@ -79,6 +79,8 @@ beforeAll(async () => {
       onNotify,
       onClip,
       lights: () => ["light.living_room", "switch.ihome_smartplug_05b4df_outlet", "light.lady_lamp"],
+      // The areas matched to the vacuum's rooms, as ha-areas.js hands them over.
+      vacuumAreas: (id) => (id === "vacuum.roborock_q5_pro" ? ["kitchen", "living_room", "primary_bedroom"] : []),
     });
   });
 });
@@ -158,6 +160,14 @@ describe("callService", () => {
       { domain: "fan", service: "set_percentage", entity_id: "fan.x", percentage: 101 },
       { domain: "vacuum", service: "start", entity_id: "vacuum.other" },
       { domain: "vacuum", service: "explode", entity_id: "vacuum.roborock_q5_pro" },
+      // clean_area (0.182.0): the vacuum's own matched areas, as a list, alone.
+      { domain: "vacuum", service: "clean_area", entity_id: "vacuum.roborock_q5_pro" },
+      { domain: "vacuum", service: "clean_area", entity_id: "vacuum.roborock_q5_pro", cleaning_area_id: [] },
+      { domain: "vacuum", service: "clean_area", entity_id: "vacuum.roborock_q5_pro", cleaning_area_id: "kitchen" },
+      { domain: "vacuum", service: "clean_area", entity_id: "vacuum.roborock_q5_pro", cleaning_area_id: ["kitchen", "basement"] },
+      { domain: "vacuum", service: "clean_area", entity_id: "vacuum.roborock_q5_pro", cleaning_area_id: [{ area: "kitchen" }] },
+      { domain: "vacuum", service: "clean_area", entity_id: "vacuum.roborock_q5_pro", cleaning_area_id: Array(33).fill("kitchen") },
+      { domain: "vacuum", service: "clean_area", entity_id: "vacuum.other", cleaning_area_id: ["kitchen"] },
       { domain: "button", service: "press", entity_id: "button.random" },
       // A media player takes play_media alone (the assist reply) since the
       // Media page went (0.145.0): its turn_off would reach any TV otherwise.
@@ -264,6 +274,17 @@ describe("callService", () => {
     await expect(ha.callService({ domain: "vacuum", service: "pause", entity_id: "vacuum.roborock_q5_pro" })).resolves.toEqual({ ok: true });
     await until(() => ha.getState("vacuum.roborock_q5_pro").state === "paused");
     await expect(ha.callService({ domain: "vacuum", service: "set_fan_speed", entity_id: "vacuum.roborock_q5_pro", fan_speed: "max_plus" })).resolves.toEqual({ ok: true });
+    // A room (0.182.0): Home Assistant's clean_area with its matched areas,
+    // each once.
+    await expect(
+      ha.callService({ domain: "vacuum", service: "clean_area", entity_id: "vacuum.roborock_q5_pro", cleaning_area_id: ["kitchen", "kitchen"] }),
+    ).resolves.toEqual({ ok: true });
+    await until(() => ha.getState("vacuum.roborock_q5_pro").state === "cleaning");
+    expect(stub.calls().at(-1)).toEqual({
+      domain: "vacuum",
+      service: "clean_area",
+      data: { entity_id: "vacuum.roborock_q5_pro", cleaning_area_id: ["kitchen"] },
+    });
     const { printerEntities } = await import("../../printer-entities.js");
     const [pause] = printerEntities().buttons;
     await expect(ha.callService({ domain: "button", service: "press", entity_id: pause })).resolves.toEqual({ ok: true });

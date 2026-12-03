@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "../lib/queryClient";
 import { socket } from "../lib/socket";
 import type { UnraidServer } from "../lib/unraid";
+import type { VacuumRoom } from "../lib/vacuum";
 
 /** A room (a Home Assistant area) and the configured lights and switches in it. */
 export interface LightRoom {
@@ -93,6 +94,13 @@ export interface EntitiesConfig {
    * `finnhub_api_key` is set too: empty or absent, no Stocks page.
    */
   stocks?: string[];
+  /**
+   * Each configured vacuum's rooms (0.182.0, vacuum-rooms.js): the Home
+   * Assistant areas its entity settings match to its segments, by the
+   * vacuum's entity id. None until areas are matched; absent from a config
+   * restored from before it.
+   */
+  vacuumRooms?: Record<string, VacuumRoom[]>;
 }
 
 async function fetchEntitiesConfig(): Promise<EntitiesConfig> {

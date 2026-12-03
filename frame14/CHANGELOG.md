@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.182.0
+
+- Added: the Vacuum page can send the vacuum to a single room. A Room dropdown above Clean lists its rooms under the vacuum's maps, its floors: pick one and Clean cleans that room alone, or leave it on "All of First Floor" for a whole clean. Rooms on a floor the vacuum isn't on are shown but can't be picked, since it can only clean the map it is on. The rooms come from Home Assistant's own "Clean area" action, so they are set up there: open the vacuum's entity settings in Home Assistant and match each of its rooms to an area. A new match shows up on the page at once; until then, or for a vacuum that can't clean by area, the page is as before.
+
 ## 0.181.1
 
 - Changed: the Christmas tree's switch is on the Lights page, in its room, with the tree icon Home Assistant gives it. The `light_entities` option's default now lists the tree's plug, `switch.living_room_christmas_tree_ihome_outlet`, where it listed `switch.ihome_smartplug_05b4df_outlet`, a plug Home Assistant no longer has. An install that has saved its own `light_entities` keeps its list: add the tree's switch there in the add-on's Configuration tab. A switch shows the icon set for it in Home Assistant in place of the plug icon, as lights do.

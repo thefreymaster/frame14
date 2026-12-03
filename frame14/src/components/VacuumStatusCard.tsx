@@ -14,6 +14,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import NumberFlow from "@number-flow/react";
+import { useState } from "react";
 import {
   IoFlash,
   IoHomeOutline,
@@ -22,12 +23,19 @@ import {
   IoPlay,
 } from "react-icons/io5";
 import type { VacuumModel } from "../hooks/useVacuum";
-import { callVacuumService } from "../lib/callService";
+import { callVacuumService, cleanVacuumAreas } from "../lib/callService";
 import { fmtDuration, fmtWhen, sentenceCase } from "../lib/format";
-import { fanSpeedLabel, vacuumState } from "../lib/vacuum";
+import {
+  fanSpeedLabel,
+  roomReachable,
+  vacuumState,
+  type VacuumRoom,
+} from "../lib/vacuum";
 import { Board } from "./Board";
 import { SectionTitle } from "./SectionTitle/SectionTitle";
+import { ALL_ROOMS, VacuumRoomSelect } from "./VacuumRoomSelect";
 import { SegmentedControl } from "./ui/segmented-control";
+import { toaster } from "./ui/toaster";
 import { TbVacuumCleaner } from "react-icons/tb";
 
 function fmtArea(area: number | null, unit: string): string {
@@ -39,10 +47,19 @@ function fmtArea(area: number | null, unit: string): string {
  * A vacuum's state and controls: its name and state (Charging while docked
  * and charging) in the header, any error, the battery as a big figure over a
  * bar, the clean's progress while it runs, the clean's area and time and when
- * it last ran, the suction setting, and Clean / Pause / Resume, Dock and
- * Locate.
+ * it last ran, the suction setting, the room to clean where Home Assistant
+ * has matched its rooms to areas (0.182.0), and Clean / Pause / Resume, Dock
+ * and Locate. Clean with a room picked sends it there alone
+ * (vacuum.clean_area); with none, everywhere.
  */
-export function VacuumStatusCard({ vacuum }: { vacuum: VacuumModel }) {
+export function VacuumStatusCard({
+  vacuum,
+  rooms,
+}: {
+  vacuum: VacuumModel;
+  rooms: VacuumRoom[];
+}) {
+  const [picked, setPicked] = useState(ALL_ROOMS);
   const { label, palette } = vacuumState(vacuum.state, vacuum.charging);
   const offline = vacuum.state === "unavailable" || vacuum.loading;
   const busy = ["cleaning", "returning", "paused"].includes(vacuum.state);
@@ -66,6 +83,29 @@ export function VacuumStatusCard({ vacuum }: { vacuum: VacuumModel }) {
         ? { service: "start" as const, text: "Resume", icon: <IoPlay /> }
         : { service: "start" as const, text: "Clean", icon: <IoPlay /> };
   const docked = vacuum.state === "docked" || vacuum.state === "returning";
+  // The room Clean goes to: none once it is no longer offered — matched to no
+  // area any more, or on a map the vacuum has since left.
+  const room = rooms.find(
+    (r) => r.id === picked && roomReachable(r, vacuum.currentMap),
+  );
+  // While a clean runs or waits to resume, Pause and Resume are about that
+  // clean: a room picked then would go nowhere.
+  const roomsLocked =
+    offline || vacuum.state === "cleaning" || vacuum.state === "paused";
+
+  async function clean() {
+    if (primary.service !== "start" || vacuum.state === "paused" || !room) {
+      callVacuumService(vacuum.entityId, primary.service);
+      return;
+    }
+    const result = await cleanVacuumAreas(vacuum.entityId, [room.id]);
+    if (!result.ok)
+      toaster.create({
+        type: "error",
+        title: `Couldn't clean ${room.name}`,
+        description: result.error,
+      });
+  }
 
   return (
     <Board
@@ -173,12 +213,18 @@ export function VacuumStatusCard({ vacuum }: { vacuum: VacuumModel }) {
           </Field.Root>
         )}
 
+        {rooms.length > 0 && (
+          <VacuumRoomSelect
+            rooms={rooms}
+            currentMap={vacuum.currentMap}
+            value={room?.id ?? ALL_ROOMS}
+            onChange={setPicked}
+            disabled={roomsLocked}
+          />
+        )}
+
         <HStack gap="3">
-          <Button
-            flex="1"
-            disabled={offline}
-            onClick={() => callVacuumService(vacuum.entityId, primary.service)}
-          >
+          <Button flex="1" disabled={offline} onClick={() => void clean()}>
             {primary.icon}
             {primary.text}
           </Button>

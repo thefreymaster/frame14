@@ -25,7 +25,60 @@ export function vacuumEntityIds(vacuumId: string) {
     sideBrush: sensor("side_brush_time_left"),
     filter: sensor("filter_time_left"),
     sensors: sensor("sensor_time_left"),
+    /** The map it is on ("First Floor"): Roborock's select of its maps. */
+    selectedMap: name ? `select.${name}_selected_map` : "",
   };
+}
+
+/**
+ * A room the vacuum can be sent to (0.182.0): a Home Assistant area its
+ * entity settings match to its segments (GET /api/entities' `vacuumRooms`),
+ * on one of its maps — its floor — where the integration has maps.
+ */
+export interface VacuumRoom {
+  /** The area's id, what vacuum.clean_area takes. */
+  id: string;
+  name: string;
+  /** The vacuum's map the room is on ("First Floor"), or null. */
+  map: string | null;
+}
+
+/**
+ * Whether the vacuum can clean this room now: Roborock cleans only the rooms
+ * on the map it is on, and quietly drops the rest. A room on no named map, or
+ * a vacuum that doesn't say which it is on, can.
+ */
+export function roomReachable(room: VacuumRoom, currentMap: string | null) {
+  return room.map == null || currentMap == null || room.map === currentMap;
+}
+
+export interface VacuumRoomGroup {
+  /** The map's name, or null for the rooms on none. */
+  map: string | null;
+  /** Whether the vacuum is on this map, as roomReachable says. */
+  reachable: boolean;
+  rooms: VacuumRoom[];
+}
+
+/** The rooms by map, in the order they come (the server's: map order). */
+export function roomGroups(
+  rooms: VacuumRoom[],
+  currentMap: string | null,
+): VacuumRoomGroup[] {
+  const groups: VacuumRoomGroup[] = [];
+  for (const room of rooms) {
+    let group = groups.find((g) => g.map === room.map);
+    if (!group) {
+      group = {
+        map: room.map,
+        reachable: roomReachable(room, currentMap),
+        rooms: [],
+      };
+      groups.push(group);
+    }
+    group.rooms.push(room);
+  }
+  return groups;
 }
 
 export type VacuumPartKey = "mainBrush" | "sideBrush" | "filter" | "sensors";

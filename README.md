@@ -124,7 +124,7 @@ Without both power-now sensors (`energy_current_production` and `energy_current_
 
 | Option | Description | Example |
 |---|---|---|
-| `vacuum_entities` | Robot vacuums (Roborock) | `- vacuum.roborock_q5_pro` |
+| `vacuum_entities` | Robot vacuums (Roborock). To clean one room, match the vacuum's rooms to areas in its entity settings in Home Assistant (its "Clean area" action, 2026.3): the Vacuum page then has a Room dropdown | `- vacuum.roborock_q5_pro` |
 | `printer_status_entity` | Optional: the 3D printer's status sensor — ha-bambulab's `sensor.xxx_print_status` or Bambuddy's `sensor.xxx_status`; the other printer sensors are derived from it | `sensor.a1_xxx_print_status` |
 | `team_tracker_entities` | TeamTracker sensors; a tracked team's game day gets the scoreboard | `- sensor.teamtracker_fsu` |
 | `person_entity` | Optional: a binary sensor whose `on` pops up the doorbell card | `binary_sensor.front_porch_person_detected` |
@@ -221,7 +221,7 @@ Light names and icons are derived from entity IDs — `light.kitchen_main_lights
 | `/climate` | The thermostats: dial, mode and fan controls |
 | `/energy` | Power flow now — whether the house is importing or exporting in the card's header — with Solar (today, month and year history) and Circuits (per-circuit draw) as tabs; `/solar` and `/power` redirect here |
 | `/printer` | The 3D printer: camera, job progress and controls, temperatures; off by default in a remote's nav |
-| `/vacuum` | The robot vacuums: state, controls, map, wear parts; off by default in a remote's nav |
+| `/vacuum` | The robot vacuums: state, controls — Clean everywhere or in one room, picked from the rooms Home Assistant matches to areas, by floor —, map, wear parts; off by default in a remote's nav |
 | `/cameras` | Every camera live (stills when the stream won't start) — each goes full screen, with the lights of its room as buttons in the header — the printer's camera (full screen with its chamber light) and the vacuum maps; off by default in a remote's nav |
 | `/photos` | The album's photos as a slideshow; frame-only nav item, while `immich_album_ids` has an album |
 | `/album` | A remote's Photos: the album as a grid, tap a photo to show it on the frames; while `immich_album_ids` has an album |
@@ -313,7 +313,7 @@ Frame14 has no login of its own: anything that reaches its port can use it. Keep
 - **Notifications go only to browsers' push services.** A device's subscription is taken only when its address is Google's, Apple's, Mozilla's or Microsoft's push service, so the add-on never posts to an address a page chose (0.160.0). What is sent comes from Home Assistant's `frame14_notify` event, not from a request to the add-on.
 - **A camera's picture comes only from Home Assistant.** A notification's `camera` must be a camera entity and a clip's `media` a path under Home Assistant's `/media/` view; the add-on fetches them with its token, keeps only pictures and videos, and serves them under ids of its own (0.178.0).
 - **It only shows the albums you listed.** A photo is served only when it is in one of `immich_album_ids`, and the add-on fetches it from Home Assistant with its token (0.162.0).
-- **It only controls what it shows.** Lights: the ones in `light_entities`, the lights of the rooms in `light_areas`, and the printer's chamber light (0.156.0). Switches: the ones in `light_entities` and the chamber light (0.151.0). Fans and thermostats: the ones in `fan_entities` and `climate_entities` (0.156.0). Scenes, scripts and automations: the ones in `scene_entities`, and only run — never switched off or changed (0.165.0). The vacuum and printer controls are held to the configured devices, and a spoken reply plays only on `assist_speaker`. A call for anything else in Home Assistant is refused.
+- **It only controls what it shows.** Lights: the ones in `light_entities`, the lights of the rooms in `light_areas`, and the printer's chamber light (0.156.0). Switches: the ones in `light_entities` and the chamber light (0.151.0). Fans and thermostats: the ones in `fan_entities` and `climate_entities` (0.156.0). Scenes, scripts and automations: the ones in `scene_entities`, and only run — never switched off or changed (0.165.0). The vacuum and printer controls are held to the configured devices — a room to clean to the areas Home Assistant matches to that vacuum's rooms (0.182.0) — and a spoken reply plays only on `assist_speaker`. A call for anything else in Home Assistant is refused.
 
 ## Changelog & releases
 

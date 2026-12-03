@@ -23,20 +23,31 @@
 // rooms, as before 0.122.
 //
 // The same read finds the Unraid servers (0.151.0, unraid.js): `unraid` in
-// the answer, none until the registries are in.
+// the answer, none until the registries are in. And the rooms each configured
+// vacuum can be sent to (0.182.0, vacuum-rooms.js): `vacuumRooms`, read from
+// each vacuum's own registry entry — the list leaves out the options its
+// rooms are kept in — so a mapping changed in Home Assistant reaches the
+// pages with the registry event that says so.
 import { ENTITIES } from "./entities.js";
 import { PHOTOS_ENABLED } from "./photos.js";
 import { ACCESS_ENABLED } from "./access.js";
 import { STOCKS_ENABLED } from "./stocks.js";
 import { isHaConnected, sendCommand } from "./ha-socket.js";
 import { resolveUnraid } from "./unraid.js";
+import { resolveVacuumRooms } from "./vacuum-rooms.js";
 
 let resolved = { lights: [...ENTITIES.lights], rooms: [] };
 let unraid = [];
+let vacuumRooms = {};
 
 /** The lights and rooms as last resolved (GET /api/entities' `lights` / `rooms`). */
 export function lightsConfig() {
   return resolved;
+}
+
+/** The areas a configured vacuum may be sent to clean (vacuum-rooms.js), by id. */
+export function vacuumAreaIds(vacuumId) {
+  return (vacuumRooms[vacuumId] ?? []).map((room) => room.id);
 }
 
 /**
@@ -45,9 +56,10 @@ export function lightsConfig() {
  * for the pages to leave Photos out,
  * `account` (0.168.0) whether Cloudflare Access names people
  * (`cloudflare_access_team`), for Settings to show its Account card,
- * `unraid` (0.151.0) the Unraid servers and their containers, and `stocks`
+ * `unraid` (0.151.0) the Unraid servers and their containers, `stocks`
  * (0.179.0) the Stocks page's tickers — none without a `finnhub_api_key`, so
- * the pages leave Stocks out.
+ * the pages leave Stocks out —, and `vacuumRooms` (0.182.0) each configured
+ * vacuum's rooms, the areas Home Assistant has matched to its segments.
  */
 export function entitiesPayload() {
   return {
@@ -58,6 +70,7 @@ export function entitiesPayload() {
     account: ACCESS_ENABLED,
     unraid,
     stocks: STOCKS_ENABLED ? ENTITIES.stocks : [],
+    vacuumRooms,
   };
 }
 
@@ -154,14 +167,19 @@ export function refreshLightAreas(io) {
       ]);
       if (![areas, devices, entities].every(Array.isArray))
         throw new Error("the registries didn't come back as lists");
+      const vacuums = await vacuumEntries(entities);
       const before = JSON.stringify(entitiesPayload());
       const next = resolve(areas, devices, entities);
       resolved = next;
       unraid = resolveUnraid(devices, entities);
+      vacuumRooms = resolveVacuumRooms(vacuums, areas);
       const changed = JSON.stringify(entitiesPayload()) !== before;
       console.log(
         `[ha-areas] ${next.lights.length} lights and switches in ${next.rooms.length} rooms (${ENTITIES.lightAreas.length} areas configured)`,
       );
+      for (const [id, rooms] of Object.entries(vacuumRooms))
+        if (rooms.length > 0)
+          console.log(`[ha-areas] ${id}: ${rooms.length} rooms to clean (${rooms.map((r) => r.name).join(", ")})`);
       if (unraid.length > 0)
         console.log(
           `[ha-areas] Unraid: ${unraid.map((s) => `${s.name} (${s.containers.length} containers)`).join(", ")}`,
@@ -174,6 +192,24 @@ export function refreshLightAreas(io) {
     }
   })();
   return refreshing;
+}
+
+/**
+ * The configured vacuums' own registry entries, options and all. One the
+ * registry doesn't list (a vacuum with no unique id) or that can't be read has
+ * no rooms; it doesn't keep the lights from being resolved.
+ */
+async function vacuumEntries(entities) {
+  const listed = new Set(entities.map((e) => e.entity_id));
+  const ids = (ENTITIES.vacuums ?? []).filter((id) => listed.has(id));
+  const read = await Promise.allSettled(
+    ids.map((entity_id) => sendCommand("config/entity_registry/get", { entity_id })),
+  );
+  return read.flatMap((r, i) => {
+    if (r.status === "fulfilled") return [r.value];
+    console.warn(`[ha-areas] couldn't read ${ids[i]}'s registry entry:`, r.reason?.message);
+    return [];
+  });
 }
 
 /** A registry changed: re-read once it has settled (a rename touches several). */

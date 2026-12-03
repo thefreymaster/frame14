@@ -75,6 +75,8 @@ export interface VacuumModel {
   maps: (VacuumMap & { version: string | null })[];
   /** When the vacuum entity last changed state. */
   since: Date | null;
+  /** The map it is on ("First Floor"), where its integration says. */
+  currentMap: string | null;
 }
 
 interface VacuumAttributes {
@@ -113,6 +115,7 @@ export function useVacuum(entityId: string, maps: VacuumMap[]): VacuumModel {
   const error = get(ids.error)?.state;
   const lastClean = get(ids.lastClean)?.state;
   const time = get(ids.time);
+  const selectedMap = get(ids.selectedMap)?.state;
 
   return {
     entityId,
@@ -151,5 +154,7 @@ export function useVacuum(entityId: string, maps: VacuumMap[]): VacuumModel {
       return { ...m, version: state && !DEAD.has(state) ? state : null };
     }),
     since: vacuum ? new Date(vacuum.last_changed) : null,
+    currentMap:
+      selectedMap && !DEAD.has(selectedMap) ? selectedMap : null,
   };
 }

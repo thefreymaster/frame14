@@ -1,20 +1,23 @@
 import { Grid, GridItem } from "@chakra-ui/react";
 import { useVacuum, type VacuumMap } from "../hooks/useVacuum";
+import type { VacuumRoom } from "../lib/vacuum";
 import { VacuumCareCard } from "./VacuumCareCard";
 import { VacuumMapCard } from "./VacuumMapCard";
 import { VacuumStatusCard } from "./VacuumStatusCard";
 
 /**
- * One vacuum's cards on /vacuum: its state and controls, its map and its
- * wear parts. Stacked in portrait; in landscape the map takes the left and
+ * One vacuum's cards on /vacuum: its state and controls (with its `rooms` to
+ * send it to, 0.182.0), its map and its wear parts. Stacked in portrait; in landscape the map takes the left and
  * the other two stack beside it.
  */
 export function VacuumPanel({
   entityId,
   maps,
+  rooms,
 }: {
   entityId: string;
   maps: VacuumMap[];
+  rooms: VacuumRoom[];
 }) {
   const vacuum = useVacuum(entityId, maps);
   const hasMap = vacuum.maps.length > 0;
@@ -34,7 +37,7 @@ export function VacuumPanel({
       alignItems="start"
     >
       <GridItem area="status" minW="0">
-        <VacuumStatusCard vacuum={vacuum} />
+        <VacuumStatusCard vacuum={vacuum} rooms={rooms} />
       </GridItem>
       {hasMap && (
         <GridItem area="map" minW="0">

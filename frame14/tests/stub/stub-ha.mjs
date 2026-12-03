@@ -7,14 +7,18 @@
 // pushed back as state_changed events, as Home Assistant does.
 //
 // As a module: `const stub = await createStub({ port })` — `stub.setState`,
-// `stub.pushEvent`, `stub.reset()`, `stub.close()`. As a command (Playwright's
+// `stub.pushEvent`, `stub.calls()`, `stub.reset()`, `stub.close()`. As a command (Playwright's
 // webServer, `npm run stub`): `STUB_PORT=8310 node tests/stub/stub-ha.mjs`.
 //
 // Test-only endpoints, for a test to steer it:
 //   POST /_stub/state    {"entity_id", "state", "attributes"} — set a state
 //   POST /_stub/service  {"delay_ms", "fail": {"light.x": "why"}, "silent": [ids]}
 //                        — slow, refuse, or swallow service calls
-//   POST /_stub/registry {"entity_id", "area_id"} — move an entity to an area
+//   POST /_stub/registry {"entity_id", "area_id", "options"} — move an entity
+//                        to an area, or give it options (a vacuum's rooms:
+//                        `{ vacuum: { area_mapping, last_seen_segments } }`)
+//   GET  /_stub/calls    — the service calls made since the last reset, as
+//                        { domain, service, data } (0.182.0)
 //   POST /_stub/event    {"event_type", "data"} — fire an event, as an
 //                        automation's `event:` action does (frame14_notify,
 //                        frame14_clip — whose `media` the /media/local/ view
@@ -75,6 +79,26 @@ export const STUB = {
     reading: "scene.reading",
     script: "script.good_night",
     automation: "automation.vacation_mode",
+  },
+  /**
+   * The vacuum's rooms (0.182.0), as Home Assistant's Roborock integration
+   * reports its segments — `<map flag>_<segment>`, on its two maps — and the
+   * areas its entity settings match them to. The hallway is matched to none.
+   */
+  vacuumSegments: [
+    { id: "0_16", name: "Kitchen", group: "First Floor" },
+    { id: "0_17", name: "Living room", group: "First Floor" },
+    { id: "0_18", name: "Dining room", group: "First Floor" },
+    { id: "0_19", name: "Hallway", group: "First Floor" },
+    { id: "1_20", name: "Bedroom", group: "Second Floor" },
+    { id: "1_21", name: "Kids room", group: "Second Floor" },
+  ],
+  vacuumAreas: {
+    kitchen: ["0_16"],
+    living_room: ["0_17"],
+    dining_room: ["0_18"],
+    primary_bedroom: ["1_20"],
+    aidens_room: ["1_21"],
   },
   /** Home Assistant's Immich account (its config entry's unique id) and albums (0.162.0). */
   immichAccount: "stub-immich",
@@ -438,6 +462,8 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
     S(`sensor.${V}_filter_time_left`, "12.96", { unit_of_measurement: "h", device_class: "duration" }),
     S(`sensor.${V}_sensor_time_left`, "-31.86", { unit_of_measurement: "h", device_class: "duration" }),
     S(`image.${V}_first_floor`, iso(inMin(-2)), { friendly_name: "Roborock Q5 Pro First Floor", entity_picture: `/api/image_proxy/image.${V}_first_floor?token=x` }),
+    // The map the vacuum is on (0.182.0): its rooms on the other are no use.
+    S(`select.${V}_selected_map`, "First Floor", { friendly_name: "Roborock Q5 Pro Selected map", options: ["First Floor", "Second Floor"] }),
   ];
 
   const states = new Map(initialStates().map((s) => [s.entity_id, s]));
@@ -475,6 +501,26 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
       entity_category: entity_id === "light.kitchen_plug_indicator" ? "config" : null,
       name: null, original_name: states.get(entity_id).attributes.friendly_name ?? null, platform: "stub",
     })),
+    // The vacuum, with the rooms its entity settings match to areas (0.182.0):
+    // options, which config/entity_registry/get answers and the list doesn't.
+    {
+      entity_id: `vacuum.${STUB.vacuum}`,
+      unique_id: "stub_roborock",
+      platform: "roborock",
+      device_id: null,
+      area_id: null,
+      disabled_by: null,
+      hidden_by: null,
+      entity_category: null,
+      name: "Robovac",
+      original_name: null,
+      options: {
+        vacuum: {
+          area_mapping: structuredClone(STUB.vacuumAreas),
+          last_seen_segments: structuredClone(STUB.vacuumSegments),
+        },
+      },
+    },
     ...unraidEntities().map((u) => ({
       entity_id: u.id,
       unique_id: `${UNRAID_UUID}_${u.key}`,
@@ -636,6 +682,8 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
   const sockets = new Set();
   // The stand-in push service's deliveries (POST /_stub/push/:id).
   let pushes = [];
+  // The service calls made since the last reset (0.182.0: /_stub/calls).
+  let calls = [];
   // The stand-in Finnhub (0.179.0): its quotes, the market, what it refuses,
   // and its socket's clients with what each subscribed to. Trades are stamped
   // from the quotes' moment on — noon in New York on a weekday — so a trade is
@@ -766,6 +814,10 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
       else if (domain === "vacuum" && service === "pause") setState(id, "paused");
       else if (domain === "vacuum" && service === "return_to_base") setState(id, "returning");
       else if (domain === "vacuum" && service === "set_fan_speed") setState(id, cur.state, { fan_speed: data.fan_speed });
+      else if (domain === "vacuum" && service === "clean_area") {
+        setState(id, "cleaning");
+        setState(`sensor.${STUB.vacuum}_status`, "segment_cleaning");
+      }
       else if (domain === "button" && service === "press") {
         const h2s = `sensor.${HN}_status`;
         const a1 = `${P}_print_status`;
@@ -779,6 +831,7 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
   }
   function reset() {
     pushes = [];
+    calls = [];
     const before = new Map(states);
     states.clear();
     for (const s of initialStates()) states.set(s.entity_id, s);
@@ -819,8 +872,10 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
       const body = await readBody(req);
       const e = entityRegistry.find((x) => x.entity_id === body.entity_id);
       if (!e) return json(res, 404, { error: "no such entity" });
-      e.area_id = body.area_id ?? null;
-      pushEvent("entity_registry_updated", { action: "update", entity_id: e.entity_id, changes: { area_id: e.area_id } });
+      const changes = {};
+      if ("area_id" in body) changes.area_id = e.area_id = body.area_id ?? null;
+      if ("options" in body) changes.options = e.options = body.options ?? {};
+      pushEvent("entity_registry_updated", { action: "update", entity_id: e.entity_id, changes });
       return json(res, 200, { ok: true, entity_id: e.entity_id, area_id: e.area_id });
     }
     if (req.method === "POST" && p === "/_stub/service") {
@@ -849,6 +904,7 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
       return res.end();
     }
     if (req.method === "GET" && p === "/_stub/pushes") return json(res, 200, pushes);
+    if (req.method === "GET" && p === "/_stub/calls") return json(res, 200, calls);
     if (req.method === "GET" && p === "/_stub/access/certs") return json(res, 200, { keys: [accessJwk] });
     if (req.method === "POST" && p === "/_stub/access/token") {
       const { email, expires_in } = await readBody(req);
@@ -1038,8 +1094,19 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
           const data = { ...(msg.service_data ?? {}), ...(msg.target ?? {}) };
           const ids = [].concat(data.entity_id ?? []);
           const failed = ids.find((id) => failing.has(id));
+          calls.push({ domain: msg.domain, service: msg.service, data });
+          // vacuum.clean_area as Home Assistant validates it: every area one
+          // the vacuum's entity settings match to its rooms.
+          const unmapped =
+            msg.domain === "vacuum" && msg.service === "clean_area"
+              ? [].concat(data.cleaning_area_id ?? []).filter((area) =>
+                  ids.every((id) => !entityRegistry.find((e) => e.entity_id === id)?.options?.vacuum?.area_mapping?.[area]),
+                )
+              : [];
           const go = () => {
             if (failed) return reply(null, false, { code: "stub", message: failing.get(failed) });
+            if (unmapped.length > 0)
+              return reply(null, false, { code: "service_validation_error", message: `Areas are not mapped to segments: ${unmapped.sort().join(", ")}` });
             if (!ids.some((id) => silent.has(id))) applyService(msg.domain, msg.service, data);
             reply({ context: { id: "stub" } });
           };
@@ -1077,8 +1144,16 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
           return reply(areas);
         case "config/device_registry/list":
           return reply(DEVICES);
+        // The list leaves out what an entry's settings keep, as Home
+        // Assistant's does; /get has it all.
         case "config/entity_registry/list":
-          return reply(entityRegistry);
+          return reply(entityRegistry.map(({ options: _options, ...e }) => e));
+        case "config/entity_registry/get": {
+          const e = entityRegistry.find((x) => x.entity_id === msg.entity_id);
+          return e
+            ? reply({ options: {}, ...structuredClone(e) })
+            : reply(null, false, { code: "not_found", message: "Entity not found" });
+        }
         case "recorder/statistics_during_period":
           return reply(statistics(msg));
         case "history/history_during_period":
@@ -1116,6 +1191,8 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
         pushEvent,
         applyService,
         reset,
+        /** The service calls made since the last reset (0.182.0). */
+        calls: () => calls,
         /** A trade to Finnhub's subscribed sockets; how many got it. */
         finnhubTrade,
         /** Steer service calls: `{ delay_ms, fail: { id: why }, silent: [ids] }`. */

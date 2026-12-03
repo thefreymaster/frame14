@@ -152,6 +152,24 @@ export function callVacuumService(
 }
 
 /**
+ * Sends a vacuum to clean these rooms (0.182.0): Home Assistant's
+ * vacuum.clean_area with the areas matched to its segments. The server takes
+ * a configured vacuum's own rooms only. Resolves with its ack as callService
+ * does: HA's words when it refuses.
+ */
+export function cleanVacuumAreas(
+  entityId: string,
+  areaIds: string[],
+): Promise<CallResult> {
+  return emitCall({
+    domain: "vacuum",
+    service: "clean_area",
+    entity_id: entityId,
+    cleaning_area_id: areaIds,
+  });
+}
+
+/**
  * Presses a button entity. The server takes the configured printer's pause,
  * resume and stop buttons only.
  */

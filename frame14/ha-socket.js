@@ -129,19 +129,34 @@ const ENTITY_ID_RE = /^[a-z_]+\.[a-z0-9_]+$/;
 const FAN_MODE_RE = /^[A-Za-z0-9 _-]{1,32}$/;
 // How long a service call waits for Home Assistant's answer.
 const SERVICE_TIMEOUT_MS = 10_000;
-const VACUUM_SERVICES = new Set(["start", "pause", "return_to_base", "locate", "set_fan_speed"]);
+const VACUUM_SERVICES = new Set(["start", "pause", "return_to_base", "locate", "set_fan_speed", "clean_area"]);
+// More rooms than a house has: clean_area's list is the page's one choice.
+const MAX_CLEAN_AREAS = 32;
+
+// The areas each vacuum may be sent to clean: startHaSocket's
+// `hooks.vacuumAreas` (index.js hands it ha-areas.js's, the areas Home
+// Assistant has matched to the vacuum's rooms); none without it.
+let vacuumAreas = () => [];
 
 /**
  * Service data for the vacuums' and the printer's controls, or null if the
  * call isn't one of them. Those domains reach further than the allow-list
  * below can tell apart (button.press would press any button in the house), so
  * they're held to the configured devices: a vacuum in ENTITIES.vacuums, and the
- * configured printer's pause / resume / stop buttons.
+ * configured printer's pause / resume / stop buttons. A vacuum's clean_area
+ * (0.182.0) is held to the areas Home Assistant has matched to its rooms.
  */
-function deviceControlData({ domain, service, entity_id, fan_speed }) {
+function deviceControlData({ domain, service, entity_id, fan_speed, cleaning_area_id }) {
   if (domain === "vacuum") {
     if (!VACUUM_SERVICES.has(service)) return null;
     if (!(ENTITIES.vacuums ?? []).includes(entity_id)) return null;
+    if (service === "clean_area") {
+      if (!Array.isArray(cleaning_area_id)) return null;
+      if (cleaning_area_id.length === 0 || cleaning_area_id.length > MAX_CLEAN_AREAS) return null;
+      const mapped = vacuumAreas(entity_id);
+      if (!cleaning_area_id.every((id) => typeof id === "string" && mapped.includes(id))) return null;
+      return { entity_id, cleaning_area_id: [...new Set(cleaning_area_id)] };
+    }
     if (service !== "set_fan_speed") return { entity_id };
     // Suction names vary per model too ("max_plus", "Turbo").
     if (typeof fan_speed !== "string" || !FAN_MODE_RE.test(fan_speed)) return null;
@@ -260,7 +275,7 @@ function sendServiceCall(domain, service, service_data, { slowIsRunning = false,
  * (truthy — `if (!ok)` keeps working — and awaited by index.js's entity:call
  * for its ack, since 0.125).
  */
-export function callService({ domain, service, entity_id, hvac_mode, temperature, fan_mode, fan_speed, percentage, brightness_pct, color_temp_kelvin, rgb_color, media_content_id, media_content_type }, { timeoutMs } = {}) {
+export function callService({ domain, service, entity_id, hvac_mode, temperature, fan_mode, fan_speed, cleaning_area_id, percentage, brightness_pct, color_temp_kelvin, rgb_color, media_content_id, media_content_type }, { timeoutMs } = {}) {
   if (!haWs || haWs.readyState !== 1 /* WebSocket.OPEN */) return false;
 
   if (SCENE_SERVICES.has(domain)) {
@@ -270,7 +285,7 @@ export function callService({ domain, service, entity_id, hvac_mode, temperature
   }
 
   if (domain === "vacuum" || domain === "button") {
-    const service_data = deviceControlData({ domain, service, entity_id, fan_speed });
+    const service_data = deviceControlData({ domain, service, entity_id, fan_speed, cleaning_area_id });
     if (!service_data) return false;
     return sendServiceCall(domain, service, service_data);
   }
@@ -601,10 +616,13 @@ export async function setLastRoute(route) {
  * `onRegistryChanged(eventType)` on an area / device / entity registry event
  * — index.js wires both to ha-areas.js, the lights by room; `onNotify(data)`
  * (0.160.0) on a `frame14_notify` event, wired to push.js, and `onClip(data)`
- * (0.178.0) on a `frame14_clip`, wired to seen.js.
+ * (0.178.0) on a `frame14_clip`, wired to seen.js; `lights()` the lights a
+ * page may call, and `vacuumAreas(vacuumId)` (0.182.0) the areas it may send
+ * that vacuum to clean — both ha-areas.js's.
  */
 export function startHaSocket(io, hooks = {}) {
   if (hooks.lights) pageLights = hooks.lights;
+  if (hooks.vacuumAreas) vacuumAreas = hooks.vacuumAreas;
   if (!HA_TOKEN) {
     console.warn("[ha-socket] HA_TOKEN not set — HA socket disabled");
     return;

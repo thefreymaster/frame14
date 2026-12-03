@@ -58,10 +58,15 @@ beforeEach(() => {
   mocks.connected = true;
   mocks.registries = structuredClone(REGISTRIES);
   mocks.sendCommand.mockReset();
-  mocks.sendCommand.mockImplementation(async (type) => {
+  mocks.sendCommand.mockImplementation(async (type, args) => {
     if (type === "config/area_registry/list") return mocks.registries.areas;
     if (type === "config/device_registry/list") return mocks.registries.devices;
     if (type === "config/entity_registry/list") return mocks.registries.entities;
+    if (type === "config/entity_registry/get") {
+      const entry = mocks.registries.entries?.[args?.entity_id];
+      if (!entry) throw new Error("Entity not found");
+      return entry;
+    }
     throw new Error(`unexpected ${type}`);
   });
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -119,6 +124,69 @@ describe("before the registries are read", () => {
     expect(mocks.sendCommand).not.toHaveBeenCalled();
     expect(socket.emit).not.toHaveBeenCalled();
     expect(lightsConfig().rooms).toEqual([]);
+  });
+});
+
+describe("a vacuum's rooms (0.182.0)", () => {
+  const MAPPED = {
+    entity_id: "vacuum.robot",
+    options: {
+      vacuum: {
+        area_mapping: { kitchen: ["0_16"], living_room: ["0_17"] },
+        last_seen_segments: [
+          { id: "0_16", name: "Room", group: "First Floor" },
+          { id: "0_17", name: "Room", group: "First Floor" },
+        ],
+      },
+    },
+  };
+
+  beforeEach(() => {
+    mocks.entities.vacuums = ["vacuum.robot", "vacuum.yaml_one"];
+    // The list carries no options, as Home Assistant's doesn't; the YAML
+    // vacuum has no registry entry at all.
+    mocks.registries.entities.push({ entity_id: "vacuum.robot", area_id: null });
+    mocks.registries.entries = { "vacuum.robot": MAPPED };
+  });
+  afterEach(() => {
+    delete mocks.entities.vacuums;
+  });
+
+  it("reads each listed vacuum's own entry and sends its rooms with the config", async () => {
+    const { refreshLightAreas, entitiesPayload, vacuumAreaIds } = await fresh();
+    expect(entitiesPayload().vacuumRooms).toEqual({});
+    expect(vacuumAreaIds("vacuum.robot")).toEqual([]);
+    const socket = io();
+    await refreshLightAreas(socket);
+    const rooms = [
+      { id: "kitchen", name: "Kitchen", map: "First Floor" },
+      { id: "living_room", name: "Living Room", map: "First Floor" },
+    ];
+    expect(entitiesPayload().vacuumRooms).toEqual({ "vacuum.robot": rooms });
+    expect(socket.emit).toHaveBeenCalledWith("entities", expect.objectContaining({ vacuumRooms: { "vacuum.robot": rooms } }));
+    expect(vacuumAreaIds("vacuum.robot")).toEqual(["kitchen", "living_room"]);
+    expect(vacuumAreaIds("vacuum.yaml_one")).toEqual([]);
+    // Not asked for one the registry doesn't list.
+    expect(mocks.sendCommand).toHaveBeenCalledWith("config/entity_registry/get", { entity_id: "vacuum.robot" });
+    expect(mocks.sendCommand).not.toHaveBeenCalledWith("config/entity_registry/get", { entity_id: "vacuum.yaml_one" });
+  });
+
+  it("follows a mapping changed in Home Assistant, and an entry it can't read has no rooms but keeps the lights", async () => {
+    const { refreshLightAreas, entitiesPayload, lightsConfig } = await fresh();
+    await refreshLightAreas(io());
+    expect(entitiesPayload().vacuumRooms["vacuum.robot"]).toHaveLength(2);
+
+    mocks.registries.entries["vacuum.robot"] = { entity_id: "vacuum.robot", options: {} };
+    const socket = io();
+    await refreshLightAreas(socket);
+    expect(entitiesPayload().vacuumRooms).toEqual({ "vacuum.robot": [] });
+    expect(socket.emit).toHaveBeenCalledWith("entities", expect.objectContaining({ vacuumRooms: { "vacuum.robot": [] } }));
+
+    mocks.registries.entries = {};
+    await refreshLightAreas(io());
+    expect(entitiesPayload().vacuumRooms).toEqual({});
+    expect(lightsConfig().rooms.map((r) => r.id)).toEqual(["living_room", "kitchen", "outside"]);
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("vacuum.robot's registry entry"), "Entity not found");
   });
 });
 

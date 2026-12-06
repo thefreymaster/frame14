@@ -29,6 +29,20 @@ test("the page links the manifest with credentials and registers a service worke
   expect(sw.headers()["cache-control"]).toBe("no-cache");
 });
 
+// Added to a home screen (0.182.1): an iPhone names the icon by
+// apple-mobile-web-app-title, everything else by the manifest's short_name —
+// the same word, Frame14 (an iPhone said "Dashboard"); and a browser other
+// than Safari is told the page runs as an app in its own word,
+// mobile-web-app-capable, as well as Apple's.
+test("the page names itself Frame14 on a home screen and says it can run as an app", async ({ page, request }) => {
+  const manifest = await (await request.get("/manifest.json")).json();
+  expect(manifest.short_name).toBe("Frame14");
+  await page.goto("/");
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", manifest.short_name);
+  await expect(page.locator('meta[name="mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
+});
+
 test("the bundle is sent precompressed and immutable", async ({ request }) => {
   const html = await (await request.get("/")).text();
   const script = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];

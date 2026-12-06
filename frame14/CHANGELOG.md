@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.182.1
+
+- Fixed: Frame14 added to an iPhone's or iPad's Home Screen is named "Frame14" under its icon, as it is on Android and a desktop; it was named "Dashboard". An icon already on a Home Screen keeps the name it was given: remove it and add it again to have the new one.
+- Changed: the page now tells Android browsers it can run as an app from the home screen in their own words, not only Safari's. A Fire tablet's Silk browser still opens a home-screen shortcut with its toolbar showing, since Silk doesn't install web apps: on a Fire tablet, use Fully Kiosk Browser to show Frame14 full screen.
+
 ## 0.182.0
 
 - Added: the Vacuum page can send the vacuum to a single room. A Room dropdown above Clean lists its rooms under the vacuum's maps, its floors: pick one and Clean cleans that room alone, or leave it on "All of First Floor" for a whole clean. Rooms on a floor the vacuum isn't on are shown but can't be picked, since it can only clean the map it is on. The rooms come from Home Assistant's own "Clean area" action, so they are set up there: open the vacuum's entity settings in Home Assistant and match each of its rooms to an area. A new match shows up on the page at once; until then, or for a vacuum that can't clean by area, the page is as before.

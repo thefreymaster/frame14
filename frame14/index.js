@@ -81,7 +81,19 @@ const clientBuildDir =
 // Pages from this server alone (0.151.0, origin-guard.js): the socket had
 // `cors: { origin: "*" }`, and a WebSocket isn't held by CORS anyway, so any
 // page a browser on the network opened could connect and switch things.
-const io = new Server(httpServer, { allowRequest: allowSocket });
+//
+// Compressed (0.182.2): every message, the small ones too — engine.io leaves
+// out anything under 1 KB by default, and a state is a few hundred bytes (the
+// median message a page received on the house's /home was 457), so its
+// default compressed almost nothing. Each is deflated against the
+// connection's earlier ones, so the next state of a light costs tens of
+// bytes: the burst a phone receives as /home opens on the house went from
+// 40 KB to 10 KB, what counts on mobile data through Cloudflare. A deflate
+// context a connection, for a handful of devices.
+const io = new Server(httpServer, {
+  allowRequest: allowSocket,
+  perMessageDeflate: { threshold: 0 },
+});
 
 // Make io available to route handlers via app.locals
 app.locals.io = io;

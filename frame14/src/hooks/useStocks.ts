@@ -21,21 +21,23 @@ socket.on("stocks", (stocks: Stocks) => {
 // and the last, as useEntity's subscribes are counted.
 let watching = 0;
 
-// A dropped socket's rooms are gone: watched again on every connect. A watch
-// sent while down is sent once more as the socket comes back — the server
-// counts a socket once.
+// A dropped socket's rooms are gone: watched again on every connect. So a
+// watch or an unwatch is sent only on a live socket, and one made while it
+// is down is the connect's: sent from socket.io-client's buffer too, a
+// launch's watch went out twice and the server sent the snapshot twice
+// (until 0.182.2, as useEntity's subscribes).
 socket.on("connect", () => {
   if (watching > 0) socket.emit("stocks:watch");
 });
 
 function watch() {
   watching += 1;
-  if (watching === 1) socket.emit("stocks:watch");
+  if (watching === 1 && socket.connected) socket.emit("stocks:watch");
 }
 
 function unwatch() {
   watching -= 1;
-  if (watching === 0) socket.emit("stocks:unwatch");
+  if (watching === 0 && socket.connected) socket.emit("stocks:unwatch");
 }
 
 /**

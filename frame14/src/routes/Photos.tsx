@@ -180,10 +180,12 @@ export function Photos() {
 
   // A frame tells the remotes which photo is up, again after a reconnect (the
   // server forgets a dropped socket's photo), and that none is once it leaves.
+  // Sent at once only on a live socket: while it is down the connect sends it
+  // (from socket.io-client's buffer as well, it went out twice — 0.182.2).
   useEffect(() => {
     if (remote) return;
     const report = () => reportPhotoShown(currentAssetId);
-    report();
+    if (socket.connected) report();
     socket.on("connect", report);
     return () => {
       socket.off("connect", report);

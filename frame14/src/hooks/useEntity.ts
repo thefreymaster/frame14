@@ -141,6 +141,25 @@ function normalizeEntityIds(entityIds: readonly string[]) {
   return normalized;
 }
 
+// The server's rooms are a connection's: they go with it, and every
+// subscription is asked for again on each connect (below). So a subscribe or
+// an unsubscribe is sent only on a live socket — one made while it is down
+// is the connect's to send. socket.io-client holds what is emitted while
+// disconnected and sends it as it connects, and before 0.182.2 a launch's
+// subscribes went out from that buffer *and* again from the connect handler:
+// the server sent every state twice, half of what a page received as it
+// opened.
+function sendSubscribe(entityId: string) {
+  socket.emit("entity:subscribe", entityId, () => {
+    // Behind the state that arrived ahead of the ack (queueState).
+    queueAck(() => {
+      acked.add(entityId);
+      notifyManager.schedule(notifyAcked);
+      answered(entityId);
+    });
+  });
+}
+
 function refSubscribe(entityId: string) {
   const cur = refCounts.get(entityId) ?? 0;
   refCounts.set(entityId, cur + 1);
@@ -148,14 +167,7 @@ function refSubscribe(entityId: string) {
     unanswered.add(entityId);
     acked.delete(entityId);
     setAllAnswered(false);
-    socket.emit("entity:subscribe", entityId, () => {
-      // Behind the state that arrived ahead of the ack (queueState).
-      queueAck(() => {
-        acked.add(entityId);
-        notifyManager.schedule(notifyAcked);
-        answered(entityId);
-      });
-    });
+    if (socket.connected) sendSubscribe(entityId);
   }
 }
 
@@ -168,17 +180,16 @@ function refUnsubscribe(entityId: string) {
     acked.delete(entityId);
     notifyManager.schedule(notifyAcked);
     answered(entityId);
-    socket.emit("entity:unsubscribe", entityId);
+    if (socket.connected) socket.emit("entity:unsubscribe", entityId);
   } else {
     refCounts.set(entityId, next);
   }
 }
 
-// Re-subscribe everything after a reconnect so rooms survive socket drops.
+// Every subscription, on every connect — the first, and each reconnect after
+// a drop. Each is acked, so one whose answer the drop lost is answered now.
 socket.on("connect", () => {
-  for (const entityId of refCounts.keys()) {
-    socket.emit("entity:subscribe", entityId);
-  }
+  for (const entityId of refCounts.keys()) sendSubscribe(entityId);
 });
 
 export function useEntity<A = Record<string, unknown>>(entityId: string) {

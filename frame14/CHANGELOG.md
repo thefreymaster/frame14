@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.182.2
+
+- Fixed: a page asked the add-on for every light's, thermostat's and sensor's live state twice as it opened, and got each one twice; it now asks once. The same for the Stocks page's prices and the photo a frame says it is showing. On the house's Home page that was about half of what a phone received over the live connection as the page opened.
+- Changed: the live connection between a page and the add-on is compressed. With the fix above, a phone opening the Home page now receives about a seventh of what it did (10 KB where it was 77 KB), which counts most on mobile data away from home.
+
 ## 0.182.1
 
 - Fixed: Frame14 added to an iPhone's or iPad's Home Screen is named "Frame14" under its icon, as it is on Android and a desktop; it was named "Dashboard". An icon already on a Home Screen keeps the name it was given: remove it and add it again to have the new one.

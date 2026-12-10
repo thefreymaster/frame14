@@ -9,6 +9,7 @@ import { DoorbellCard } from "./DoorbellCard";
 import { useDesktop } from "../hooks/useDesktop";
 import { StatusBanner } from "./StatusBanner";
 import { VoiceAssistButton } from "./VoiceAssistButton";
+import { ChatButton } from "./ChatButton";
 import { VoiceAssistOverlay } from "./VoiceAssistOverlay";
 import { ScreenOffButton } from "./ScreenOffButton";
 import { RefreshFramesButton } from "./RefreshFramesButton";
@@ -90,6 +91,10 @@ export function Layout() {
   // Hidden when there is no microphone, no working pipeline, or the nav is
   // hidden — which keeps /blank black and keeps it off photos and posters.
   const showVoice = showNav && micAvailable() && assistConfig?.enabled === true;
+  // The chat in a dialog (0.183.0): a pipeline is all it needs, and the Chat
+  // page is the conversation already.
+  const showChat =
+    showNav && assistConfig?.enabled === true && page !== "/chat";
   const voiceTap = voice.state === "idle" ? voice.start : voice.cancel;
   // The page scrolls inside the Box below, not the document. The header
   // draws its bottom edge while the page has scrolled under it.
@@ -129,6 +134,7 @@ export function Layout() {
             <VoiceAssistButton onTap={voiceTap} state={voice.state} />
           )
         }
+        chat={showChat && <ChatButton />}
         // Both decide for themselves what the device gets. A remote alone
         // has the button that reloads the frames (0.175.0).
         refresh={<RefreshFramesButton />}

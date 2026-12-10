@@ -486,6 +486,13 @@ export function startPipelineRun({
   pipelineId = "",
   conversationId = null,
   timeoutSec = 120,
+  // A spoken turn by default: the microphone's audio in, the voice out. The
+  // chat (0.183.0) runs the same pipeline from its text: `intent` to
+  // `intent`, `input: { text }` — the pipeline's own agent, with its
+  // prefer_local_intents, and nothing to hear or say.
+  startStage = "stt",
+  endStage = "tts",
+  input = { sample_rate: 16_000 },
   onEvent,
   onError,
   onClose,
@@ -498,10 +505,10 @@ export function startPipelineRun({
   const msg = {
     id,
     type: "assist_pipeline/run",
-    start_stage: "stt",
-    end_stage: "tts",
+    start_stage: startStage,
+    end_stage: endStage,
     timeout: timeoutSec,
-    input: { sample_rate: 16_000 },
+    input,
   };
   // Omitting `pipeline` makes HA use the preferred pipeline, which is what we
   // want when the addon option is left blank.

@@ -10,6 +10,7 @@ import {
 import {
   sendCommand,
   isHaConnected,
+  getState,
   startPipelineRun,
   sendAudioChunk,
   endAudioStream,
@@ -176,6 +177,11 @@ async function resolveConfig() {
         sttEngine: match.stt_engine,
         ttsEngine: match.tts_engine,
         conversationEngine: match.conversation_engine,
+        // The agent by Home Assistant's name for it, for the chat page
+        // (0.183.0): an entity's friendly name, where the engine is one.
+        agentName:
+          getState(match.conversation_engine)?.attributes?.friendly_name ??
+          null,
         usingPreferred: !ASSIST_PIPELINE_ID,
         speaker: ASSIST_SPEAKER || null,
       };
@@ -192,6 +198,178 @@ router.get("/config", async (_req, res) => {
   res.json(await resolveConfig());
 });
 
+
+// ── Chat ────────────────────────────────────────────────────────────────────
+//
+// The Chat page (0.183.0): a typed question to the same pipeline the mic
+// uses, run from its text — `intent` to `intent` — so it is answered by the
+// same agent (the local model, with the house's tools and its
+// prefer_local_intents) and nothing is transcribed or spoken. The reply is
+// streamed back as the model writes it, one JSON object a line:
+//
+//   { type: "message" }                  a new message from the agent begins:
+//                                        what came before was its preamble to
+//                                        a tool call, and the reply starts over
+//   { type: "delta", text }              the next piece of the reply
+//   { type: "end", text, conversationId, startedOver, failed }
+//                                        the reply whole, as Home Assistant
+//                                        settled it; `startedOver` when the
+//                                        conversation asked for had been
+//                                        forgotten and a new one began
+//   { type: "error", code, message }     no reply: the run failed
+//
+// The browser holds the conversation id and sends it with each question. A
+// request is one run: the page aborting it (Stop, leaving) cancels the run.
+
+const CHAT_MAX_TEXT = 2_000;
+// A household's devices, a question each; past it the model is already busy.
+const CHAT_MAX_RUNS = 4;
+// Home Assistant's ids are ULIDs; anything else is no id of a conversation.
+const CONVERSATION_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+let chatRuns = 0;
+
+/** The question, or why it isn't one. */
+function chatRequest(body) {
+  const text = typeof body?.text === "string" ? body.text.trim() : "";
+  if (!text) return { error: "Say something: `text` is empty." };
+  if (text.length > CHAT_MAX_TEXT)
+    return { error: `\`text\` is longer than ${CHAT_MAX_TEXT} characters.` };
+  const cid = body?.conversationId ?? null;
+  if (cid !== null && (typeof cid !== "string" || !CONVERSATION_ID_RE.test(cid)))
+    return { error: "`conversationId` isn't a conversation's id." };
+  return { text, conversationId: cid };
+}
+
+router.post("/chat", async (req, res) => {
+  const ask = chatRequest(req.body);
+  if (ask.error) {
+    res.status(400).json({ error: ask.error });
+    return;
+  }
+  if (!HA_TOKEN || !isHaConnected()) {
+    res.status(503).json({ code: "ha-disconnected", error: "Home Assistant isn't reachable." });
+    return;
+  }
+  const config = await resolveConfig();
+  if (!config.enabled) {
+    res.status(503).json({ code: config.error ?? "unavailable", error: "The voice pipeline isn't available." });
+    return;
+  }
+  // The page went while the pipeline was looked up: nobody to answer.
+  if (res.destroyed || res.writableEnded) return;
+  if (chatRuns >= CHAT_MAX_RUNS) {
+    res.status(429).json({ code: "busy", error: "The assistant is answering too many questions at once." });
+    return;
+  }
+
+  chatRuns += 1;
+  let runId = null;
+  let finished = false;
+  const sent = { message: false };
+
+  res.status(200);
+  res.set({
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    // Never cached, never compressed or held by a proxy on the way (the
+    // tunnel): each line is wanted as it is written.
+    "Cache-Control": "no-store, no-transform",
+    "X-Accel-Buffering": "no",
+  });
+  res.flushHeaders();
+
+  const write = (line) => {
+    if (res.writableEnded || res.destroyed) return;
+    res.write(`${JSON.stringify(line)}\n`);
+  };
+
+  const timer = setTimeout(() => {
+    write({ type: "error", code: "timeout", message: "The assistant took too long to answer." });
+    finish(true);
+  }, RUN_HARD_TIMEOUT_MS);
+
+  function finish(cancel) {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    chatRuns -= 1;
+    if (runId != null) {
+      if (cancel) cancelPipelineRun(runId);
+      else forgetPipelineRun(runId);
+    }
+    if (!res.writableEnded && !res.destroyed) res.end();
+  }
+
+  // The page went (Stop, another page, the tab closed): the run goes too.
+  res.on("close", () => finish(true));
+
+  const onEvent = (event) => {
+    if (finished || !event) return;
+    const { type, data } = event;
+
+    if (type === "intent-progress") {
+      const delta = data?.chat_log_delta;
+      if (!delta) return;
+      if (delta.role === "assistant") {
+        // The first message needs no word: the reply starts empty anyway.
+        if (sent.message) write({ type: "message" });
+        sent.message = true;
+      }
+      // Tool results and thinking carry no reply text.
+      if (delta.role !== "tool_result" && typeof delta.content === "string" && delta.content) {
+        sent.message = true;
+        write({ type: "delta", text: delta.content });
+      }
+      return;
+    }
+
+    if (type === "intent-end") {
+      const output = data?.intent_output;
+      const response = output?.response;
+      const conversationId = output?.conversation_id ?? null;
+      write({
+        type: "end",
+        text: response?.speech?.plain?.speech ?? "",
+        conversationId,
+        startedOver: ask.conversationId != null && conversationId !== ask.conversationId,
+        failed: response?.response_type === "error",
+      });
+      return;
+    }
+
+    if (type === "error") {
+      write({ type: "error", code: data?.code ?? "unknown", message: data?.message ?? "" });
+      finish(true);
+      return;
+    }
+
+    if (type === "run-end") finish(false);
+  };
+
+  try {
+    runId = startPipelineRun({
+      pipelineId: ASSIST_PIPELINE_ID,
+      conversationId: ask.conversationId,
+      startStage: "intent",
+      endStage: "intent",
+      input: { text: ask.text },
+      onEvent,
+      onError: (err) => {
+        // Home Assistant refused the run: it is no longer a subscription.
+        runId = null;
+        write({ type: "error", code: "run-rejected", message: err.message });
+        finish(false);
+      },
+      onClose: (err) => {
+        write({ type: "error", code: "ha-disconnected", message: err.message });
+        finish(true);
+      },
+    });
+  } catch (err) {
+    write({ type: "error", code: "ha-disconnected", message: err.message });
+    finish(false);
+  }
+});
 
 // ── Session ─────────────────────────────────────────────────────────────────
 

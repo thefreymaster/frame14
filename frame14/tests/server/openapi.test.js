@@ -17,6 +17,7 @@ describe("the OpenAPI document", () => {
       "/api/seen/{id}", "/api/seen/{id}/still", "/api/seen/{id}/clip",
       "/api/speedtest/ping", "/api/speedtest/download", "/api/speedtest/upload",
       "/api/account", "/api/account/alias", "/api/stocks", "/api/stocks/{symbol}",
+      "/api/assist/config", "/api/assist/chat",
     ]) {
       expect(openApiDocument.paths, path).toHaveProperty(path);
     }

@@ -52,6 +52,14 @@
 //   POST /_stub/finnhub/refuse {"rest", "socket"} — refuse the key (401) on
 //                        REST, on the socket's handshake, or both; a refused
 //                        socket's clients are dropped
+//   POST /_stub/assist   {"delay_ms", "fail", "forget"} — the voice
+//                        pipeline's text runs (0.183.0, the chat): the time
+//                        between the reply's pieces, a failure's words (null
+//                        for none), and every conversation forgotten, as Home
+//                        Assistant forgets one after a quiet while
+//   GET  /_stub/assist   — the text runs asked for since the last reset, as
+//                        { id, pipeline, conversation_id, text, start_stage,
+//                        end_stage, cancelled }
 //   POST /_stub/reset    — every state, registry and behaviour as at start
 //                        (the Finnhub socket's clients dropped too)
 import crypto from "node:crypto";
@@ -442,6 +450,8 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
     S(`switch.${HN}_chamber_light`, "off", { friendly_name: "H2S Chamber Light", icon: "mdi:lightbulb" }),
 
     // The Supervisor's update entities: Core, OS, and the add-on's own.
+    // The voice pipeline's agent (0.183.0: the chat names it).
+    S("conversation.claude", "unknown", { friendly_name: "Stub Assistant", supported_features: 1 }),
     S("update.home_assistant_core_update", "off", { friendly_name: "Home Assistant Core Update", installed_version: "2026.10.3", latest_version: "2026.10.3", title: "Home Assistant Core", device_class: "firmware" }),
     S(STUB.addonUpdate, "off", { friendly_name: "Frame14 Update", installed_version: "0.0.0", latest_version: "0.0.0", title: "Frame14", release_url: "https://github.com/thefreymaster/frame14/releases" }),
 
@@ -684,6 +694,66 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
   let pushes = [];
   // The service calls made since the last reset (0.182.0: /_stub/calls).
   let calls = [];
+  // The voice pipeline run from its text (0.183.0, the chat): a made-up agent
+  // that says what it heard and how far into the conversation it is, a word
+  // at a time. Its conversations are kept by id until forgotten, as Home
+  // Assistant's chat sessions are; a run for a forgotten one begins another.
+  let assistRuns = [];
+  const assistConversations = new Map();
+  let assistDelayMs = 15;
+  let assistFail = null;
+  const ULID_CHARS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  const newConversationId = () =>
+    "01" + Array.from(crypto.randomBytes(24), (b) => ULID_CHARS[b % 32]).join("");
+  function assistRun(ws, msg, reply) {
+    if (msg.start_stage !== "intent" || typeof msg.input?.text !== "string")
+      return reply(null, false, { code: "stub", message: "voice not available in the stub" });
+    const run = {
+      id: msg.id,
+      pipeline: msg.pipeline ?? null,
+      conversation_id: msg.conversation_id ?? null,
+      text: msg.input.text,
+      start_stage: msg.start_stage,
+      end_stage: msg.end_stage,
+      cancelled: false,
+    };
+    assistRuns.push(run);
+    reply(null);
+    const cid = assistConversations.has(run.conversation_id) ? run.conversation_id : newConversationId();
+    const turn = (assistConversations.get(cid) ?? 0) + 1;
+    assistConversations.set(cid, turn);
+    const event = (type, data) =>
+      ws.send(JSON.stringify({ id: msg.id, type: "event", event: { type, data, timestamp: new Date().toISOString() } }));
+    const steps = [
+      () => event("run-start", { pipeline: "stub", language: "en", conversation_id: cid, runner_data: { stt_binary_handler_id: null, timeout: 300 } }),
+      () => event("intent-start", { engine: "conversation.claude", language: "*", intent_input: run.text, conversation_id: cid, device_id: null, prefer_local_intents: true }),
+    ];
+    if (assistFail) {
+      const message = assistFail;
+      steps.push(() => event("error", { code: "intent-failed", message }));
+    } else {
+      const speech = `You said “${run.text}”. That is message ${turn} of this conversation.`;
+      steps.push(() => event("intent-progress", { chat_log_delta: { role: "assistant" } }));
+      for (const piece of speech.match(/\S+\s*/g)) steps.push(() => event("intent-progress", { chat_log_delta: { content: piece } }));
+      steps.push(() =>
+        event("intent-end", {
+          processed_locally: false,
+          intent_output: {
+            response: { speech: { plain: { speech, extra_data: null } }, card: {}, language: "en", response_type: "action_done", data: { targets: [], success: [], failed: [] } },
+            conversation_id: cid,
+            continue_conversation: false,
+          },
+        }),
+      );
+    }
+    steps.push(() => event("run-end", null));
+    const next = () => {
+      if (run.cancelled || ws.readyState !== 1) return;
+      steps.shift()();
+      if (steps.length > 0) setTimeout(next, assistDelayMs);
+    };
+    next();
+  }
   // The stand-in Finnhub (0.179.0): its quotes, the market, what it refuses,
   // and its socket's clients with what each subscribed to. Trades are stamped
   // from the quotes' moment on — noon in New York on a weekday — so a trade is
@@ -832,6 +902,10 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
   function reset() {
     pushes = [];
     calls = [];
+    assistRuns = [];
+    assistConversations.clear();
+    assistDelayMs = 15;
+    assistFail = null;
     const before = new Map(states);
     states.clear();
     for (const s of initialStates()) states.set(s.entity_id, s);
@@ -905,6 +979,14 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
     }
     if (req.method === "GET" && p === "/_stub/pushes") return json(res, 200, pushes);
     if (req.method === "GET" && p === "/_stub/calls") return json(res, 200, calls);
+    if (req.method === "GET" && p === "/_stub/assist") return json(res, 200, assistRuns);
+    if (req.method === "POST" && p === "/_stub/assist") {
+      const body = await readBody(req);
+      if (typeof body.delay_ms === "number") assistDelayMs = body.delay_ms;
+      if ("fail" in body) assistFail = typeof body.fail === "string" ? body.fail : null;
+      if (body.forget === true) assistConversations.clear();
+      return json(res, 200, { delay_ms: assistDelayMs, fail: assistFail });
+    }
     if (req.method === "GET" && p === "/_stub/access/certs") return json(res, 200, { keys: [accessJwk] });
     if (req.method === "POST" && p === "/_stub/access/token") {
       const { email, expires_in } = await readBody(req);
@@ -1088,8 +1170,12 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
           if (!msg.event_type || msg.event_type === "state_changed") entry.subId = msg.id;
           entry.subs[msg.event_type ?? "state_changed"] = msg.id;
           return reply(null);
-        case "unsubscribe_events":
+        case "unsubscribe_events": {
+          // A text run the server let go of (the page stopped it) goes quiet.
+          const run = assistRuns.findLast((r) => r.id === msg.subscription);
+          if (run) run.cancelled = true;
           return reply(null);
+        }
         case "call_service": {
           const data = { ...(msg.service_data ?? {}), ...(msg.target ?? {}) };
           const ids = [].concat(data.entity_id ?? []);
@@ -1169,7 +1255,7 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
           return item ? reply(item) : reply(null, false, { code: "browse_media_failed", message: "Unknown media item" });
         }
         case "assist_pipeline/run":
-          return reply(null, false, { code: "stub", message: "voice not available in the stub" });
+          return assistRun(ws, msg, reply);
         default:
           return reply(null);
       }

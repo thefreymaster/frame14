@@ -404,3 +404,71 @@ describe("the rest", () => {
     await expect(ha.fetchReleaseNotes("light.x")).rejects.toThrow(/update entity/);
   });
 });
+
+describe("the voice pipeline from its text (0.183.0, the chat)", () => {
+  it("runs from the intent stage with the text, streams the agent's events, and goes on with a conversation", async () => {
+    const run = (text, conversationId = null) =>
+      new Promise((resolve, reject) => {
+        const events = [];
+        ha.startPipelineRun({
+          conversationId,
+          startStage: "intent",
+          endStage: "intent",
+          input: { text },
+          onEvent: (e) => {
+            events.push(e);
+            if (e.type === "run-end") resolve(events);
+          },
+          onError: reject,
+          onClose: reject,
+        });
+      });
+
+    const first = await run("hello");
+    expect(first.map((e) => e.type)).toEqual(
+      expect.arrayContaining(["run-start", "intent-start", "intent-progress", "intent-end", "run-end"]),
+    );
+    const end = first.find((e) => e.type === "intent-end").data.intent_output;
+    expect(end.response.speech.plain.speech).toBe("You said “hello”. That is message 1 of this conversation.");
+    const pieces = first
+      .filter((e) => e.type === "intent-progress")
+      .map((e) => e.data.chat_log_delta.content ?? "")
+      .join("");
+    expect(pieces).toBe(end.response.speech.plain.speech);
+
+    const second = await run("and again", end.conversation_id);
+    const again = second.find((e) => e.type === "intent-end").data.intent_output;
+    expect(again.conversation_id).toBe(end.conversation_id);
+    expect(again.response.speech.plain.speech).toMatch(/message 2 of this conversation/);
+
+    // What went to Home Assistant: the stages and the text, no pipeline named
+    // (the preferred one), the conversation the second time.
+    const res = await fetch(`http://127.0.0.1:${PORT}/_stub/assist`);
+    const runs = await res.json();
+    expect(runs.slice(-2)).toEqual([
+      expect.objectContaining({ start_stage: "intent", end_stage: "intent", text: "hello", conversation_id: null, pipeline: null }),
+      expect.objectContaining({ text: "and again", conversation_id: end.conversation_id }),
+    ]);
+  });
+
+  it("a cancelled run goes quiet", async () => {
+    await fetch(`http://127.0.0.1:${PORT}/_stub/assist`, { method: "POST", body: JSON.stringify({ delay_ms: 50 }) });
+    const events = [];
+    const id = ha.startPipelineRun({
+      startStage: "intent",
+      endStage: "intent",
+      input: { text: "a long one" },
+      onEvent: (e) => events.push(e),
+      onError: () => {},
+      onClose: () => {},
+    });
+    await until(() => events.some((e) => e.type === "intent-progress"));
+    ha.cancelPipelineRun(id);
+    // Long enough for the rest of the reply, had it gone on.
+    await new Promise((r) => setTimeout(r, 300));
+    expect(events.some((e) => e.type === "run-end")).toBe(false);
+    const runs = await (await fetch(`http://127.0.0.1:${PORT}/_stub/assist`)).json();
+    expect(runs.find((r) => r.text === "a long one").cancelled).toBe(true);
+    await fetch(`http://127.0.0.1:${PORT}/_stub/assist`, { method: "POST", body: JSON.stringify({ delay_ms: 15 }) });
+  });
+});

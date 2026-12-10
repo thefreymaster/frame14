@@ -66,7 +66,7 @@ export const openApiDocument = {
     {
       name: "Assist",
       description:
-        "Voice assist. The spoken turn itself runs over Socket.IO (assist:start / assist:audio / assist:audio_end / assist:cancel, with assist:event and assist:error coming back); these endpoints cover configuration and audio playback.",
+        "Voice assist and the chat. The spoken turn itself runs over Socket.IO (assist:start / assist:audio / assist:audio_end / assist:cancel, with assist:event and assist:error coming back); these endpoints cover configuration, audio playback and the Chat page's written questions.",
     },
     {
       name: "Speed test",
@@ -1291,6 +1291,53 @@ export const openApiDocument = {
         },
       },
     },
+    "/api/assist/chat": {
+      post: {
+        tags: ["Assist"],
+        operationId: "chatWithAssist",
+        summary: "Ask the voice pipeline's assistant in writing, and stream its reply",
+        description:
+          "The Chat page's question. It runs the configured pipeline (`assist_pipeline_id`, else Home Assistant's preferred one) from its text — `assist_pipeline/run` from the `intent` stage to the `intent` stage — so the same conversation agent answers as for the mic, with its tools and its local intents, and nothing is transcribed or spoken. The answer is `application/x-ndjson`, one JSON object a line as the agent writes: `{ \"type\": \"message\" }` when the agent begins a new message (what came before was its preamble to a tool call, and the reply starts over), `{ \"type\": \"delta\", \"text\" }` the next piece of the reply, `{ \"type\": \"end\", \"text\", \"conversationId\", \"startedOver\", \"failed\" }` the reply whole — `startedOver` when the conversation asked for had been forgotten (Home Assistant forgets one after a few quiet minutes) and a new one began, `failed` when Home Assistant's answer is an error — or `{ \"type\": \"error\", \"code\", \"message\" }` when there is no reply. Closing the request cancels the run. At most four run at once.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["text"],
+                properties: {
+                  text: { type: "string", maxLength: 2000, description: "The question, trimmed.", example: "Is the garage door open?" },
+                  conversationId: {
+                    type: "string",
+                    nullable: true,
+                    description: "The conversation to go on with: the last `end` line's `conversationId`. Leave it out, or null, to begin a new one.",
+                    example: "01JQ8Z3VJ7K5M4R0Y2C6W9T1BE",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "The reply, streamed a line at a time.",
+            content: { "application/x-ndjson": { schema: { type: "string" } } },
+          },
+          400: {
+            description: "No text, text longer than 2000 characters, or a `conversationId` that isn't one.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } },
+          },
+          429: {
+            description: "Four questions are being answered already (`code`: `busy`).",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } },
+          },
+          503: {
+            description: "Home Assistant isn't reachable (`code`: `ha-disconnected`), or no pipeline matches the configured id (`unknown_pipeline`).",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } },
+          },
+        },
+      },
+    },
     "/api/assist/tts/{id}": {
       get: {
         tags: ["Assist"],
@@ -2043,6 +2090,12 @@ export const openApiDocument = {
           sttEngine: { type: "string", example: "stt.faster_whisper" },
           ttsEngine: { type: "string", example: "tts.piper" },
           conversationEngine: { type: "string", example: "conversation.jarvis" },
+          agentName: {
+            type: "string",
+            nullable: true,
+            description: "The conversation agent's name in Home Assistant (its entity's friendly name), for the Chat page; null where the engine is no entity Home Assistant has a state for.",
+            example: "Unsloth Qwen3.5 4b Gguf:q4 K M",
+          },
           usingPreferred: {
             type: "boolean",
             description: "True when assist_pipeline_id is blank and HA's preferred pipeline was used.",

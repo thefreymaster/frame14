@@ -38,11 +38,22 @@ describe("NAV_ITEMS", () => {
     });
   });
 
-  it("keeps the 0.109 order, Unraid (0.151.0) after Cameras, Stocks (0.179.0) after Calendar, Halloween (0.128) and then Speed test (0.167.0) before Settings", () => {
+  it("keeps the 0.109 order, Unraid (0.151.0) after Cameras, Stocks (0.179.0) after Calendar, Halloween (0.128), Chat (0.183.0) and then Speed test (0.167.0) before Settings", () => {
     expect(paths(NAV_ITEMS)).toEqual([
       "/home", "/clock", "/lights", "/climate", "/photos", "/album", "/energy",
-      "/weather", "/printer", "/vacuum", "/cameras", "/unraid", "/calendar", "/stocks", "/football", "/halloween", "/speedtest", "/control",
+      "/weather", "/printer", "/vacuum", "/cameras", "/unraid", "/calendar", "/stocks", "/football", "/halloween", "/chat", "/speedtest", "/control",
     ]);
+  });
+
+  it("offers Chat (0.183.0) on every device with nothing set up, off on a remote until turned on", () => {
+    const chat = NAV_ITEMS.find((i) => i.path === "/chat");
+    expect(chat).toMatchObject({ label: "Chat", remoteOff: true });
+    expect(chat?.feature).toBeUndefined();
+    expect(chat?.frameOnly).toBeUndefined();
+    expect(chat?.remoteOnly).toBeUndefined();
+    for (const mode of ["frame", "controller"] as const) {
+      expect(paths(navItemsFor(mode))).toContain("/chat");
+    }
   });
 
   it("offers Stocks (0.179.0) only once it's set up, on every device, off on a remote until turned on", () => {

@@ -54,7 +54,7 @@ test.beforeEach(async ({ request }) => {
   await resetStub(request);
 });
 
-test("the header's status icons and its buttons are each one size, xs apart: the appliances and the connection; the mic, a remote's refresh, the theme's switch and the power button", async ({ page, request, isMobile }) => {
+test("the header's status icons and its buttons are each one size, xs apart: the appliances and the connection; the mic, the chat, a remote's refresh, the theme's switch and the power button", async ({ page, request, isMobile }) => {
   // The stub's printer prints and its vacuum cleans; the dishwasher joins them.
   await stub(request, "/_stub/state", { entity_id: "binary_sensor.dishwasher_running", state: "on" });
   await page.goto("/home");
@@ -68,10 +68,11 @@ test("the header's status icons and its buttons are each one size, xs apart: the
   await expect.poll(() => buttonGaps(page, STATUS)).toEqual({ count, gaps: Array(count - 1).fill(0.25), sizes: ["2x2"] });
   await expect(page.locator("[data-header-status]").getByRole("button", { name: "Dishwasher running" })).toBeVisible();
   await expect(page.locator("[data-header-status]").getByRole("button", { name: "Connected" })).toBeVisible();
-  // The mic, the theme's switch and the power button — and, after the mic on
-  // a remote (the phone project's device), the button that refreshes the
-  // frames.
-  const faced = isMobile ? 4 : 3;
+  // The mic, the chat (0.183.0), the theme's switch and the power button —
+  // and, after the chat on a remote (the phone project's device), the button
+  // that refreshes the frames.
+  await expect(page.getByRole("button", { name: "Chat", exact: true })).toBeVisible();
+  const faced = isMobile ? 5 : 4;
   await expect.poll(() => buttonGaps(page, BUTTONS)).toEqual({ count: faced, gaps: Array(faced - 1).fill(0.25), sizes: ["2x2"] });
   // Only the buttons are filled.
   expect(await filled(page, STATUS)).toEqual(Array(count).fill(false));
@@ -107,11 +108,12 @@ test("a remote's header has a button that refreshes the frames: a frame's page l
     await page.addInitScript(() => localStorage.setItem("device-mode", "controller"));
     await page.goto("/home");
     await splashGone(page);
-    // After the mic, before the theme's switch and the power button: the last four of the group.
+    // After the mic and the chat (0.183.0), before the theme's switch and the
+    // power button: the last five of the group.
     const labels = await page
       .locator("[data-header-buttons] button")
-      .evaluateAll((buttons) => buttons.slice(-4).map((b) => b.getAttribute("aria-label")));
-    expect(labels).toEqual(["Ask the house", "Refresh the frames", expect.stringMatching(/^Switch to (bright|dark) mode$/), "Turn the frame's screen off"]);
+      .evaluateAll((buttons) => buttons.slice(-5).map((b) => b.getAttribute("aria-label")));
+    expect(labels).toEqual(["Ask the house", "Chat", "Refresh the frames", expect.stringMatching(/^Switch to (bright|dark) mode$/), "Turn the frame's screen off"]);
     await mark(page);
 
     await Promise.all([
@@ -151,6 +153,7 @@ const header = (page: Page) =>
       // whether the theme's switch is one of them.
       buttons: shown.length,
       toggle: shown.some((b) => b.el.hasAttribute("data-header-theme")),
+      chat: shown.some((b) => b.el.hasAttribute("data-header-chat")),
       // Every one inside the header's own gutters.
       inside: shown.every((b) => b.box.left >= left - 0.5 && b.box.right <= right + 0.5),
       // How far the buttons' middle is from the header's, to the right of it.
@@ -215,28 +218,28 @@ test("the header's buttons are in the middle of the header, the name at its left
 // that goes too. The buttons are at the header's right end on a phone
 // (0.176.1, the user: "Top nav on mobile should be right justified still"),
 // though the frame's and a desktop's are in its middle.
-test("on a phone's width the buttons are at the header's right end; on a busy day the name gives way to them, then the theme's switch, and both are back on a quiet one", async ({ page, request }) => {
+test("on a phone's width the buttons are at the header's right end; on a busy day the name gives way to them, then the theme's switch, then the chat, and all are back on a quiet one", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem("device-mode", "controller"));
-  // An ordinary day: the connection, the mic, the refresh, the theme's
-  // switch and the power button, the name beside the icon.
+  // An ordinary day: the connection, the mic, the chat, the refresh, the
+  // theme's switch and the power button, the name beside the icon.
   await quietHouse(request);
   await page.goto("/home");
   await splashGone(page);
   await expect(page.getByRole("button", { name: "Refresh the frames" })).toBeVisible();
   // The status icons and then the buttons against the right gutter, the
   // room between them and the name.
-  await expect.poll(() => header(page)).toMatchObject({ fit: "all", buttons: 5, toggle: true, name: true, nameClear: true, icon: true, toRight: 0, statusFirst: true, inside: true, scrolls: false });
+  await expect.poll(() => header(page)).toMatchObject({ fit: "all", buttons: 6, toggle: true, chat: true, name: true, nameClear: true, icon: true, toRight: 0, statusFirst: true, inside: true, scrolls: false });
   const quiet = await header(page);
   expect(quiet.gap).toBeGreaterThan(12);
 
-  // The stub's usual day — a print and a vacuum — and the dishwasher: eight
+  // The stub's usual day — a print and a vacuum — and the dishwasher: nine
   // buttons. No room for the name beside them: the icon alone, the buttons
   // still at the right end.
   await resetStub(request);
   await stub(request, "/_stub/state", { entity_id: "binary_sensor.dishwasher_running", state: "on" });
   await expect(page.getByRole("button", { name: "Dishwasher running" })).toBeVisible();
-  await expect.poll(() => header(page)).toMatchObject({ fit: "icon", buttons: 8, toggle: true, name: false, icon: true, iconTop: quiet.iconTop, toRight: 0, statusFirst: true, inside: true, scrolls: false });
+  await expect.poll(() => header(page)).toMatchObject({ fit: "icon", buttons: 9, toggle: true, chat: true, name: false, icon: true, iconTop: quiet.iconTop, toRight: 0, statusFirst: true, inside: true, scrolls: false });
 
   // The washer and the dryer too: five appliances. The theme's switch goes
   // as well — Settings has the theme — and every other button is on the screen.
@@ -246,16 +249,19 @@ test("on a phone's width the buttons are at the header's right end; on a busy da
   for (const name of ["Washer running", "Dryer running", "Dishwasher running", "3D printer running", "Refresh the frames"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
-  // Five appliances, the connection, the mic, the refresh and the power button.
-  await expect.poll(() => header(page)).toMatchObject({ fit: "tight", buttons: 9, toggle: false, name: false, icon: true, iconTop: quiet.iconTop, toRight: 0, statusFirst: true, inside: true, scrolls: false });
+  // Five appliances, the connection, the mic, the refresh and the power
+  // button: the chat goes after the theme's switch (0.183.0), or the power
+  // button ran 12px off the screen.
+  await expect.poll(() => header(page)).toMatchObject({ fit: "lean", buttons: 9, toggle: false, chat: false, name: false, icon: true, iconTop: quiet.iconTop, toRight: 0, statusFirst: true, inside: true, scrolls: false });
   await expect(page.getByRole("button", { name: /^Switch to (bright|dark) mode$/ })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Chat", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Turn the frame's screen off" })).toBeVisible();
 
   // And an update being installed on top of all that (0.181.0): its arrows
   // would be a tenth icon and run the power button off the screen, so they
   // are the one status icon that gives way — the header as it was.
   await installing(request);
-  await expect.poll(() => header(page)).toMatchObject({ fit: "bare", buttons: 9, toggle: false, name: false, icon: true, iconTop: quiet.iconTop, toRight: 0, statusFirst: true, inside: true, scrolls: false });
+  await expect.poll(() => header(page)).toMatchObject({ fit: "bare", buttons: 9, toggle: false, chat: false, name: false, icon: true, iconTop: quiet.iconTop, toRight: 0, statusFirst: true, inside: true, scrolls: false });
   await expect(page.getByRole("button", { name: ARROWS })).toBeHidden();
   await expect(page.getByRole("button", { name: "Turn the frame's screen off" })).toBeVisible();
   // With the washer and the dryer done there is room for them again.
@@ -263,7 +269,9 @@ test("on a phone's width the buttons are at the header's right end; on a busy da
     await stub(request, "/_stub/state", { entity_id, state: "off" });
   }
   await expect(page.getByRole("button", { name: ARROWS })).toBeVisible();
-  await expect.poll(() => header(page)).toMatchObject({ fit: "icon", buttons: 9, toggle: true, name: false, toRight: 0, inside: true, scrolls: false });
+  // Three appliances and the arrows: the chat is back, and the theme's
+  // switch makes room for it (0.183.0).
+  await expect.poll(() => header(page)).toMatchObject({ fit: "tight", buttons: 9, toggle: false, chat: true, name: false, toRight: 0, inside: true, scrolls: false });
 
   // The house quiet again: all of it back, where it was.
   await resetStub(request);

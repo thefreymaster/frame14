@@ -22,13 +22,15 @@ const NAME_ROW = "1.75rem";
 
 /**
  * What the row gives up as it runs out of room (lib/headerFit writes the
- * level on it): the name, then the theme's toggle, then the arrows of an
- * update being installed.
+ * level on it): the name, then the theme's toggle, then the chat button,
+ * then the arrows of an update being installed.
  */
 const FIT_CSS = {
-  '&:is([data-header-fit="icon"], [data-header-fit="tight"], [data-header-fit="bare"]) [data-header-word]':
+  '&:is([data-header-fit="icon"], [data-header-fit="tight"], [data-header-fit="lean"], [data-header-fit="bare"]) [data-header-word]':
     { display: "none" },
-  '&:is([data-header-fit="tight"], [data-header-fit="bare"]) [data-header-theme]':
+  '&:is([data-header-fit="tight"], [data-header-fit="lean"], [data-header-fit="bare"]) [data-header-theme]':
+    { display: "none" },
+  '&:is([data-header-fit="lean"], [data-header-fit="bare"]) [data-header-chat]':
     { display: "none" },
   '&[data-header-fit="bare"] [data-header-install]': { display: "none" },
 } as const;
@@ -51,7 +53,7 @@ const PHONE_CSS = {
 
 /**
  * The header across the top of every view: the app's icon and name at the
- * left; in the middle the buttons — the mic, a remote's button to refresh
+ * left; in the middle the buttons — the mic, the chat (0.183.0), a remote's button to refresh
  * the frames, the theme's toggle and the frames' power button; and at the
  * right the status icons — running appliances, an update while it is being
  * installed (0.181.0, SoftwareInstallIndicator: a pair of arrows going
@@ -76,8 +78,8 @@ const PHONE_CSS = {
  * remote's refresh button made that four appliances on a 390px iPhone, the
  * power button off the screen): the icon alone at the left, every button
  * on the screen; and with no room even then, the theme's toggle goes as
- * well — and after it the arrows of an update being installed (0.181.0),
- * so they never cost a button. lib/headerFit finds which, from the layout
+ * well, then the chat button (0.183.0) — and after them the arrows of an
+ * update being installed (0.181.0), so they never cost a button. lib/headerFit finds which, from the layout
  * itself.
  *
  * Layout renders it, and it comes and goes with the nav (so /blank, photos and
@@ -103,6 +105,7 @@ export function StatusBanner({
   veiled = false,
   scrolled = false,
   voice,
+  chat,
   refresh,
   theme,
   screen,
@@ -114,6 +117,8 @@ export function StatusBanner({
   scrolled?: boolean;
   /** The mic, after the status icons. */
   voice?: React.ReactNode;
+  /** The chat button (ChatButton, 0.183.0), after the mic. */
+  chat?: React.ReactNode;
   /** A remote's button to refresh the frames (RefreshFramesButton), after the mic. */
   refresh?: React.ReactNode;
   /** The switch between bright and dark (ThemeToggleButton), before the power button. */
@@ -198,6 +203,7 @@ export function StatusBanner({
       </HStack>
       <HStack ref={buttons} gap="xs" data-header-buttons>
         {voice}
+        {chat}
         {refresh}
         {theme}
         {screen}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.183.0
+
+- Added: a Chat page, to type to the assistant the mic talks to — the conversation agent of the voice pipeline (`assist_pipeline_id`, or Home Assistant's preferred pipeline when that is empty), such as a local model — and read its reply as it is written. It is the same assistant as the mic's, so it can do what the mic can: answer, or turn something on. A question after it goes on with the same conversation; Home Assistant forgets a conversation after a few quiet minutes, and the page marks where that happened. New chat starts afresh, Stop ends a long answer, and Try again asks a failed question again. The conversation is kept on the device it was typed on. Chat is in a frame's navigation, after Halloween; on a phone, turn it on in Settings' Navigation card. Nothing to configure.
+- Added: a chat button in the header, beside the mic, on every device: it opens the same conversation in a panel over whatever page is up — a sheet from the bottom on a phone and the frame, a panel down the right on a desktop — to ask, read the reply and answer it, then close it and carry on. Your questions are in the logo's bright blue. On a phone on a very busy day (five appliances running at once) the chat button makes room for the others, after the bright / dark switch; the Chat page still has the conversation.
+
 ## 0.182.2
 
 - Fixed: a page asked the add-on for every light's, thermostat's and sensor's live state twice as it opened, and got each one twice; it now asks once. The same for the Stocks page's prices and the photo a frame says it is showing. On the house's Home page that was about half of what a phone received over the live connection as the page opened.

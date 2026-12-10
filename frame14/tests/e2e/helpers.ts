@@ -26,6 +26,7 @@ export const PAGES = [
   "/unraid",
   "/calendar",
   "/stocks",
+  "/chat",
   "/speedtest",
   "/control/views",
   "/control/display",

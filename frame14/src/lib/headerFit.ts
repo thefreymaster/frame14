@@ -8,6 +8,9 @@
  *   to the buttons).
  * - `tight`: and the theme's toggle gone too, the one button with another
  *   way to what it does (Settings) — five appliances on a small phone.
+ * - `lean`: and the chat button (0.183.0, ChatButton) — on that busiest of
+ *   days, with the chat one more button, the power button ran 12px off a
+ *   390px screen. The chat has the Chat page too.
  * - `bare`: and the arrows of an update being installed (0.181.0,
  *   SoftwareInstallIndicator) — the one status icon that gives way, since
  *   Settings' Software card says it too: an install on that busiest of
@@ -28,9 +31,9 @@
  * either holds its content or gives it up, and the name is to stay while
  * there is room and go only when there is not.
  */
-export type HeaderFit = "all" | "icon" | "tight" | "bare";
+export type HeaderFit = "all" | "icon" | "tight" | "lean" | "bare";
 
-const LEVELS: readonly HeaderFit[] = ["all", "icon", "tight", "bare"];
+const LEVELS: readonly HeaderFit[] = ["all", "icon", "tight", "lean", "bare"];
 
 /** Whether the row's columns, as laid out now, fit in it. */
 function fits(row: HTMLElement): boolean {

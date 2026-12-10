@@ -9,6 +9,8 @@ export interface AssistConfig {
   sttEngine?: string;
   ttsEngine?: string;
   conversationEngine?: string;
+  /** The agent's name in Home Assistant, for the Chat page (0.183.0). */
+  agentName?: string | null;
   usingPreferred?: boolean;
   speaker?: string | null;
   configuredId?: string;

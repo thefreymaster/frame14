@@ -49,13 +49,29 @@ describe("the header's fit", () => {
     expect(el.dataset.headerFit).toBe("tight");
   });
 
+  // 0.183.0: the chat button is one more button, and on the busiest day the
+  // one that goes after the theme's toggle.
+  it("gives up the chat button when the toggle's going still leaves no room", () => {
+    const widths: Record<string, string> = {
+      all: "116px 216px 184px",
+      icon: "32px 216px 184px",
+      tight: "32px 180px 184px",
+      lean: "32px 144px 184px",
+      bare: "32px 144px 184px",
+    };
+    const el = row((level) => widths[level ?? "all"]);
+    expect(fitHeader(el)).toBe("lean");
+    expect(el.dataset.headerFit).toBe("lean");
+  });
+
   // 0.181.0: an update being installed is one more status icon, and on the
-  // busiest day the one that gives way — after the theme's toggle.
-  it("gives up the arrows of an install when the toggle's going still leaves no room", () => {
+  // busiest day the one that gives way — after the theme's toggle and the chat.
+  it("gives up the arrows of an install when the toggle's and the chat's going still leaves no room", () => {
     const widths: Record<string, string> = {
       all: "116px 180px 220px",
       icon: "32px 180px 220px",
       tight: "32px 144px 220px",
+      lean: "32px 144px 220px",
       bare: "32px 144px 184px",
     };
     const el = row((level) => widths[level ?? "all"]);

@@ -28,9 +28,13 @@ test("a question is answered as it is written, and the next goes on with the sam
   const errors = pageErrors(page);
   await stub(request, "/_stub/assist", { delay_ms: 120 });
   await page.goto("/chat");
-  // By the pipeline's name — Home Assistant's "Assistant" —, less its note in
-  // brackets, not its agent's model file (0.183.1): the stub's "Orin (llama.cpp)".
-  await expect(page.locator('[data-chat-empty="ready"]')).toContainText("Talk to Orin, the assistant the mic uses.");
+  // By the pipeline's name — Home Assistant's "Assistant" —, not its agent's
+  // model file (0.183.1): the stub's "Jetson" (0.183.2), in the title and
+  // the field's placeholder.
+  const empty = page.locator('[data-chat-empty="ready"]');
+  await expect(empty).toContainText("Talk to Jetson");
+  await expect(empty).toContainText("The assistant the mic uses.");
+  await expect(field(page)).toHaveAttribute("placeholder", "Ask Jetson…");
   await expect(page.getByRole("button", { name: "New chat" })).toBeDisabled();
 
   await ask(page, "Is the garage open?");
@@ -218,7 +222,7 @@ test("the header's chat button opens a new conversation in a dialog each time, w
   // The pipeline that answers, in a badge in the header, by its whole name
   // (0.183.1) — between the title and New chat, clear of both.
   const badge = dialog.locator("[data-chat-pipeline]");
-  await expect(badge).toHaveText("Orin (llama.cpp)");
+  await expect(badge).toHaveText("Jetson");
   await settled(page);
   const badgeBox = (await badge.boundingBox())!;
   const titleBox = (await dialog.getByText("Chat", { exact: true }).boundingBox())!;

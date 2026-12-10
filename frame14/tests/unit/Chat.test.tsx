@@ -55,6 +55,15 @@ describe("ChatComposer", () => {
     expect(field).toHaveValue("Next");
   });
 
+  it("asks for a question by the assistant's name, the house without one", () => {
+    const { rerender } = renderWithProviders(
+      <ChatComposer busy={false} disabled={false} onSend={vi.fn()} onStop={vi.fn()} assistant="Jetson" />,
+    );
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveAttribute("placeholder", "Ask Jetson…");
+    rerender(<ChatComposer busy={false} disabled={false} onSend={vi.fn()} onStop={vi.fn()} />);
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveAttribute("placeholder", "Ask the house…");
+  });
+
   it("takes nothing when there is nobody to ask, and its type is a whole rem", () => {
     renderWithProviders(<ChatComposer busy={false} disabled onSend={vi.fn()} onStop={vi.fn()} />);
     const field = screen.getByRole("textbox", { name: "Message" });
@@ -119,16 +128,19 @@ describe("ChatMessage", () => {
 describe("ChatEmptyState", () => {
   it("names the assistant by its pipeline (Home Assistant's Assistant), its agent without one, or says why there is none", () => {
     const { rerender, container } = renderWithProviders(
-      <ChatEmptyState config={{ enabled: true, name: "Orin (llama.cpp)", agentName: "Unsloth Qwen3.5 4b Gguf:q4 K M" }} />,
+      <ChatEmptyState config={{ enabled: true, name: "Jetson", agentName: "Unsloth Qwen3.5 4b Gguf:q4 K M" }} />,
     );
-    // Less the note in brackets (0.183.1): "Just talk to Orin not (llama.cpp)".
-    expect(container).toHaveTextContent("Talk to Orin, the assistant the mic uses.");
-    rerender(<ChatEmptyState config={{ enabled: true, name: "Orin", agentName: "Unsloth Qwen3.5 4b Gguf:q4 K M" }} />);
-    expect(container).toHaveTextContent("Talk to Orin, the assistant the mic uses.");
+    // "Talk to Jetson" (0.183.2), over what it is.
+    expect(container).toHaveTextContent("Talk to JetsonThe assistant the mic uses.");
+    // Less a note in brackets (0.183.1): "Just talk to Orin not (llama.cpp)".
+    rerender(<ChatEmptyState config={{ enabled: true, name: "Jetson (llama.cpp)", agentName: "Unsloth Qwen3.5 4b Gguf:q4 K M" }} />);
+    expect(container).toHaveTextContent("Talk to JetsonThe assistant the mic uses.");
     rerender(<ChatEmptyState config={{ enabled: true, name: "Home (main) assistant", agentName: null }} />);
-    expect(container).toHaveTextContent("Talk to Home (main) assistant, the assistant the mic uses.");
+    expect(container).toHaveTextContent("Talk to Home (main) assistant");
     rerender(<ChatEmptyState config={{ enabled: true, name: "", agentName: "Local Model" }} />);
-    expect(container).toHaveTextContent("Talk to Local Model, the assistant the mic uses.");
+    expect(container).toHaveTextContent("Talk to Local Model");
+    rerender(<ChatEmptyState config={undefined} />);
+    expect(container).toHaveTextContent("Ask the houseTalk to the assistant the mic uses.");
     rerender(<ChatEmptyState config={{ enabled: false, error: "unknown_pipeline" }} />);
     expect(container).toHaveTextContent("The voice pipeline is missing");
     rerender(<ChatEmptyState config={{ enabled: false, error: "ha_unreachable" }} />);

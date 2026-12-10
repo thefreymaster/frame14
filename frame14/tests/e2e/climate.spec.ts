@@ -148,7 +148,7 @@ test.describe("the Climate page", () => {
     const close = dialog.getByRole("button", { name: "Close" });
     const [closeRadius, micRadius] = await Promise.all([
       close.evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
-      page.locator('button[aria-label="Ask the house"]').evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
+      page.locator('button[aria-label="Talk to Jetson"]').evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
     ]);
     expect(closeRadius).toBe(micRadius);
     await close.click();

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.183.2
+
+- Changed: the assistant goes by its name in Home Assistant's Voice assistants settings wherever the app speaks of it. The mic's tooltip says "Talk to Jetson", the chat button's "Chat with Jetson", the chat opens on "Talk to Jetson" with "Ask Jetson…" in the field, and the chat panel's badge says "Jetson". Rename the assistant there and the app follows; with no assistant to name it says "the house", as before.
+
 ## 0.183.1
 
 - Changed: the header's chat button starts a new conversation each time it opens the chat panel, rather than showing the last one again. While the panel is open you can still answer a reply. The Chat page shows the panel's latest conversation until the button is tapped again.

@@ -14,7 +14,7 @@ test.beforeEach(async ({ request }) => {
 test("the voice overlay floats on a frosted wash, clear of the bottom bar, and a tap on its words closes it", async ({ page, isMobile }) => {
   await page.goto("/home");
   await splashGone(page);
-  await page.getByRole("button", { name: "Ask the house" }).click();
+  await page.getByRole("button", { name: "Talk to Jetson" }).click();
   const overlay = page.locator("[data-voice-overlay]");
   const words = overlay.getByText("Tap anywhere to close");
   await expect(words).toBeVisible();
@@ -60,7 +60,7 @@ test.describe("on the Android tablet", () => {
     await page.goto("/home");
     await splashGone(page);
     expect(await page.evaluate(() => document.documentElement.hasAttribute("data-backdrop-blur"))).toBe(false);
-    await page.getByRole("button", { name: "Ask the house" }).click();
+    await page.getByRole("button", { name: "Talk to Jetson" }).click();
     const overlay = page.locator("[data-voice-overlay]");
     await expect(overlay.getByText("Tap anywhere to close")).toBeVisible();
 

@@ -1,6 +1,7 @@
 import { useAssistChat } from "../hooks/useAssistChat";
 import { useAssistConfig } from "../hooks/useAssistConfig";
 import { retryChat, sendChat, stopChat } from "../lib/assistChat";
+import { assistantName } from "../lib/assistantName";
 import { ChatComposer } from "./ChatComposer";
 import { ChatEmptyState } from "./ChatEmptyState";
 import { ChatMessageList } from "./ChatMessageList";
@@ -37,6 +38,7 @@ export function ChatConversation({
         onSend={(text) => void sendChat(text)}
         onStop={stopChat}
         inputRef={inputRef}
+        assistant={assistantName(config)}
       />
     </>
   );

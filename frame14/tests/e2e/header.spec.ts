@@ -61,7 +61,7 @@ test("the header's status icons and its buttons are each one size, xs apart: the
   await splashGone(page);
   await expect(page.getByRole("button", { name: "Dishwasher running" })).toBeVisible();
   await expect(page.getByRole("button", { name: "3D printer running" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ask the house" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Talk to Jetson" })).toBeVisible();
   // The appliances and the connection, in a group of their own.
   const { count } = await buttonGaps(page, STATUS);
   expect(count).toBeGreaterThanOrEqual(3);
@@ -113,7 +113,7 @@ test("a remote's header has a button that refreshes the frames: a frame's page l
     const labels = await page
       .locator("[data-header-buttons] button")
       .evaluateAll((buttons) => buttons.slice(-5).map((b) => b.getAttribute("aria-label")));
-    expect(labels).toEqual(["Ask the house", "Chat", "Refresh the frames", expect.stringMatching(/^Switch to (bright|dark) mode$/), "Turn the frame's screen off"]);
+    expect(labels).toEqual(["Talk to Jetson", "Chat", "Refresh the frames", expect.stringMatching(/^Switch to (bright|dark) mode$/), "Turn the frame's screen off"]);
     await mark(page);
 
     await Promise.all([
@@ -182,7 +182,7 @@ test("the header's buttons are in the middle of the header, the name at its left
   test.skip(isMobile, "a phone's are at the header's right end: the next test");
   await page.goto("/home");
   await splashGone(page);
-  await expect(page.getByRole("button", { name: "Ask the house" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Talk to Jetson" })).toBeVisible();
   await expect(page.getByRole("button", { name: "3D printer running" })).toBeVisible();
   // A desktop: the name, the buttons, the status icons, the clock — the
   // buttons' middle the header's.
@@ -534,11 +534,15 @@ test.describe("the header's tooltips", () => {
     test.skip(isMobile, "a tooltip is a pointer's: a touch only taps");
   });
 
-  test("the mic and a frame's power button say what a tap does", async ({ page }) => {
+  test("the mic, the chat and a frame's power button say what a tap does, the mic and the chat by the assistant's name", async ({ page }) => {
     await page.goto("/home");
     await splashGone(page);
-    await page.getByRole("button", { name: "Ask the house" }).hover();
-    await expect(page.getByRole("tooltip")).toHaveText("Ask the house");
+    // The pipeline's name, the stub's "Jetson" (0.183.2: "Change chat with
+    // the house and talk to the house to be Talk to Jetson and Chat with Jetson").
+    await page.getByRole("button", { name: "Talk to Jetson" }).hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Talk to Jetson");
+    await page.getByRole("button", { name: "Chat", exact: true }).hover();
+    await expect(page.getByRole("tooltip").filter({ hasText: "Chat with Jetson" })).toBeVisible();
     await page.getByRole("button", { name: "Turn the screen off" }).hover();
     await expect(page.getByRole("tooltip").filter({ hasText: "Turn the screen off" })).toBeVisible();
   });

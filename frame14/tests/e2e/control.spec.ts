@@ -307,7 +307,7 @@ test.describe("the Settings page", () => {
     expect(buttons.length).toBeGreaterThan(2);
     expect(buttons.filter((b) => b.radius !== inner)).toEqual([]);
     // The header's small icon buttons among them: the mic and the power.
-    await expect(page.getByRole("button", { name: "Ask the house" })).toHaveCSS("border-radius", inner);
+    await expect(page.getByRole("button", { name: "Talk to Jetson" })).toHaveCSS("border-radius", inner);
     if (!isMobile) await expect(board.getByRole("button", { name: "Refresh displays" })).toHaveCSS("border-radius", inner);
   });
 

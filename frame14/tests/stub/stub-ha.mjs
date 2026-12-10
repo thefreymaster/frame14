@@ -1245,9 +1245,9 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
         case "history/history_during_period":
           return reply(history(msg));
         case "assist_pipeline/pipeline/list":
-          return reply({ pipelines: [{ id: "stub", name: "Orin (llama.cpp)", stt_engine: "stt.stub", tts_engine: "tts.stub", conversation_engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m" }], preferred_pipeline: "stub" });
+          return reply({ pipelines: [{ id: "stub", name: "Jetson", stt_engine: "stt.stub", tts_engine: "tts.stub", conversation_engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m" }], preferred_pipeline: "stub" });
         case "assist_pipeline/pipeline/get":
-          return reply({ id: "stub", name: "Orin (llama.cpp)", stt_engine: "stt.stub", tts_engine: "tts.stub", conversation_engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m" });
+          return reply({ id: "stub", name: "Jetson", stt_engine: "stt.stub", tts_engine: "tts.stub", conversation_engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m" });
         case "camera/stream":
           return reply({ url: "/api/hls/stubtoken0123456789/master_playlist.m3u8" });
         case "media_source/browse_media": {

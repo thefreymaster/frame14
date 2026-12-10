@@ -18,6 +18,7 @@ export function ChatComposer({
   onSend,
   onStop,
   inputRef,
+  assistant,
 }: {
   busy: boolean;
   /** Nobody to ask: the pipeline is missing or Home Assistant is away. */
@@ -26,6 +27,8 @@ export function ChatComposer({
   onStop: () => void;
   /** The field, for a dialog to put the focus in as it opens. */
   inputRef?: React.Ref<HTMLTextAreaElement>;
+  /** Who answers, for the placeholder ("Ask Jetson…"; lib/assistantName). */
+  assistant?: string;
 }) {
   const [draft, setDraft] = useState("");
   const ready = !busy && !disabled && draft.trim() !== "";
@@ -58,7 +61,7 @@ export function ChatComposer({
         value={draft}
         maxLength={MAX_QUESTION}
         disabled={disabled}
-        placeholder={disabled ? "Nobody to ask right now" : "Ask the house…"}
+        placeholder={disabled ? "Nobody to ask right now" : `Ask ${assistant ?? "the house"}…`}
         aria-label="Message"
         enterKeyHint="send"
         onChange={(e) => setDraft(e.target.value)}

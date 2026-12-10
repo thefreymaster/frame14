@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { assistantName } from "../lib/assistantName";
 
 export interface AssistConfig {
   enabled: boolean;
@@ -29,4 +30,10 @@ export function useAssistConfig() {
     queryFn: fetchAssistConfig,
     staleTime: Infinity,
   });
+}
+
+/** The assistant's name, the pipeline's (lib/assistantName): "Jetson". */
+export function useAssistantName(): string | undefined {
+  const { data } = useAssistConfig();
+  return assistantName(data);
 }

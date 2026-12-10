@@ -31,7 +31,7 @@ const SHEET_H = "85dvh";
  * Its header names the pipeline that answers, as Home Assistant names it,
  * in a badge beside the title (0.183.1, the user: "Add the pipeline name in
  * the header of the dialog. As a badge") — whole, its note in brackets too,
- * which the chat's own words leave out ("Orin (llama.cpp)"); cut short with
+ * which the chat's own words leave out ("Jetson (llama.cpp)"); cut short with
  * an ellipsis where a phone's header has no more room. None until there is
  * a pipeline to name.
  *

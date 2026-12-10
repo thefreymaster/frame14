@@ -28,7 +28,9 @@ test("a question is answered as it is written, and the next goes on with the sam
   const errors = pageErrors(page);
   await stub(request, "/_stub/assist", { delay_ms: 120 });
   await page.goto("/chat");
-  await expect(page.locator('[data-chat-empty="ready"]')).toContainText("Talk to Stub Assistant, the assistant the mic uses.");
+  // By the pipeline's name — Home Assistant's "Assistant" —, less its note in
+  // brackets, not its agent's model file (0.183.1): the stub's "Orin (llama.cpp)".
+  await expect(page.locator('[data-chat-empty="ready"]')).toContainText("Talk to Orin, the assistant the mic uses.");
   await expect(page.getByRole("button", { name: "New chat" })).toBeDisabled();
 
   await ask(page, "Is the garage open?");
@@ -200,7 +202,7 @@ test("a frame's nav has it, and a tap on it moves no other frame", async ({ page
   }
 });
 
-test("the header's chat button opens the conversation in a dialog, where a reply can be answered, the page's own", async ({ page, request, isMobile }) => {
+test("the header's chat button opens a new conversation in a dialog each time, where a reply can be answered", async ({ page, request, isMobile }) => {
   const errors = pageErrors(page);
   await stub(request, "/_stub/assist", { delay_ms: 0 });
   await page.goto("/home");
@@ -213,6 +215,20 @@ test("the header's chat button opens the conversation in a dialog, where a reply
   const dialog = page.locator("[data-chat-dialog]");
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('[data-chat-empty="ready"]')).toBeVisible();
+  // The pipeline that answers, in a badge in the header, by its whole name
+  // (0.183.1) — between the title and New chat, clear of both.
+  const badge = dialog.locator("[data-chat-pipeline]");
+  await expect(badge).toHaveText("Orin (llama.cpp)");
+  await settled(page);
+  const badgeBox = (await badge.boundingBox())!;
+  const titleBox = (await dialog.getByText("Chat", { exact: true }).boundingBox())!;
+  const newChatBox = (await dialog.getByRole("button", { name: "New chat" }).boundingBox())!;
+  expect(badgeBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
+  expect(badgeBox.x + badgeBox.width).toBeLessThan(newChatBox.x);
+  // Whole, and right after the title: a drawer's title stretched to its row
+  // and left the badge against New chat on a desktop.
+  expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(badgeBox.x - (titleBox.x + titleBox.width)).toBeLessThan(16);
   const box = dialog.getByRole("textbox", { name: "Message" });
   // A desktop's opens ready to type; a touch screen's leaves the keyboard down.
   if (isMobile) await expect(box).not.toBeFocused();
@@ -246,18 +262,30 @@ test("the header's chat button opens the conversation in a dialog, where a reply
     expect(rect.x).toBeGreaterThan(viewport.width / 3);
   }
 
-  // Closed and opened again, it is all still there.
+  // Closed and opened again, it is a new conversation (0.183.1, "Clicking the
+  // chat button should start a new chat each time"): nothing of the last one
+  // shown, and the next question goes to the assistant with no id.
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: "Chat", exact: true }).click();
-  await expect(page.locator("[data-chat-dialog] [data-chat-message]")).toHaveCount(4);
-  await page.locator("[data-chat-dialog]").getByRole("button", { name: "Close" }).click();
+  await expect(dialog.locator('[data-chat-empty="ready"]')).toBeVisible();
+  await expect(dialog.locator("[data-chat-message]")).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "New chat" })).toBeDisabled();
+  await box.fill("Is the garage shut?");
+  await box.press("Enter");
+  await expect(dialog.locator('[data-chat-message="assistant"]').first()).toHaveText(
+    "You said “Is the garage shut?”. That is message 1 of this conversation.",
+  );
+  expect((await runs(request)).at(-1)).toMatchObject({ text: "Is the garage shut?", conversation_id: null });
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
 
-  // The Chat page has the same conversation, and no header button of its own.
+  // The Chat page shows the dialog's last conversation (one store) and goes
+  // on with it, and has no header button of its own.
   await page.goto("/chat");
-  await expect(questions(page)).toHaveText(["Is the porch light on?", "Turn it off then"]);
+  await expect(questions(page)).toHaveText(["Is the garage shut?"]);
   await expect(page.locator("[data-header-chat]")).toHaveCount(0);
   await ask(page, "And now?");
-  await expect(replies(page).nth(2)).toContainText("message 3 of this conversation");
+  await expect(replies(page).nth(1)).toContainText("message 2 of this conversation");
   expect(errors).toEqual([]);
 });

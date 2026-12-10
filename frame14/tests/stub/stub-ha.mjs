@@ -451,7 +451,7 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
 
     // The Supervisor's update entities: Core, OS, and the add-on's own.
     // The voice pipeline's agent (0.183.0: the chat names it).
-    S("conversation.claude", "unknown", { friendly_name: "Stub Assistant", supported_features: 1 }),
+    S("conversation.unsloth_qwen3_5_4b_gguf_q4_k_m", "unknown", { friendly_name: "Unsloth Qwen3.5 4b Gguf:q4 K M", supported_features: 1 }),
     S("update.home_assistant_core_update", "off", { friendly_name: "Home Assistant Core Update", installed_version: "2026.10.3", latest_version: "2026.10.3", title: "Home Assistant Core", device_class: "firmware" }),
     S(STUB.addonUpdate, "off", { friendly_name: "Frame14 Update", installed_version: "0.0.0", latest_version: "0.0.0", title: "Frame14", release_url: "https://github.com/thefreymaster/frame14/releases" }),
 
@@ -726,7 +726,7 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
       ws.send(JSON.stringify({ id: msg.id, type: "event", event: { type, data, timestamp: new Date().toISOString() } }));
     const steps = [
       () => event("run-start", { pipeline: "stub", language: "en", conversation_id: cid, runner_data: { stt_binary_handler_id: null, timeout: 300 } }),
-      () => event("intent-start", { engine: "conversation.claude", language: "*", intent_input: run.text, conversation_id: cid, device_id: null, prefer_local_intents: true }),
+      () => event("intent-start", { engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m", language: "*", intent_input: run.text, conversation_id: cid, device_id: null, prefer_local_intents: true }),
     ];
     if (assistFail) {
       const message = assistFail;
@@ -1245,9 +1245,9 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
         case "history/history_during_period":
           return reply(history(msg));
         case "assist_pipeline/pipeline/list":
-          return reply({ pipelines: [{ id: "stub", name: "Claude", stt_engine: "stt.stub", tts_engine: "tts.stub", conversation_engine: "conversation.claude" }], preferred_pipeline: "stub" });
+          return reply({ pipelines: [{ id: "stub", name: "Orin (llama.cpp)", stt_engine: "stt.stub", tts_engine: "tts.stub", conversation_engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m" }], preferred_pipeline: "stub" });
         case "assist_pipeline/pipeline/get":
-          return reply({ id: "stub", name: "Claude", stt_engine: "stt.stub", tts_engine: "tts.stub", conversation_engine: "conversation.claude" });
+          return reply({ id: "stub", name: "Orin (llama.cpp)", stt_engine: "stt.stub", tts_engine: "tts.stub", conversation_engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m" });
         case "camera/stream":
           return reply({ url: "/api/hls/stubtoken0123456789/master_playlist.m3u8" });
         case "media_source/browse_media": {

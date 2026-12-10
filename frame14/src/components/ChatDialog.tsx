@@ -1,6 +1,7 @@
 import { useRef } from "react";
-import { Box, IconButton, Portal } from "@chakra-ui/react";
+import { Badge, Box, HStack, IconButton, Portal } from "@chakra-ui/react";
 import { IoChatbubblesOutline, IoClose } from "react-icons/io5";
+import { useAssistConfig } from "../hooks/useAssistConfig";
 import { useBottomDrawer } from "../hooks/useBottomDrawer";
 import { useDesktop } from "../hooks/useDesktop";
 import { PAGE_GUTTER } from "../lib/navMetrics";
@@ -20,12 +21,19 @@ const SHEET_H = "85dvh";
  * The conversation with the voice pipeline's assistant in a dialog, from the
  * header's chat button on any page (0.183.0, "Add a chat icon to the header
  * that opens a chat dialog. Allow for on going chat so you can respond to a
- * response"): the Chat page's own conversation (ChatConversation, one
- * store), so a reply can be answered here or there, and it is still there
- * the next time the dialog opens. A sheet from the bottom on a phone and the
+ * response"): the Chat page's store (ChatConversation), so a reply can be
+ * answered here, and the page shows the dialog's last conversation. Each
+ * open starts a new one (ChatButton, 0.183.1). A sheet from the bottom on a phone and the
  * frame, `SHEET_H` tall, swiped down to close; on a desktop a panel down the
  * right edge (Modal's `side`, as the weather and energy details are), the
  * page still in view beside it.
+ *
+ * Its header names the pipeline that answers, as Home Assistant names it,
+ * in a badge beside the title (0.183.1, the user: "Add the pipeline name in
+ * the header of the dialog. As a badge") — whole, its note in brackets too,
+ * which the chat's own words leave out ("Orin (llama.cpp)"); cut short with
+ * an ellipsis where a phone's header has no more room. None until there is
+ * a pipeline to name.
  *
  * On a desktop it opens with the focus in the field, ready to type; on a
  * touch screen on the panel itself, so the keyboard doesn't cover the
@@ -40,6 +48,8 @@ export function ChatDialog({
 }) {
   const sheet = useBottomDrawer();
   const desktop = useDesktop();
+  const { data: config } = useAssistConfig();
+  const pipeline = config?.enabled ? config.name : undefined;
   const contentRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inset = (side: string) =>
@@ -76,11 +86,27 @@ export function ChatDialog({
             data-chat-dialog=""
           >
             <Modal.Header alignItems="center" gap="3">
-              <Box flex="1" minW="0">
-                <Modal.Title>
+              <HStack flex="1" minW="0" gap="2">
+                {/* Only as wide as its words: a drawer's title grows to fill its row. */}
+                <Modal.Title flex="none">
                   <SectionTitle icon={<IoChatbubblesOutline />}>Chat</SectionTitle>
                 </Modal.Title>
-              </Box>
+                {pipeline && (
+                  <Badge
+                    size="md"
+                    variant="subtle"
+                    minW="0"
+                    overflow="hidden"
+                    title={pipeline}
+                    data-chat-pipeline=""
+                  >
+                    {/* The ellipsis on the words, so the badge keeps its own centring. */}
+                    <Box as="span" truncate minW="0">
+                      {pipeline}
+                    </Box>
+                  </Badge>
+                )}
+              </HStack>
               <NewChatButton />
               <Modal.CloseTrigger asChild inRow>
                 <IconButton aria-label="Close" variant="subtle" size="xs">

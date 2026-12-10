@@ -14,8 +14,9 @@ import { PAGE_GUTTER } from "../lib/navMetrics";
  * Assistant's preferred — run from its text, so the same agent answers, with
  * its tools and its local intents, and nothing is heard or spoken. Its reply
  * is drawn as it is written (lib/assistChat, POST /api/assist/chat). The
- * header's chat button opens the same conversation in a dialog from any
- * page (ChatButton).
+ * header's chat button opens the same store in a dialog from any page
+ * (ChatButton), a new conversation each tap — so this page shows the
+ * dialog's last one.
  *
  * The page holds the screen on every device — a remote's pages scroll, but
  * not this one — and the conversation scrolls in its card, the composer at

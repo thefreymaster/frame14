@@ -3,9 +3,22 @@ import type { AssistConfig } from "../hooks/useAssistConfig";
 import { EmptyState } from "./ui/empty-state";
 
 /**
+ * Who answers, by name: the pipeline's, which is what Home Assistant calls
+ * an "Assistant" (Settings → Voice assistants) and where the user names it
+ * (0.183.1, the user: "Call the AI Orin") — less a note in brackets at its
+ * end, so "Orin (llama.cpp)" is Orin ("Just talk to Orin not (llama.cpp)").
+ * The conversation agent's name only for a pipeline without one, as it is
+ * an integration's (llama.cpp's is its model file's).
+ */
+function assistantName(config: AssistConfig | undefined): string | undefined {
+  const pipeline = config?.name?.replace(/\s*\([^()]*\)\s*$/, "").trim();
+  return pipeline || config?.agentName || undefined;
+}
+
+/**
  * The Chat page before its first question (0.183.0): who answers — the
- * assistant the mic talks to, by Home Assistant's name for it — or, when
- * the pipeline can't be reached, why there is nobody to ask.
+ * assistant the mic talks to, by name (`assistantName`) — or, when the
+ * pipeline can't be reached, why there is nobody to ask.
  */
 export function ChatEmptyState({
   config,
@@ -31,7 +44,7 @@ export function ChatEmptyState({
       />
     );
 
-  const who = config?.agentName || config?.name;
+  const who = assistantName(config);
   return (
     <EmptyState
       icon={<IoChatbubblesOutline />}

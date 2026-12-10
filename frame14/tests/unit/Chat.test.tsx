@@ -117,13 +117,18 @@ describe("ChatMessage", () => {
 });
 
 describe("ChatEmptyState", () => {
-  it("names the assistant, or says why there is none", () => {
+  it("names the assistant by its pipeline (Home Assistant's Assistant), its agent without one, or says why there is none", () => {
     const { rerender, container } = renderWithProviders(
-      <ChatEmptyState config={{ enabled: true, name: "llama.cpp", agentName: "Local Model" }} />,
+      <ChatEmptyState config={{ enabled: true, name: "Orin (llama.cpp)", agentName: "Unsloth Qwen3.5 4b Gguf:q4 K M" }} />,
     );
+    // Less the note in brackets (0.183.1): "Just talk to Orin not (llama.cpp)".
+    expect(container).toHaveTextContent("Talk to Orin, the assistant the mic uses.");
+    rerender(<ChatEmptyState config={{ enabled: true, name: "Orin", agentName: "Unsloth Qwen3.5 4b Gguf:q4 K M" }} />);
+    expect(container).toHaveTextContent("Talk to Orin, the assistant the mic uses.");
+    rerender(<ChatEmptyState config={{ enabled: true, name: "Home (main) assistant", agentName: null }} />);
+    expect(container).toHaveTextContent("Talk to Home (main) assistant, the assistant the mic uses.");
+    rerender(<ChatEmptyState config={{ enabled: true, name: "", agentName: "Local Model" }} />);
     expect(container).toHaveTextContent("Talk to Local Model, the assistant the mic uses.");
-    rerender(<ChatEmptyState config={{ enabled: true, name: "llama.cpp", agentName: null }} />);
-    expect(container).toHaveTextContent("Talk to llama.cpp, the assistant the mic uses.");
     rerender(<ChatEmptyState config={{ enabled: false, error: "unknown_pipeline" }} />);
     expect(container).toHaveTextContent("The voice pipeline is missing");
     rerender(<ChatEmptyState config={{ enabled: false, error: "ha_unreachable" }} />);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.183.1
+
+- Changed: the header's chat button starts a new conversation each time it opens the chat panel, rather than showing the last one again. While the panel is open you can still answer a reply. The Chat page shows the panel's latest conversation until the button is tapped again.
+- Changed: the chat panel opened from the header names the voice pipeline that answers in a badge beside its title, as Home Assistant names it — "Orin (llama.cpp)".
+- Fixed: the chat calls the assistant by its name in Home Assistant's Voice assistants settings — "Talk to Orin" — rather than by its conversation agent's, which for a llama.cpp model is the model file's ("Unsloth Qwen3.5 4b Gguf:q4 K M"). A note in brackets at the end of the name is left out, so an assistant named "Orin (llama.cpp)" is Orin. Rename the assistant there and the chat follows.
+
 ## 0.183.0
 
 - Added: a Chat page, to type to the assistant the mic talks to — the conversation agent of the voice pipeline (`assist_pipeline_id`, or Home Assistant's preferred pipeline when that is empty), such as a local model — and read its reply as it is written. It is the same assistant as the mic's, so it can do what the mic can: answer, or turn something on. A question after it goes on with the same conversation; Home Assistant forgets a conversation after a few quiet minutes, and the page marks where that happened. New chat starts afresh, Stop ends a long answer, and Try again asks a failed question again. The conversation is kept on the device it was typed on. Chat is in a frame's navigation, after Halloween; on a phone, turn it on in Settings' Navigation card. Nothing to configure.

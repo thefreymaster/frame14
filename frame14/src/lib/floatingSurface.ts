@@ -191,13 +191,28 @@ export const FROST = {
  * navigation concave also. It is currently convex" — as it was from 0.168.0,
  * but for one version, 0.171.3, when it stood up out of the page in the
  * buttons' colour with a shadow under it, at the user's word then; don't
- * stand it up again unasked). An entry held down is still pushed in
- * (LandscapeNav's entryCss: the cards' recess, in the bar's floor).
+ * stand it up again unasked) — but for a phone's bar, PHONE_BAR. An entry
+ * held down is still pushed in (LandscapeNav's entryCss: the cards' recess,
+ * in the bar's floor).
  */
 export const NAV_SURFACE = {
   ...FLOATING_SURFACE,
   bg: `bg.surface/${NAV_SURFACE_TINT}`,
   ...FROST,
+} as const;
+
+/**
+ * A phone's navigation bar (LandscapeNav's, under PHONE_MEDIA): NAV_SURFACE
+ * in every palette but Embossed, where it stands up out of the page as the
+ * buttons do out of the cards — the header buttons' colour, frosted at
+ * NAV_SURFACE_TINT, and a shadow cast round it, nothing inside its edge
+ * (0.184.1, the user: "The footer should stick out not depressed on
+ * mobile"). The frame's bar and the rail stay pressed in with the cards
+ * (0.172.0, above). The theme's `emboss.bar` colour and `bar` shadow.
+ */
+export const PHONE_BAR = {
+  bg: `emboss.bar/${NAV_SURFACE_TINT}`,
+  boxShadow: "bar",
 } as const;
 
 /**

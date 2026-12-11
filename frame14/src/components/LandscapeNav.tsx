@@ -6,7 +6,13 @@ import { useDeviceMode } from "../lib/deviceMode";
 import { useLiveGame } from "../hooks/useLiveGame";
 import { useHalloween } from "../hooks/useHalloween";
 import { useFeatures } from "../hooks/useFeatures";
-import { ENTRY_RADIUS, NAV_PAD, NAV_SURFACE } from "../lib/floatingSurface";
+import {
+  ENTRY_RADIUS,
+  NAV_PAD,
+  NAV_SURFACE,
+  PHONE_BAR,
+} from "../lib/floatingSurface";
+import { PHONE_MEDIA } from "../lib/homeLayout";
 import {
   HEADER_CLEARANCE,
   NAV_BAR_BOTTOM,
@@ -171,7 +177,9 @@ export function LandscapeNav({
         borderRightWidth={NAV_BAR_SIDE_BORDER}
         borderBottomWidth={NAV_BAR_SIDE_BORDER}
         rounded={NAV_BAR_RADIUS}
-        css={{ [WITH_RAIL]: { display: "none" } }}
+        // A phone's bar stands up out of the page in Embossed, where the
+        // frame's and the rail are pressed in (PHONE_BAR, 0.184.1).
+        css={{ [WITH_RAIL]: { display: "none" }, [PHONE_MEDIA]: PHONE_BAR }}
         top={`calc(var(--app-height, 100dvh) - ${NAV_BAR_CLEARANCE})`}
         left={`calc(env(safe-area-inset-left, 0px) + ${NAV_BAR_INSET})`}
         right={`calc(env(safe-area-inset-right, 0px) + ${NAV_BAR_INSET})`}

@@ -257,8 +257,11 @@ test.describe("the Embossed theme's buttons", () => {
   // convex" — it had stood up out of the page for a version (0.171.3: "The
   // Navigationbar should be convex sticking out and depress when button
   // pressing"), in the buttons' colour with a shadow under it. Pressed into
-  // the page with the cards again, and an entry still goes in when pressed.
-  test("the navigation is pressed into the page as the cards are, in their colour, and an entry held down is pushed into it", async ({ page, isMobile }) => {
+  // the page with the cards again, and an entry still goes in when pressed —
+  // but for a phone's bar, which stands up as it did then (0.184.1, the
+  // user, of an iPhone's: "The footer should stick out not depressed on
+  // mobile"). The frame's bar and the rail stay pressed in.
+  test("the navigation is pressed into the page as the cards are — a phone's bar stands up, in the buttons' colour — and an entry held down is pushed into it", async ({ page, isMobile }) => {
     const nav = page.locator(`[data-nav="${isMobile ? "bar" : "rail"}"]`);
     const entry = nav.getByRole("tab", { name: "Climate" });
     const shadows = (el: Locator) =>
@@ -267,11 +270,14 @@ test.describe("the Embossed theme's buttons", () => {
         const layers = all === "none" ? [] : all.split(/,(?![^(]*\))/).map((l) => l.trim());
         return { inside: layers.filter((l) => l.includes("inset")), outside: layers.filter((l) => !l.includes("inset")) };
       });
+    // A layer's vertical offset: "rgba(…) 0px -2px 12px 0px".
+    const down = (layer: string) => parseFloat(layer.replace(/^.*\)\s*/, "").split(" ")[1]);
     // A colour's red, green and blue, however Chromium writes it.
     const rgb = (colour: string) =>
       colour.startsWith("color(")
         ? colour.match(/[\d.]+/g)!.slice(0, 3).map((v) => Math.round(parseFloat(v) * 255))
         : colour.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+    const faceOf = async (el: Locator) => rgb(await el.evaluate((node) => getComputedStyle(node).backgroundColor));
     const hold = async (el: Locator) => {
       const box = (await el.boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -288,9 +294,7 @@ test.describe("the Embossed theme's buttons", () => {
     // Gray: the nav floats over the page in the cards' colour, and an entry
     // held down only goes in.
     const card = page.locator(".chakra-card__root").first();
-    expect(rgb(await nav.evaluate((el) => getComputedStyle(el).backgroundColor))).toEqual(
-      rgb(await card.evaluate((el) => getComputedStyle(el).backgroundColor)),
-    );
+    expect(await faceOf(nav)).toEqual(await faceOf(card));
     await hold(entry);
     await expect.poll(() => entry.evaluate((el) => el.hasAttribute("data-pressing"))).toBe(true);
     expect(await shadows(entry)).toEqual({ inside: [], outside: [] });
@@ -298,24 +302,53 @@ test.describe("the Embossed theme's buttons", () => {
 
     await wear(page, "embossed");
     await expect(entry).toBeVisible();
-    // The cards' own recess, layer for layer — the shade inside its edge,
-    // the lip's light under it, and no shadow cast — and the cards' colour
-    // (frosted, so not all of it), not the header buttons'.
     const recess = await shadows(card);
     expect(recess.inside).toHaveLength(2);
     expect(recess.outside).toHaveLength(1);
-    expect(await shadows(nav)).toEqual(recess);
-    const face = rgb(await nav.evaluate((el) => getComputedStyle(el).backgroundColor));
-    expect(face).toEqual(rgb(await card.evaluate((el) => getComputedStyle(el).backgroundColor)));
-    expect(face).not.toEqual(rgb(await headerFace(page)));
-    // Held, the entry wears the recess too, in the bar's floor; let go,
-    // nothing.
+    if (isMobile) {
+      // A phone's bar: nothing inside its edge, a shade cast round it —
+      // up over its top edge, since an iPhone's is flush with the screen's
+      // foot and nothing below it shows —, and the header buttons' colour
+      // (frosted, so not all of it), not the cards'.
+      const raised = await shadows(nav);
+      expect(raised.inside).toEqual([]);
+      expect(raised.outside.length).toBeGreaterThan(0);
+      expect(Math.min(...raised.outside.map(down))).toBeLessThan(0);
+      expect(await faceOf(nav)).toEqual(rgb(await headerFace(page)));
+      expect(await faceOf(nav)).not.toEqual(await faceOf(card));
+    } else {
+      // The cards' own recess, layer for layer — the shade inside its edge,
+      // the lip's light under it, and no shadow cast — and the cards'
+      // colour (frosted, so not all of it), not the header buttons'.
+      expect(await shadows(nav)).toEqual(recess);
+      const face = await faceOf(nav);
+      expect(face).toEqual(await faceOf(card));
+      expect(face).not.toEqual(rgb(await headerFace(page)));
+    }
+    // Held, the entry wears the cards' recess, pushed into the bar's floor
+    // whether that stands up or is pressed in itself; let go, nothing.
     expect(await shadows(entry)).toEqual({ inside: [], outside: [] });
     await hold(entry);
     await expect.poll(() => shadows(entry)).toEqual(recess);
     await letGo();
     await expect.poll(() => shadows(entry)).toEqual({ inside: [], outside: [] });
     await expect(page).toHaveURL(/\/lights$/);
+
+    if (!isMobile) {
+      // An upright window wider than a phone — the frame's shape, a tablet's
+      // — has the bar, and that one is pressed in with the cards: only a
+      // phone's stands up.
+      await page.setViewportSize({ width: 1000, height: 1500 });
+      const bar = page.locator('[data-nav="bar"]');
+      await expect(bar).toBeVisible();
+      // The recess is in rem, and the type has changed with the window:
+      // the card's own again, read beside the bar's.
+      await expect
+        .poll(async () => JSON.stringify(await shadows(bar)) === JSON.stringify(await shadows(card)))
+        .toBe(true);
+      expect((await shadows(bar)).inside).toHaveLength(2);
+      expect(await faceOf(bar)).toEqual(await faceOf(card));
+    }
   });
 
   // 0.172.0, the user: "The forcast on the home page and both forecasts on

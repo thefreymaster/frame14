@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.184.1
+
+- Changed: in the **Embossed** colour theme the navigation bar along the bottom of a phone now stands up out of the page instead of being pressed into it: the header buttons' colour, with a shadow along its top edge. Press one of its entries and that entry is pushed into the bar, and comes back out when you let go. The frame's bar and the rail down the side of a desktop stay pressed in with the cards.
+
 ## 0.184.0
 
 - Added: a device can listen for the voice pipeline's wake word and answer it as it answers a tap on the mic. Turn it on for that device in Settings › Device › Voice, "Listen for “Hey Jarvis”" — the word is whatever the pipeline has in Home Assistant's Voice assistants settings, so change it there and the device follows. It is off until turned on, on each device. While it is on, the device's microphone stays open as long as the page is on the screen, and its sound goes to Home Assistant, whose wake word engine (openWakeWord) listens for the word; say it, and the voice overlay opens listening for what you want, as after a tap. Once the answer is given it listens again, and a tap on the mic still works, on the same microphone. It pauses while the page isn't on the screen. The Voice card says how it is going, including when the browser won't let the microphone's sound go until the screen has been tapped once (in Fully Kiosk, its autoplay setting lifts that). Nothing to set up in the add-on.

@@ -60,6 +60,13 @@ const BADGE_PRESSED = Object.fromEntries(
 // of the little top and bottom inside shadow").
 const RAISED_DROP =
   "0 0.125rem 0.25rem {colors.emboss.cast}, 0 0 0.0625rem {colors.emboss.cast}";
+// The same for a phone's navigation bar, which stands up out of the page
+// there (0.184.1): a bar, not a button, so its shadow spreads further — and
+// up, not down: on an iPhone the bar is flush with the screen's foot, and a
+// shadow falling below it falls off the screen (tried: nothing showed). What
+// shows is the shade along its top edge, and round a bar that floats.
+const RAISED_BAR =
+  "0 -0.125rem 0.75rem {colors.emboss.cast}, 0 0 0.0625rem {colors.emboss.cast}";
 
 // A shadow of nothing: what `none` is, where `none` can't be written — as
 // one layer of a longer shadow.
@@ -272,6 +279,17 @@ const system = createSystem(
                 ),
               },
             },
+            // A phone's navigation bar (lib/floatingSurface's PHONE_BAR):
+            // the cards' colour, as the navs are everywhere else, but the
+            // buttons' where it stands up with them (Embossed, 0.184.1).
+            bar: {
+              value: {
+                base: "{colors.bg.surface}",
+                ...Object.fromEntries(
+                  EMBOSSED.map((p) => [`_${p}`, "{colors.gray.subtle}"]),
+                ),
+              },
+            },
           },
           // The logo's blue as a palette: `colorPalette="brand"`.
           brand: {
@@ -366,6 +384,20 @@ const system = createSystem(
           raised: {
             DEFAULT: embossedOnly(RAISED_DROP),
             edge: embossedOnly(RAISED_DROP, NO_SHADOW),
+          },
+          // The shade of a phone's navigation bar (lib/floatingSurface's
+          // PHONE_BAR): the cards' and the navs' own — Chakra's `lg`, none
+          // where things are drawn by their outline alone — except where
+          // the cards are pressed in (Embossed), where a phone's bar stands
+          // up out of the page as the buttons do out of the cards (0.184.1,
+          // the user: "The footer should stick out not depressed on
+          // mobile").
+          bar: {
+            value: {
+              base: "{shadows.lg}",
+              ...Object.fromEntries(OUTLINED.map((p) => [`_${p}`, "none"])),
+              ...Object.fromEntries(EMBOSSED.map((p) => [`_${p}`, RAISED_BAR])),
+            },
           },
           // The shade inside the top edge of anything held down (lib/press):
           // a recess's, a little shallower. Not where buttons stand up

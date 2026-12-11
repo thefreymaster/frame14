@@ -2096,6 +2096,16 @@ export const openApiDocument = {
             description: "The conversation agent's name in Home Assistant (its entity's friendly name), for the Chat page; null where the engine is no entity Home Assistant has a state for.",
             example: "Unsloth Qwen3.5 4b Gguf:q4 K M",
           },
+          wakeWord: {
+            type: "object",
+            nullable: true,
+            description: "The pipeline's wake word (0.184.0), what a device listening for it listens for: its engine, the word's id and how it is said (the engine's name for it, else made from the id). Null when the pipeline sets no wake word engine.",
+            properties: {
+              entity: { type: "string", example: "wake_word.openwakeword" },
+              id: { type: "string", nullable: true, example: "hey_jarvis" },
+              name: { type: "string", nullable: true, example: "Hey Jarvis" },
+            },
+          },
           usingPreferred: {
             type: "boolean",
             description: "True when assist_pipeline_id is blank and HA's preferred pipeline was used.",

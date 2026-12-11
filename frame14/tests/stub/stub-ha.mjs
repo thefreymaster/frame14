@@ -57,9 +57,16 @@
 //                        between the reply's pieces, a failure's words (null
 //                        for none), and every conversation forgotten, as Home
 //                        Assistant forgets one after a quiet while
-//   GET  /_stub/assist   — the text runs asked for since the last reset, as
+//   GET  /_stub/assist   — the runs asked for since the last reset, as
 //                        { id, pipeline, conversation_id, text, start_stage,
-//                        end_stage, cancelled }
+//                        end_stage, cancelled }; a wake word's (0.184.0) with
+//                        its `input`, `timeout`, `handler` and the audio it
+//                        was sent, `audio_bytes` (and `audio_ended`)
+//   POST /_stub/assist/wake {"text"} — the wake word heard on the newest
+//                        listening run (0.184.0): the turn goes on from it —
+//                        "<text>" heard, the lights turned on (a local
+//                        intent: the server's success chime, no speech) —
+//                        at the text runs' pace; 404 with nobody listening
 //   POST /_stub/reset    — every state, registry and behaviour as at start
 //                        (the Finnhub socket's clients dropped too)
 import crypto from "node:crypto";
@@ -705,7 +712,99 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
   const ULID_CHARS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
   const newConversationId = () =>
     "01" + Array.from(crypto.randomBytes(24), (b) => ULID_CHARS[b % 32]).join("");
+  // Listening for the wake word (0.184.0): a run from the `wake_word` stage,
+  // its audio counted as it comes (binary frames, the handler's byte first),
+  // until POST /_stub/assist/wake hears the word and plays the turn after it.
+  let nextHandler = 1;
+  // The house's voice pipeline: the Jetson, listening for "Hey Jarvis" until
+  // its own word is trained.
+  const STUB_PIPELINE = {
+    id: "stub",
+    name: "Jetson",
+    stt_engine: "stt.stub",
+    tts_engine: "tts.stub",
+    conversation_engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m",
+    wake_word_entity: "wake_word.openwakeword",
+    wake_word_id: "hey_jarvis",
+  };
+  const assistSockets = new Map(); // a listening run's id -> its socket
+  function assistWakeRun(ws, msg, reply) {
+    const run = {
+      id: msg.id,
+      pipeline: msg.pipeline ?? null,
+      conversation_id: msg.conversation_id ?? null,
+      text: null,
+      start_stage: msg.start_stage,
+      end_stage: msg.end_stage,
+      cancelled: false,
+      input: msg.input ?? null,
+      timeout: msg.timeout ?? null,
+      handler: nextHandler,
+      audio_bytes: 0,
+      audio_ended: false,
+      heard: false,
+    };
+    nextHandler = (nextHandler % 255) + 1;
+    assistRuns.push(run);
+    assistSockets.set(run.id, ws);
+    reply(null);
+    const event = (type, data) =>
+      ws.send(JSON.stringify({ id: msg.id, type: "event", event: { type, data, timestamp: new Date().toISOString() } }));
+    event("run-start", { pipeline: "stub", language: "en", conversation_id: run.conversation_id, runner_data: { stt_binary_handler_id: run.handler, timeout: run.timeout } });
+    event("wake_word-start", { entity_id: "wake_word.openwakeword", metadata: null, timeout: run.input?.timeout ?? 0 });
+  }
+  function assistAudio(raw) {
+    const run = assistRuns.findLast((r) => r.handler === raw[0] && !r.cancelled);
+    if (!run) return;
+    if (raw.length === 1) run.audio_ended = true;
+    else run.audio_bytes += raw.length - 1;
+  }
+  function assistWake(text) {
+    const run = assistRuns.findLast((r) => r.start_stage === "wake_word" && !r.cancelled && !r.heard);
+    const ws = run && assistSockets.get(run.id);
+    if (!run || ws?.readyState !== 1) return false;
+    run.heard = true;
+    run.text = text;
+    const cid = run.conversation_id ?? newConversationId();
+    const event = (type, data) =>
+      ws.send(JSON.stringify({ id: run.id, type: "event", event: { type, data, timestamp: new Date().toISOString() } }));
+    const speech = "Turned on the lights";
+    const steps = [
+      () => event("wake_word-end", { wake_word_output: { wake_word_id: "hey_jarvis", wake_word_phrase: "Hey Jarvis", timestamp: 1200 } }),
+      () => event("stt-start", { engine: "stt.stub", metadata: { language: "en" } }),
+      () => event("stt-vad-start", { timestamp: 1400 }),
+      () => event("stt-vad-end", { timestamp: 2600 }),
+      () => event("stt-end", { stt_output: { text } }),
+      () => event("intent-start", { engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m", language: "*", intent_input: text, conversation_id: cid, device_id: null, prefer_local_intents: true }),
+      () =>
+        event("intent-end", {
+          processed_locally: true,
+          intent_output: {
+            response: {
+              speech: { plain: { speech, extra_data: null } },
+              card: {},
+              language: "en",
+              response_type: "action_done",
+              data: { targets: [], success: [{ name: "Kitchen", type: "area", id: "kitchen" }], failed: [] },
+            },
+            conversation_id: cid,
+            continue_conversation: false,
+          },
+        }),
+      () => event("tts-start", { engine: "tts.stub", language: "en_US", voice: null, tts_input: speech }),
+      () => event("tts-end", { tts_output: { media_id: "media-source://tts/stub", url: "/api/tts_proxy/stub.mp3", mime_type: "audio/mpeg" } }),
+      () => event("run-end", null),
+    ];
+    const next = () => {
+      if (run.cancelled || ws.readyState !== 1) return;
+      steps.shift()();
+      if (steps.length > 0) setTimeout(next, assistDelayMs);
+    };
+    next();
+    return true;
+  }
   function assistRun(ws, msg, reply) {
+    if (msg.start_stage === "wake_word") return assistWakeRun(ws, msg, reply);
     if (msg.start_stage !== "intent" || typeof msg.input?.text !== "string")
       return reply(null, false, { code: "stub", message: "voice not available in the stub" });
     const run = {
@@ -903,6 +1002,7 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
     pushes = [];
     calls = [];
     assistRuns = [];
+    assistSockets.clear();
     assistConversations.clear();
     assistDelayMs = 15;
     assistFail = null;
@@ -980,6 +1080,12 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
     if (req.method === "GET" && p === "/_stub/pushes") return json(res, 200, pushes);
     if (req.method === "GET" && p === "/_stub/calls") return json(res, 200, calls);
     if (req.method === "GET" && p === "/_stub/assist") return json(res, 200, assistRuns);
+    if (req.method === "POST" && p === "/_stub/assist/wake") {
+      const { text } = await readBody(req);
+      return assistWake(typeof text === "string" ? text : "turn on the kitchen lights")
+        ? json(res, 200, { ok: true })
+        : json(res, 404, { error: "nobody is listening for the wake word" });
+    }
     if (req.method === "POST" && p === "/_stub/assist") {
       const body = await readBody(req);
       if (typeof body.delay_ms === "number") assistDelayMs = body.delay_ms;
@@ -1156,7 +1262,9 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
     sockets.add(entry);
     ws.on("close", () => sockets.delete(entry));
     ws.send(JSON.stringify({ type: "auth_required", ha_version: "2026.10.1" }));
-    ws.on("message", (raw) => {
+    ws.on("message", (raw, isBinary) => {
+      // A listening run's audio (0.184.0): the handler's byte, then PCM.
+      if (isBinary) return assistAudio(raw);
       let msg;
       try { msg = JSON.parse(raw); } catch { return; }
       const reply = (result, success = true, error) =>
@@ -1245,9 +1353,17 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
         case "history/history_during_period":
           return reply(history(msg));
         case "assist_pipeline/pipeline/list":
-          return reply({ pipelines: [{ id: "stub", name: "Jetson", stt_engine: "stt.stub", tts_engine: "tts.stub", conversation_engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m" }], preferred_pipeline: "stub" });
+          return reply({ pipelines: [STUB_PIPELINE], preferred_pipeline: "stub" });
         case "assist_pipeline/pipeline/get":
-          return reply({ id: "stub", name: "Jetson", stt_engine: "stt.stub", tts_engine: "tts.stub", conversation_engine: "conversation.unsloth_qwen3_5_4b_gguf_q4_k_m" });
+          return reply(STUB_PIPELINE);
+        case "wake_word/info":
+          // openWakeWord's own words, as the house's has them.
+          return reply({
+            wake_words: [
+              { id: "okay_nabu", name: "Okay Nabu", phrase: "Okay Nabu" },
+              { id: "hey_jarvis", name: "Hey Jarvis", phrase: "Hey Jarvis" },
+            ],
+          });
         case "camera/stream":
           return reply({ url: "/api/hls/stubtoken0123456789/master_playlist.m3u8" });
         case "media_source/browse_media": {

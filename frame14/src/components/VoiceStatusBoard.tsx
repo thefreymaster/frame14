@@ -1,9 +1,12 @@
-import { Alert, Text, VStack } from "@chakra-ui/react";
+import { Alert, Field, Text, VStack } from "@chakra-ui/react";
 import { Board } from "./Board";
 import { SectionTitle } from "./SectionTitle/SectionTitle";
 import { useAssistConfig } from "../hooks/useAssistConfig";
+import { useWakeWord } from "../hooks/useWakeWord";
+import type { WakeSnapshot } from "../lib/voiceAssist";
 import { micAvailable } from "../lib/voiceRecorder";
 import { DataListItem, DataListRoot } from "./ui/data-list";
+import { Switch } from "./ui/switch";
 import { IoMicOutline } from "react-icons/io5";
 
 function Notice({
@@ -26,16 +29,36 @@ function Notice({
   );
 }
 
+/** How this device's listening for the wake word is going, in words. */
+function wakeStatusText({ status, message }: WakeSnapshot, word: string): string {
+  switch (status) {
+    case "listening":
+      return `Listening for “${word}”.`;
+    case "waiting-for-tap":
+      return "Tap the screen once to start listening: the browser holds the microphone's sound back until the page is touched. (In Fully Kiosk, its autoplay setting lifts that.)";
+    case "paused":
+      return "Paused while the page isn't on the screen.";
+    case "error":
+      return message ?? "Not listening.";
+    default:
+      return "Starting the microphone…";
+  }
+}
+
 /**
- * Read-only voice diagnostics.
+ * Voice diagnostics, and this device's wake word.
  *
  * The pipeline is chosen in the addon's configuration, not here — this exists so
  * a mistyped id or a missing microphone shows up somewhere, instead of the mic
- * button just silently never appearing.
+ * button just silently never appearing. Since 0.184.0 it is also where a
+ * device is set to listen for the pipeline's wake word (lib/wakeWord): its
+ * own choice, off until turned on, with how the listening is going under it.
  */
 export function VoiceStatusBoard() {
   const { data, isPending } = useAssistConfig();
   const hasMic = micAvailable();
+  const wake = useWakeWord();
+  const word = data?.wakeWord?.name ?? data?.wakeWord?.id ?? null;
 
   return (
     <Board
@@ -62,6 +85,7 @@ export function VoiceStatusBoard() {
                 value={data.conversationEngine ?? "—"}
               />
               <DataListItem label="Voice" value={data.ttsEngine ?? "—"} />
+              <DataListItem label="Wake word" value={word ?? "None"} />
               {data.speaker && (
                 <DataListItem label="Also plays on" value={data.speaker} />
               )}
@@ -73,6 +97,29 @@ export function VoiceStatusBoard() {
                 specific one.
               </Text>
             )}
+            <Field.Root disabled={!hasMic || !word}>
+              <Switch
+                checked={wake.on}
+                onCheckedChange={(e) => wake.setOn(e.checked)}
+                data-wake-switch=""
+              >
+                {word ? `Listen for “${word}”` : "Listen for the wake word"}
+              </Switch>
+              <Field.HelperText>
+                {word
+                  ? "On this device: its microphone stays on while the page is on the screen, and Home Assistant listens for the word in what it hears. Say it, then what you want, as after a tap on the mic."
+                  : "The voice pipeline has no wake word. Pick one for it in Home Assistant's Voice assistants settings."}
+              </Field.HelperText>
+              {wake.on && word && wake.status !== "off" && (
+                <Text
+                  textStyle="sm"
+                  color={wake.status === "error" ? "fg.error" : "fg.muted"}
+                  data-wake-status={wake.status}
+                >
+                  {wakeStatusText(wake, word)}
+                </Text>
+              )}
+            </Field.Root>
           </>
         )}
 

@@ -9,6 +9,17 @@
 
 export interface Recorder {
   stop(): void;
+  /**
+   * Lets the audio go where the browser held it back for want of a tap
+   * (`waiting`): called from one, it starts.
+   */
+  resume(): void;
+  /**
+   * The browser is holding the audio back: no tap on the page yet, and its
+   * autoplay rules say an AudioContext waits for one. Only a recorder opened
+   * without a tap (`fromTap: false`) can be.
+   */
+  readonly waiting: boolean;
 }
 
 const WORKLET_URL = "/pcm-recorder-worklet.js";
@@ -62,12 +73,19 @@ function classify(err: unknown): MicError {
 /**
  * Open the microphone and start streaming PCM chunks.
  *
- * Must be called synchronously from a user gesture — getUserMedia is the first
- * await, which keeps the activation alive and also unlocks audio playback for
- * the spoken reply later in the turn.
+ * A tap's turn calls it synchronously from the tap — getUserMedia is the
+ * first await, which keeps the activation alive and also unlocks audio
+ * playback for the spoken reply later in the turn. Listening for the wake
+ * word (0.184.0) opens it with no tap (`fromTap: false`): the microphone
+ * opens where its permission was given before, but the browser may hold the
+ * audio back until the page is tapped (an AudioContext's autoplay rule; Fully
+ * Kiosk's autoplay setting lifts it) — the recorder starts anyway, `waiting`,
+ * says so through `onWaiting`, and `resume()` from a tap lets it go.
  */
 export async function startRecording(opts: {
   onChunk: (pcm: ArrayBuffer) => void;
+  fromTap?: boolean;
+  onWaiting?: (waiting: boolean) => void;
 }): Promise<Recorder> {
   if (!micAvailable()) {
     throw new MicError("unsupported", "This display cannot capture audio");
@@ -106,7 +124,10 @@ export async function startRecording(opts: {
 
   try {
     // Resuming inside the gesture is what makes the reply audible later.
-    await ctx.resume();
+    // Without one the promise waits until the browser allows it, which may
+    // be never: don't wait for it.
+    if (opts.fromTap === false) void ctx.resume().catch(() => {});
+    else await ctx.resume();
     await ctx.audioWorklet.addModule(WORKLET_URL);
 
     node = new AudioWorkletNode(ctx, "pcm-recorder");
@@ -124,5 +145,17 @@ export async function startRecording(opts: {
     throw classify(err);
   }
 
-  return { stop };
+  if (opts.onWaiting) {
+    const onWaiting = opts.onWaiting;
+    ctx.onstatechange = () => onWaiting(ctx.state === "suspended");
+    onWaiting(ctx.state === "suspended");
+  }
+
+  return {
+    stop,
+    resume: () => void ctx.resume().catch(() => {}),
+    get waiting() {
+      return ctx.state === "suspended";
+    },
+  };
 }

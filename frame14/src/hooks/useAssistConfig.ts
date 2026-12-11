@@ -12,6 +12,11 @@ export interface AssistConfig {
   conversationEngine?: string;
   /** The agent's name in Home Assistant, for the Chat page (0.183.0). */
   agentName?: string | null;
+  /**
+   * The pipeline's wake word (0.184.0): what a device listening for it
+   * listens for, and how it is said ("Hey Jarvis"). Null without an engine.
+   */
+  wakeWord?: { entity: string; id: string | null; name: string | null } | null;
   usingPreferred?: boolean;
   speaker?: string | null;
   configuredId?: string;

@@ -151,6 +151,41 @@ let configCache = null;
 let configCachedAt = 0;
 const CONFIG_TTL_MS = 60_000;
 
+/** "hey_jarvis_v0.1" as it is said: "Hey Jarvis". */
+const spokenName = (id) =>
+  id
+    .replace(/_v\d[\w.]*$/, "")
+    .split("_")
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(" ");
+
+/**
+ * The pipeline's wake word (0.184.0): its engine, the word's id and how it is
+ * said, as the engine names it (`wake_word/info`: openWakeWord's "Hey
+ * Jarvis"), else from the id. None without an engine set on the pipeline —
+ * Home Assistant would fall back to a default engine, but nothing here could
+ * say which word that listens for.
+ */
+async function wakeWordOf(pipeline) {
+  const entity = pipeline.wake_word_entity || null;
+  if (!entity) return null;
+  const id = pipeline.wake_word_id || null;
+  let words = [];
+  try {
+    words = (await sendCommand("wake_word/info", { entity_id: entity }, 8_000))?.wake_words ?? [];
+  } catch (err) {
+    console.warn(`[assist] wake_word/info for ${entity} failed:`, err.message);
+  }
+  const word = id ? words.find((w) => w.id === id) : words[0];
+  const wordId = word?.id ?? id;
+  return {
+    entity,
+    id: wordId,
+    name: word?.name || word?.phrase || (wordId ? spokenName(wordId) : null),
+  };
+}
+
 async function resolveConfig() {
   if (configCache && Date.now() - configCachedAt < CONFIG_TTL_MS) return configCache;
   if (!HA_TOKEN || !isHaConnected()) return { enabled: false, error: "ha_unreachable" };
@@ -184,6 +219,8 @@ async function resolveConfig() {
           null,
         usingPreferred: !ASSIST_PIPELINE_ID,
         speaker: ASSIST_SPEAKER || null,
+        // What a device listening for the wake word listens for (0.184.0).
+        wakeWord: await wakeWordOf(match),
       };
     }
     configCachedAt = Date.now();
@@ -372,10 +409,33 @@ router.post("/chat", async (req, res) => {
 });
 
 // ── Session ─────────────────────────────────────────────────────────────────
+//
+// A spoken turn: the mic's audio in, the reply out — one at a time across
+// every client (activeSession). Or, since 0.184.0, a device listening for the
+// wake word: a run from the `wake_word` stage, the page's microphone streamed
+// into it for as long as it listens — a listener, one a socket, which holds no
+// lock while it waits, and says nothing to the page. When Home Assistant hears
+// the word the same run goes on into speech-to-text on the same audio, and the
+// listener becomes a turn: it takes the lock — or, with another device's turn
+// under way, gives up — tells the page (`assist:wake` heard), and is a turn
+// like a tap's from there. A listener that ends — its run's time up, Home
+// Assistant refusing or gone — says so (`assist:wake` ended), and the page
+// listens again.
 
-function makeSession(socket) {
+// The wake stage's own limit counts seconds in which nobody speaks (Home
+// Assistant's VAD), and its default is three: an hour, so a quiet kitchen
+// isn't a new run every few seconds. The run's limit is the whole run's, the
+// turn after the word included; at an hour, a turn rarely meets it.
+const WAKE_SILENCE_S = 3_600;
+const WAKE_RUN_TIMEOUT_S = 3_600;
+// Each streams its microphone to Home Assistant's wake word engine all day.
+const MAX_LISTENERS = 3;
+const listeners = new Map(); // socket -> its listening session
+
+function makeSession(socket, { wake = false } = {}) {
   const session = {
     socket,
+    phase: wake ? "wake" : "turn",
     runId: null,
     handlerId: null,
     pending: [],
@@ -401,13 +461,31 @@ function makeSession(socket) {
     session.finished = true;
     clearTimers();
     if (activeSession === session) activeSession = null;
+    if (listeners.get(socket) === session) listeners.delete(socket);
+  }
+
+  function startHardTimer() {
+    session.hardTimer = setTimeout(
+      () => session.fail("timeout", "The assistant took too long to answer"),
+      RUN_HARD_TIMEOUT_MS,
+    );
+  }
+
+  function startSpeechTimer() {
+    session.speechTimer = setTimeout(
+      () => session.fail("no-speech", "No speech detected"),
+      SPEECH_START_TIMEOUT_MS,
+    );
   }
 
   session.fail = (code, message) => {
     if (session.finished) return;
     if (session.runId != null) cancelPipelineRun(session.runId);
     release();
-    socket.emit("assist:error", { code, message });
+    // A turn's failure is the page's error; a listener's end only that it
+    // isn't listening, and why.
+    if (session.phase === "wake") socket.emit("assist:wake", { type: "ended", code, message });
+    else socket.emit("assist:error", { code, message });
   };
 
   session.abort = () => {
@@ -415,6 +493,22 @@ function makeSession(socket) {
     if (session.runId != null) cancelPipelineRun(session.runId);
     release();
   };
+
+  /** Home Assistant heard the wake word: the listener is a turn now. */
+  function heard(output) {
+    if (activeSession && activeSession !== session) {
+      session.fail("busy", "Another display is already listening.");
+      return;
+    }
+    activeSession = session;
+    session.phase = "turn";
+    startHardTimer();
+    startSpeechTimer();
+    socket.emit("assist:wake", {
+      type: "heard",
+      wakeWord: output.wake_word_phrase || output.wake_word_id || null,
+    });
+  }
 
   session.onEvent = (event) => {
     if (session.finished || !event) return;
@@ -427,10 +521,23 @@ function makeSession(socket) {
       const earlyId = mintTtsId(data?.tts_output?.url);
       if (earlyId) session.ttsId = earlyId;
       flushPending();
-      session.speechTimer = setTimeout(
-        () => session.fail("no-speech", "No speech detected"),
-        SPEECH_START_TIMEOUT_MS,
-      );
+      if (session.phase === "turn") startSpeechTimer();
+    }
+
+    if (session.phase === "wake") {
+      if (type === "wake_word-end") {
+        // Empty when the stage ended without the word (the audio stopped).
+        const output = data?.wake_word_output;
+        if (output?.wake_word_id) heard(output);
+      } else if (type === "error") {
+        session.fail(data?.code ?? "unknown", data?.message ?? "");
+      } else if (type === "run-end") {
+        if (session.runId != null) forgetPipelineRun(session.runId);
+        release();
+        socket.emit("assist:wake", { type: "ended", code: "run-end" });
+      }
+      // Nothing else of a listener's reaches the page: it waits unseen.
+      return;
     }
 
     if (type === "stt-vad-start" && session.speechTimer) {
@@ -484,10 +591,14 @@ function makeSession(socket) {
 
   session.pushAudio = (chunk) => {
     if (session.finished || session.audioClosed) return;
-    session.bytesSent += chunk.length;
-    if (session.bytesSent > MAX_AUDIO_BYTES) {
-      session.closeAudio();
-      return;
+    // A turn's audio is capped; a listener's runs all day until the word, and
+    // what is said after it is the turn's.
+    if (session.phase === "turn") {
+      session.bytesSent += chunk.length;
+      if (session.bytesSent > MAX_AUDIO_BYTES) {
+        session.closeAudio();
+        return;
+      }
     }
     if (session.handlerId == null) {
       // run-start has not landed yet. Buffer rather than drop, so the opening
@@ -506,10 +617,7 @@ function makeSession(socket) {
     if (session.handlerId != null) endAudioStream(session.handlerId);
   };
 
-  session.hardTimer = setTimeout(
-    () => session.fail("timeout", "The assistant took too long to answer"),
-    RUN_HARD_TIMEOUT_MS,
-  );
+  if (!wake) startHardTimer();
 
   return session;
 }
@@ -530,6 +638,10 @@ function playOnSpeaker(ttsUrl) {
 }
 
 export function attachAssistSocket(socket) {
+  /** This socket's session the audio is for: its turn, else its listener. */
+  const sessionOf = () =>
+    (activeSession?.socket === socket ? activeSession : listeners.get(socket)) ?? null;
+
   socket.on("assist:start", async (payload, ack) => {
     const reply = typeof ack === "function" ? ack : () => {};
 
@@ -551,6 +663,11 @@ export function attachAssistSocket(socket) {
       return;
     }
 
+    // A tap on a device that listens for the wake word: the tap's turn in
+    // place of the run waiting for the word (the page stops it first too).
+    const waiting = listeners.get(socket);
+    if (waiting?.phase === "wake") waiting.abort();
+
     const session = makeSession(socket);
     activeSession = session;
 
@@ -571,9 +688,78 @@ export function attachAssistSocket(socket) {
     reply({ ok: true });
   });
 
+  // Listen for the wake word (0.184.0): the page streams its microphone with
+  // `assist:audio` from here on, and hears `assist:wake` when the word is
+  // heard or the listening ends.
+  socket.on("assist:listen", async (payload, ack) => {
+    const reply = typeof ack === "function" ? ack : () => {};
+
+    if (payload?.reset) socket.data.assistConversationId = null;
+
+    if (listeners.has(socket)) {
+      reply({ ok: true });
+      return;
+    }
+    if (activeSession?.socket === socket) {
+      reply({ ok: false, code: "busy" });
+      return;
+    }
+    if (listeners.size >= MAX_LISTENERS) {
+      reply({ ok: false, code: "listeners" });
+      return;
+    }
+    if (!HA_TOKEN || !isHaConnected()) {
+      reply({ ok: false, code: "ha-disconnected" });
+      return;
+    }
+
+    const config = await resolveConfig();
+    if (!config.enabled) {
+      reply({ ok: false, code: config.error ?? "unavailable" });
+      return;
+    }
+    if (!config.wakeWord) {
+      reply({ ok: false, code: "no-wake-word" });
+      return;
+    }
+    // Asked twice, or the page went, while the pipeline was looked up.
+    if (listeners.has(socket) || socket.disconnected) {
+      reply({ ok: listeners.has(socket) });
+      return;
+    }
+
+    const session = makeSession(socket, { wake: true });
+    listeners.set(socket, session);
+
+    try {
+      session.runId = startPipelineRun({
+        pipelineId: ASSIST_PIPELINE_ID,
+        conversationId: socket.data?.assistConversationId ?? null,
+        timeoutSec: WAKE_RUN_TIMEOUT_S,
+        startStage: "wake_word",
+        endStage: "tts",
+        input: { sample_rate: 16_000, timeout: WAKE_SILENCE_S },
+        onEvent: session.onEvent,
+        onError: (err) => session.fail("run-rejected", err.message),
+        onClose: (err) => session.fail("ha-disconnected", err.message),
+      });
+    } catch (err) {
+      session.abort();
+      reply({ ok: false, code: "ha-disconnected", message: err.message });
+      return;
+    }
+
+    reply({ ok: true });
+  });
+
+  // The page stopped listening: turned off, hidden, or a tap's turn instead.
+  socket.on("assist:listen_stop", () => {
+    listeners.get(socket)?.abort();
+  });
+
   socket.on("assist:audio", (chunk) => {
-    const session = activeSession;
-    if (!session || session.socket !== socket) return;
+    const session = sessionOf();
+    if (!session) return;
     if (!Buffer.isBuffer(chunk) && !ArrayBuffer.isView(chunk)) return;
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength);
     if (buf.length === 0 || buf.length > MAX_CHUNK_BYTES || buf.length % 2 !== 0) return;
@@ -581,9 +767,7 @@ export function attachAssistSocket(socket) {
   });
 
   socket.on("assist:audio_end", () => {
-    const session = activeSession;
-    if (!session || session.socket !== socket) return;
-    session.closeAudio();
+    sessionOf()?.closeAudio();
   });
 
   socket.on("assist:cancel", () => {
@@ -595,6 +779,7 @@ export function attachAssistSocket(socket) {
 
   socket.on("disconnect", () => {
     if (activeSession?.socket === socket) activeSession.abort();
+    listeners.get(socket)?.abort();
   });
 }
 

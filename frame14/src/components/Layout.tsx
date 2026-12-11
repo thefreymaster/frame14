@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Box, HStack } from "@chakra-ui/react";
 import { SocketViewListener } from "./SocketViewListener";
@@ -17,6 +17,8 @@ import { ThemeToggleButton } from "./ThemeToggleButton";
 import { useReady } from "../hooks/useReady";
 import { useVoiceAssist } from "../hooks/useVoiceAssist";
 import { useAssistConfig } from "../hooks/useAssistConfig";
+import { useWakeWord } from "../hooks/useWakeWord";
+import { setWakeListening } from "../lib/voiceAssist";
 import { getDeviceMode } from "../lib/deviceMode";
 import { micAvailable } from "../lib/voiceRecorder";
 import { useNavVisible } from "../lib/navVisibility";
@@ -96,6 +98,18 @@ export function Layout() {
   const showChat =
     showNav && assistConfig?.enabled === true && page !== "/chat";
   const voiceTap = voice.state === "idle" ? voice.start : voice.cancel;
+  // Listening for the wake word (0.184.0), on every page — the nav hidden
+  // too —: turned on on this device, with a microphone and a pipeline that
+  // has a word.
+  const { on: wakeOn } = useWakeWord();
+  const listen =
+    wakeOn &&
+    micAvailable() &&
+    assistConfig?.enabled === true &&
+    assistConfig.wakeWord != null;
+  useEffect(() => {
+    setWakeListening(listen);
+  }, [listen]);
   // The page scrolls inside the Box below, not the document. The header
   // draws its bottom edge while the page has scrolled under it.
   const scrollRef = useRef<HTMLDivElement>(null);

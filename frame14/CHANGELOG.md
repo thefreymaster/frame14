@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.184.0
+
+- Added: a device can listen for the voice pipeline's wake word and answer it as it answers a tap on the mic. Turn it on for that device in Settings › Device › Voice, "Listen for “Hey Jarvis”" — the word is whatever the pipeline has in Home Assistant's Voice assistants settings, so change it there and the device follows. It is off until turned on, on each device. While it is on, the device's microphone stays open as long as the page is on the screen, and its sound goes to Home Assistant, whose wake word engine (openWakeWord) listens for the word; say it, and the voice overlay opens listening for what you want, as after a tap. Once the answer is given it listens again, and a tap on the mic still works, on the same microphone. It pauses while the page isn't on the screen. The Voice card says how it is going, including when the browser won't let the microphone's sound go until the screen has been tapped once (in Fully Kiosk, its autoplay setting lifts that). Nothing to set up in the add-on.
+- Fixed: after a command answered with the success chime, the voice overlay could stay on its tick until it was tapped away, when the chime finished before Home Assistant closed the run; and where the browser wouldn't play the chime at all, the turn waited for it for ever. A failed turn on a device listening for the wake word now goes by itself after a few seconds, so the device listens again.
+
 ## 0.183.2
 
 - Changed: the assistant goes by its name in Home Assistant's Voice assistants settings wherever the app speaks of it. The mic's tooltip says "Talk to Jetson", the chat button's "Chat with Jetson", the chat opens on "Talk to Jetson" with "Ask Jetson…" in the field, and the chat panel's badge says "Jetson". Rename the assistant there and the app follows; with no assistant to name it says "the house", as before.

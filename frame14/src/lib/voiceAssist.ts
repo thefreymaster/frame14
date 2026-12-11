@@ -5,6 +5,12 @@
  * the socket is the only writer, components subscribe. Deliberately not React
  * state for the audio level — that arrives ~16 times a second and is handled
  * separately in VoiceLevelRing.
+ *
+ * A turn begins with a tap on the mic, or (0.184.0) with the wake word: a
+ * device that listens for it (`setWakeListening`) keeps its microphone open
+ * and streams it to Home Assistant, which listens for the word; when it is
+ * heard the turn goes on as a tap's would, on the same microphone. See "The
+ * wake word" below.
  */
 
 import { socket } from "./socket";
@@ -50,6 +56,9 @@ const MAX_RECORD_MS = 20_000;
 const STILL_THINKING_MS = 6_000;
 const WAKING_MODEL_MS = 20_000;
 const DISMISS_AFTER_MS = 2_500;
+// A device that listens for the wake word puts a failed turn away by itself,
+// to listen again: nobody may be there to tap it closed.
+const WAKE_ERROR_DISMISS_MS = 8_000;
 
 let snapshot: VoiceSnapshot = IDLE;
 const listeners = new Set<(s: VoiceSnapshot) => void>();
@@ -69,8 +78,11 @@ export function subscribeVoice(fn: (s: VoiceSnapshot) => void) {
 }
 
 function set(patch: Partial<VoiceSnapshot>) {
+  const was = snapshot.state;
   snapshot = { ...snapshot, ...patch };
   for (const fn of listeners) fn(snapshot);
+  // A turn over: a device that listens for the wake word listens again.
+  if (was !== "idle" && snapshot.state === "idle" && wakeWanted) scheduleListen(0);
 }
 
 function clearTimers() {
@@ -85,6 +97,8 @@ function later(fn: () => void, ms: number) {
 function stopRecorder() {
   recorder?.stop();
   recorder = null;
+  // The wake word's microphone stays open; its audio stops going anywhere.
+  forwarding = false;
 }
 
 function finish(delayMs = DISMISS_AFTER_MS) {
@@ -103,6 +117,10 @@ function fail(message: string) {
   stopRecorder();
   set({ state: "error", errorMessage: message, slowHint: "none" });
   void playCue("failure");
+  if (wakeWanted)
+    later(() => {
+      if (snapshot.state === "error") set(IDLE);
+    }, WAKE_ERROR_DISMISS_MS);
 }
 
 const ERROR_TEXT: Record<string, string> = {
@@ -209,8 +227,13 @@ function onEvent(event: { type: string; data?: Record<string, unknown> }) {
     }
 
     case "run-end":
-      // Terminal for the pipeline, but the reply may still be playing.
-      clearTimers();
+      // Terminal for the pipeline, but the reply may still be playing — and
+      // a turn at its end may already be on its way out: a chime that ended
+      // first set finish's timer, a failure its own (0.184.0). Clearing those
+      // left the overlay up for good, and a device listening for the wake
+      // word deaf until someone tapped it away.
+      if (snapshot.state !== "done" && snapshot.state !== "speaking" && snapshot.state !== "error")
+        clearTimers();
       stopRecorder();
       if (snapshot.state === "thinking" || snapshot.state === "arming") finish();
       break;
@@ -227,27 +250,38 @@ function wire() {
   });
 }
 
+function micErrorText(err: unknown): string {
+  const code = (err as MicError)?.code;
+  return code === "denied"
+    ? "Microphone access is blocked. Allow it for this site in the browser's settings."
+    : code === "no-device"
+      ? "No microphone found on this display."
+      : "Could not open the microphone.";
+}
+
 export async function startVoiceTurn() {
   if (snapshot.state !== "idle" && snapshot.state !== "error") return;
   wire();
   clearTimers();
   set({ ...IDLE, state: "arming" });
 
-  // getUserMedia first, while the tap is still the active user gesture.
-  try {
-    recorder = await startRecording({
-      onChunk: (pcm) => socket.emit("assist:audio", pcm),
-    });
-  } catch (err) {
-    const mic = err as MicError;
-    fail(
-      mic.code === "denied"
-        ? "Microphone access is blocked. Allow it for this site in the browser's settings."
-        : mic.code === "no-device"
-          ? "No microphone found on this display."
-          : "Could not open the microphone.",
-    );
-    return;
+  if (wakeMic) {
+    // Listening for the wake word already: the tap's turn on the same
+    // microphone, in place of the run waiting for the word. A tap lets the
+    // browser's held-back audio go, too.
+    stopListening();
+    wakeMic.resume();
+    forwarding = true;
+  } else {
+    // getUserMedia first, while the tap is still the active user gesture.
+    try {
+      recorder = await startRecording({
+        onChunk: (pcm) => socket.emit("assist:audio", pcm),
+      });
+    } catch (err) {
+      fail(micErrorText(err));
+      return;
+    }
   }
 
   // The server holds the conversation id; the panel only decides when it has
@@ -279,4 +313,241 @@ export function cancelVoiceTurn() {
   }
   socket.emit("assist:cancel");
   set(IDLE);
+}
+
+// ── The wake word (0.184.0) ─────────────────────────────────────────────────
+//
+// A device that listens (`setWakeListening(true)`: the Voice card's switch,
+// with a pipeline that has a wake word) keeps a microphone open while the page
+// is on screen, and while no turn is under way streams it to the server
+// (`assist:listen`, then `assist:audio`), which runs the pipeline from its
+// wake word stage: Home Assistant's engine does the listening. When it hears
+// the word the server says so (`assist:wake` heard) and the run goes on as a
+// turn: the overlay opens, listening, on the same audio. When the turn is
+// over — or a tap's turn, which takes the microphone over — the device listens
+// again. A listening run that ends (`assist:wake` ended) is listened again at
+// once when it ran its course, and after a wait, doubling, when something was
+// wrong. Hidden, the page stops listening and closes the microphone.
+
+export type WakeStatus = "off" | "starting" | "listening" | "waiting-for-tap" | "paused" | "error";
+
+export interface WakeSnapshot {
+  status: WakeStatus;
+  /** Why it isn't listening, where status is "error". */
+  message: string | null;
+}
+
+const WAKE_OFF: WakeSnapshot = { status: "off", message: null };
+// A run's own ends: no word in an hour of quiet, the run's hour up, its end.
+const ROUTINE_ENDS = new Set(["wake-word-timeout", "timeout", "run-end", "busy"]);
+const RELISTEN_MIN_MS = 2_000;
+const RELISTEN_MAX_MS = 60_000;
+
+let wake: WakeSnapshot = WAKE_OFF;
+const wakeListeners = new Set<(s: WakeSnapshot) => void>();
+let wakeWanted = false;
+let wakeMic: Recorder | null = null;
+let wakeOpening = false;
+let wakeRunUp = false; // a listening run asked for, and not yet ended
+let wakeError: string | null = null;
+let forwarding = false; // the wake microphone's audio goes to the server
+let relistenTimer: ReturnType<typeof setTimeout> | null = null;
+let relistenWait = 0;
+
+export function getWakeSnapshot() {
+  return wake;
+}
+
+export function subscribeWake(fn: (s: WakeSnapshot) => void) {
+  wakeListeners.add(fn);
+  return () => wakeListeners.delete(fn);
+}
+
+function showWake() {
+  const next: WakeSnapshot = !wakeWanted
+    ? WAKE_OFF
+    : document.visibilityState !== "visible"
+      ? { status: "paused", message: null }
+      : wakeError
+        ? { status: "error", message: wakeError }
+        : wakeMic?.waiting
+          ? { status: "waiting-for-tap", message: null }
+          : wakeMic && (wakeRunUp || snapshot.state !== "idle")
+            ? { status: "listening", message: null }
+            : { status: "starting", message: null };
+  if (next.status === wake.status && next.message === wake.message) return;
+  wake = next;
+  for (const fn of wakeListeners) fn(wake);
+}
+
+const WAKE_ERROR_TEXT: Record<string, string> = {
+  "no-wake-word": "The voice pipeline has no wake word. Pick one for it in Home Assistant's Voice assistants settings.",
+  listeners: "Three displays are listening already.",
+  "ha-disconnected": "Home Assistant isn't reachable.",
+  ha_unreachable: "Home Assistant isn't reachable.",
+};
+
+function wakeErrorText(code: string, message?: string): string {
+  if (code === "run-rejected")
+    return `Home Assistant wouldn't listen${message ? `: ${message}` : "."}`;
+  return WAKE_ERROR_TEXT[code] ?? describeError(code, message);
+}
+
+function clearRelisten() {
+  if (relistenTimer) clearTimeout(relistenTimer);
+  relistenTimer = null;
+}
+
+function scheduleListen(ms: number) {
+  clearRelisten();
+  relistenTimer = setTimeout(() => {
+    relistenTimer = null;
+    listen();
+  }, ms);
+}
+
+function listen() {
+  clearRelisten();
+  // A turn is under way: listening comes back when it is over.
+  if (!wakeMic || wakeRunUp || !socket.connected || snapshot.state !== "idle") return;
+  wakeRunUp = true;
+  forwarding = true;
+  const reset = Date.now() >= conversationExpiry;
+  if (reset) conversationExpiry = 0;
+  socket.emit("assist:listen", { reset }, (ack: { ok: boolean; code?: string; message?: string }) => {
+    if (ack?.ok) {
+      wakeError = null;
+      showWake();
+      return;
+    }
+    listeningEnded(ack?.code ?? "unknown", ack?.message);
+  });
+  showWake();
+}
+
+/** The listening run is over: listen again, at once or after a wait. */
+function listeningEnded(code: string, message?: string) {
+  wakeRunUp = false;
+  forwarding = false;
+  if (ROUTINE_ENDS.has(code)) {
+    relistenWait = 0;
+    wakeError = null;
+    scheduleListen(code === "busy" ? RELISTEN_MIN_MS : 0);
+  } else {
+    relistenWait = Math.min(RELISTEN_MAX_MS, Math.max(RELISTEN_MIN_MS, relistenWait * 2));
+    wakeError = wakeErrorText(code, message);
+    scheduleListen(relistenWait);
+  }
+  showWake();
+}
+
+/** Stops the listening run, if there is one; the microphone stays open. */
+function stopListening() {
+  clearRelisten();
+  if (wakeRunUp) socket.emit("assist:listen_stop");
+  wakeRunUp = false;
+  forwarding = false;
+}
+
+function onWake(msg: { type: string; code?: string; message?: string }) {
+  if (msg?.type === "heard") {
+    // The run is a turn now, and this is its start: as a tap's, listening.
+    wakeRunUp = false;
+    relistenWait = 0;
+    if (!wakeMic) return;
+    clearTimers();
+    set({ ...IDLE, state: "listening" });
+    later(() => {
+      if (snapshot.state === "listening") {
+        stopRecorder();
+        socket.emit("assist:audio_end");
+        set({ state: "transcribing" });
+      }
+    }, MAX_RECORD_MS);
+    showWake();
+    return;
+  }
+  if (msg?.type === "ended" && wakeRunUp) listeningEnded(msg.code ?? "unknown", msg.message);
+}
+
+/** A tap anywhere on the page lets held-back audio go. */
+function onTapForAudio() {
+  wakeMic?.resume();
+}
+
+async function openWake() {
+  if (!wakeWanted || wakeMic || wakeOpening || document.visibilityState !== "visible") return;
+  wakeOpening = true;
+  showWake();
+  try {
+    const mic = await startRecording({
+      onChunk: (pcm) => {
+        if (forwarding) socket.emit("assist:audio", pcm);
+      },
+      fromTap: false,
+      onWaiting: () => showWake(),
+    });
+    // Turned off or hidden while the microphone opened.
+    if (!wakeWanted || document.visibilityState !== "visible") {
+      mic.stop();
+      return;
+    }
+    wakeMic = mic;
+    wakeError = null;
+    listen();
+  } catch (err) {
+    wakeError = micErrorText(err);
+  } finally {
+    wakeOpening = false;
+    showWake();
+  }
+}
+
+function closeWake() {
+  stopListening();
+  // A turn the word began is cut short: what was said so far is all there is.
+  if (wakeMic && snapshot.state === "listening") socket.emit("assist:audio_end");
+  wakeMic?.stop();
+  wakeMic = null;
+  wakeError = null;
+  showWake();
+}
+
+let wakeWired = false;
+function wireWake() {
+  if (wakeWired) return;
+  wakeWired = true;
+  wire();
+  socket.on("assist:wake", onWake);
+  // The server let the listening run go with the connection; a new one
+  // listens again.
+  socket.on("disconnect", () => {
+    clearRelisten();
+    wakeRunUp = false;
+    forwarding = false;
+    showWake();
+  });
+  socket.on("connect", () => {
+    if (wakeMic) scheduleListen(0);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!wakeWanted) return;
+    if (document.visibilityState === "visible") void openWake();
+    else closeWake();
+  });
+  document.addEventListener("pointerdown", onTapForAudio, { capture: true });
+  document.addEventListener("keydown", onTapForAudio, { capture: true });
+}
+
+/**
+ * Listen for the wake word, or stop (0.184.0). Layout calls it with this
+ * device's setting, where there is a microphone and the pipeline has a word.
+ */
+export function setWakeListening(on: boolean) {
+  if (on === wakeWanted) return;
+  wakeWanted = on;
+  wireWake();
+  if (on) void openWake();
+  else closeWake();
+  showWake();
 }

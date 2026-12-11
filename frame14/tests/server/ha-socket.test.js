@@ -471,4 +471,40 @@ describe("the voice pipeline from its text (0.183.0, the chat)", () => {
     expect(runs.find((r) => r.text === "a long one").cancelled).toBe(true);
     await fetch(`http://127.0.0.1:${PORT}/_stub/assist`, { method: "POST", body: JSON.stringify({ delay_ms: 15 }) });
   });
+
+  it("listens for the wake word: audio framed with the run's handler, and the turn after the word (0.184.0)", async () => {
+    const events = [];
+    const id = ha.startPipelineRun({
+      timeoutSec: 3600,
+      startStage: "wake_word",
+      endStage: "tts",
+      input: { sample_rate: 16000, timeout: 3600 },
+      onEvent: (e) => events.push(e),
+      onError: () => {},
+      onClose: () => {},
+    });
+    await until(() => events.some((e) => e.type === "wake_word-start"));
+    const handler = events.find((e) => e.type === "run-start").data.runner_data.stt_binary_handler_id;
+    expect(ha.sendAudioChunk(handler, Buffer.alloc(2048))).toBe(true);
+    expect(ha.sendAudioChunk(handler, new Uint8Array(1024))).toBe(true);
+    const runs = async () => (await fetch(`http://127.0.0.1:${PORT}/_stub/assist`)).json();
+    // The frames arrive after the call returns: ask until they are counted.
+    let listening;
+    for (let i = 0; i < 50 && listening?.audio_bytes !== 3072; i += 1) {
+      listening = (await runs()).at(-1);
+      if (listening?.audio_bytes !== 3072) await new Promise((r) => setTimeout(r, 20));
+    }
+    expect(listening).toMatchObject({ id, start_stage: "wake_word", end_stage: "tts", input: { sample_rate: 16000, timeout: 3600 }, timeout: 3600, audio_bytes: 3072 });
+
+    // The word heard: the same run goes on to the end.
+    await fetch(`http://127.0.0.1:${PORT}/_stub/assist/wake`, { method: "POST", body: JSON.stringify({ text: "lights on" }) });
+    await until(() => events.some((e) => e.type === "run-end"));
+    expect(events.map((e) => e.type)).toEqual([
+      "run-start", "wake_word-start", "wake_word-end", "stt-start", "stt-vad-start", "stt-vad-end", "stt-end",
+      "intent-start", "intent-end", "tts-start", "tts-end", "run-end",
+    ]);
+    expect(events.find((e) => e.type === "stt-end").data.stt_output.text).toBe("lights on");
+    ha.forgetPipelineRun(id);
+    expect(ha.endAudioStream(handler)).toBe(true);
+  });
 });

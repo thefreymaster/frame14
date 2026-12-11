@@ -37,11 +37,25 @@ const ATTACK_S = 0.012;
 
 let ctx: AudioContext | null = null;
 
-/** Plays the cue; resolves when it has finished (or immediately if audio is unavailable). */
+// How long the cue waits for the browser to let its sound go. A turn the wake
+// word began (0.184.0) had no tap: where the browser holds sound back until
+// one, resume() waits for ever — and so did the turn, the overlay up and the
+// device no longer listening. No chime then, rather than no end.
+const RESUME_WAIT_MS = 500;
+
+const running = (c: AudioContext) => c.state === "running";
+
+/** Plays the cue; resolves when it has finished (or soon, if audio is unavailable). */
 export async function playCue(cue: ReplyCue): Promise<void> {
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === "suspended") await ctx.resume();
+    if (!running(ctx)) {
+      await Promise.race([
+        ctx.resume(),
+        new Promise((resolve) => setTimeout(resolve, RESUME_WAIT_MS)),
+      ]);
+      if (!running(ctx)) return;
+    }
   } catch {
     return;
   }

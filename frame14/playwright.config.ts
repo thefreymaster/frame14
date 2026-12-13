@@ -57,6 +57,9 @@ const serversFor = (slot: number): WebServer[] => [
       // a fresh server's cards are up well inside an expect's ten seconds, a
       // dropped socket is back in half a second, and a socket nobody sends a
       // trade on is never taken for a dead one.
+      // The screen's switch (0.185.0): its word is taken a second after a
+      // command rather than 45, so a test can turn the stub's switch itself.
+      FRAME14_SCREEN_HOLD_MS: "1000",
       FINNHUB_API_KEY: "e2e-finnhub",
       FRAME14_FINNHUB_URL: `${stubUrl(slot)}/_stub/finnhub/api/v1`,
       FRAME14_FINNHUB_WS_URL: `${stubUrl(slot).replace(/^http/, "ws")}/_stub/finnhub/ws`,

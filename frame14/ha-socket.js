@@ -101,6 +101,17 @@ const NOTIFY_EVENT_ID = 6;
 // automation fires it with `tag` and `media` once its recording is done.
 export const CLIP_EVENT = "frame14_clip";
 const CLIP_EVENT_ID = 7;
+// A page for the frames (0.185.0): a script or automation fires this with a
+// `view` — a page as its address names it, "photos" or "weather/radar" — and
+// `hooks.onView` gets the page, which index.js sends the frames to as GET
+// /api/change/:view does: nothing goes in configuration.yaml. Jetson moves the
+// frames this way, through a script exposed to Assist (the README's "Show a
+// page on Frame14").
+export const VIEW_EVENT = "frame14_view";
+const VIEW_EVENT_ID = 8;
+// A page's name and at most one of its tabs, in letters: what navigate() is
+// handed, so never a host ("//elsewhere"), a dot segment or a query.
+const VIEW_NAME = /^[a-z]+(?:\/[a-z]+)?$/;
 
 const stateCache = new Map();
 const pendingResults = new Map(); // id -> { resolve, reject }
@@ -111,7 +122,9 @@ const pendingResults = new Map(); // id -> { resolve, reject }
 const pendingSubscriptions = new Map(); // id -> { onEvent, onError, onClose }
 
 let haWs = null;
-let nextMsgId = 8;
+// After the fixed subscriptions' ids above (VIEW_EVENT_ID the last): a
+// command given one of theirs would be answered as if it were the event.
+let nextMsgId = VIEW_EVENT_ID + 1;
 
 const ALLOWED_DOMAINS = new Set(["light", "switch", "climate", "fan", "media_player"]);
 const ALLOWED_SERVICES = new Set([
@@ -240,6 +253,52 @@ export function callableEntity(domain, entityId) {
 
 export function getState(entityId) {
   return stateCache.get(entityId);
+}
+
+// The server's own watchers of one entity (0.185.0, watchEntity): id -> fns.
+const entityWatchers = new Map();
+
+/**
+ * Calls `fn(state)` with an entity's state as it changes — and once the cache
+ * is primed after each connect, and at once if it already holds the entity —
+ * for the server's own use: screen.js follows the screen_entity (Fully's
+ * Screen switch) this way. Returns the function that stops it.
+ */
+export function watchEntity(entityId, fn) {
+  if (!entityWatchers.has(entityId)) entityWatchers.set(entityId, new Set());
+  entityWatchers.get(entityId).add(fn);
+  const cached = stateCache.get(entityId);
+  if (cached) fn(cached);
+  return () => entityWatchers.get(entityId)?.delete(fn);
+}
+
+function tellWatchers(entityId, state) {
+  for (const fn of entityWatchers.get(entityId) ?? []) {
+    try {
+      fn(state);
+    } catch (err) {
+      console.error(`[ha-socket] a watcher of ${entityId} failed:`, err.message);
+    }
+  }
+}
+
+/**
+ * Turns a switch on or off for the server itself (0.185.0): the frames'
+ * screen through the Fully Kiosk integration's Screen switch, which reaches
+ * Fully's Remote Admin — that works while the page is asleep, when the
+ * page's own `fully.turnScreenOn()` can't run. `false`, and nothing sent,
+ * for anything but `switch.<id>` and on / off, while Home Assistant is
+ * down, or while the switch isn't there or is unavailable; else
+ * sendServiceCall's promise. Not a page's call: callService's allow-list is
+ * for those.
+ */
+export function turnSwitch(entityId, state) {
+  if (!/^switch\.[a-z0-9_]+$/.test(entityId ?? "")) return false;
+  if (state !== "on" && state !== "off") return false;
+  if (!haWs || haWs.readyState !== 1 /* WebSocket.OPEN */) return false;
+  const now = stateCache.get(entityId)?.state;
+  if (now === undefined || now === "unavailable") return false;
+  return sendServiceCall("switch", `turn_${state}`, { entity_id: entityId });
 }
 
 export function getAllStates() {
@@ -593,6 +652,17 @@ async function getLastRoute() {
   }
 }
 
+/**
+ * A `frame14_view`'s page (0.185.0), or null: its `view` trimmed, in lower
+ * case and without a leading slash, if that is a page's name and at most one
+ * tab.
+ */
+export function eventView(data) {
+  if (typeof data?.view !== "string") return null;
+  const view = data.view.trim().toLowerCase().replace(/^\/+/, "");
+  return VIEW_NAME.test(view) ? view : null;
+}
+
 export async function setLastRoute(route) {
   if (!HA_TOKEN || !ROUTE_ENTITY) return;
   try {
@@ -623,7 +693,9 @@ export async function setLastRoute(route) {
  * `onRegistryChanged(eventType)` on an area / device / entity registry event
  * — index.js wires both to ha-areas.js, the lights by room; `onNotify(data)`
  * (0.160.0) on a `frame14_notify` event, wired to push.js, and `onClip(data)`
- * (0.178.0) on a `frame14_clip`, wired to seen.js; `lights()` the lights a
+ * (0.178.0) on a `frame14_clip`, wired to seen.js, and `onView(view)`
+ * (0.185.0) on a `frame14_view` naming a page (`eventView`), wired to
+ * routes/views.js's `changeView`; `lights()` the lights a
  * page may call, and `vacuumAreas(vacuumId)` (0.182.0) the areas it may send
  * that vacuum to clean — both ha-areas.js's.
  */
@@ -759,6 +831,7 @@ export function startHaSocket(io, hooks = {}) {
     if (!newState) return;
     stateCache.set(entityId, newState);
     io.to(`entity:${entityId}`).emit(entityId, newState);
+    if (entityWatchers.has(entityId)) tellWatchers(entityId, newState);
 
     if (MOTION_ENTITY && entityId === MOTION_ENTITY && newState.state === "on") {
       onMotionOn().catch((err) =>
@@ -837,6 +910,13 @@ export function startHaSocket(io, hooks = {}) {
             event_type: CLIP_EVENT,
           }),
         );
+        ws.send(
+          JSON.stringify({
+            id: VIEW_EVENT_ID,
+            type: "subscribe_events",
+            event_type: VIEW_EVENT,
+          }),
+        );
         return;
       }
 
@@ -862,6 +942,20 @@ export function startHaSocket(io, hooks = {}) {
         return;
       }
 
+      if (msg.type === "result" && msg.id === VIEW_EVENT_ID) return;
+
+      if (msg.type === "event" && msg.id === VIEW_EVENT_ID) {
+        const view = eventView(msg.event?.data);
+        if (view) hooks.onView?.(view);
+        else {
+          console.warn(
+            `[ha-socket] ${VIEW_EVENT} with no page in its view:`,
+            JSON.stringify(msg.event?.data ?? {}).slice(0, 200),
+          );
+        }
+        return;
+      }
+
       if (msg.type === "result" && msg.id === GET_STATES_ID) {
         if (!msg.success || !Array.isArray(msg.result)) {
           console.error("[ha-socket] get_states failed:", msg.error);
@@ -881,6 +975,10 @@ export function startHaSocket(io, hooks = {}) {
         // holds "IN" while only its attributes change, so the edge test below
         // would never fire and a restart at kickoff would miss the whole game.
         onFootballState();
+        for (const id of entityWatchers.keys()) {
+          const primed = stateCache.get(id);
+          if (primed) tellWatchers(id, primed);
+        }
         hooks.onPrimed?.();
         return;
       }

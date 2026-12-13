@@ -50,6 +50,7 @@ const OPTIONS = {
   camera_entities: ["camera.door", "camera.yard"],
   motion_entity: "binary_sensor.motion",
   route_entity: "input_select.route",
+  screen_entity: " switch.frame_screen ",
   immich_album_ids: ["aaaaaaaa-0000-4000-8000-000000000001"],
   light_all_off_exclude: ["light.night"],
   scene_entities: ["automation.movie_mode", "scene.reading"],
@@ -96,6 +97,8 @@ describe("the add-on's options", () => {
     // The house's helpers and lists (0.145.0; hard-coded before).
     expect(e.motion).toBe("binary_sensor.motion");
     expect(e.route).toBe("input_select.route");
+    // The Fully Kiosk integration's Screen switch (0.185.0), trimmed.
+    expect(e.screen).toBe("switch.frame_screen");
     // The photo albums (0.162.0; an input_select of them before).
     expect(e.albums).toEqual(["aaaaaaaa-0000-4000-8000-000000000001"]);
     expect(e.lightAllOffExclude).toEqual(["light.night"]);
@@ -109,7 +112,14 @@ describe("the add-on's options", () => {
   it("turns the helpers off and leaves nothing out when they aren't set", async () => {
     files.set("/data/options.json", JSON.stringify({ weather_entity: "weather.home" }));
     const e = await load();
-    expect(e).toMatchObject({ internet: "", motion: "", route: "", albums: [], lightAllOffExclude: [], scenes: [], calendarExclude: [], stocks: [] });
+    expect(e).toMatchObject({ internet: "", motion: "", route: "", screen: "", albums: [], lightAllOffExclude: [], scenes: [], calendarExclude: [], stocks: [] });
+  });
+
+  it("takes screen_entity only as a switch (0.185.0): anything else leaves the screen to the page, and says so", async () => {
+    files.set("/data/options.json", JSON.stringify({ screen_entity: "light.frame14_screen" }));
+    const e = await load();
+    expect(e.screen).toBe("");
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('screen_entity "light.frame14_screen" isn\'t a switch'));
   });
 
   it("holds stock_tickers to tickers (0.179.0): trimmed, uppercased, each once, the rest left out and said", async () => {
@@ -204,7 +214,7 @@ describe("with nothing to read", () => {
       lights: [], lightAreas: [], weather: {}, internet: "", climate: [], climateNames: {}, energy: {},
       circuits: { main: "", balance: "", items: [] }, vacuums: [], fans: [], mediaPlayer: "",
       printer: "", teamTracker: [], person: "", camera: "", cameras: [],
-      motion: "", route: "", albums: [], lightAllOffExclude: [], scenes: [], calendarExclude: [], stocks: [],
+      motion: "", route: "", screen: "", albums: [], lightAllOffExclude: [], scenes: [], calendarExclude: [], stocks: [],
     });
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("no entity config"));
   });

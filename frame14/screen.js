@@ -20,6 +20,19 @@ import { fileURLToPath } from "node:url";
  * inside them DARK_BRIGHTNESS. Moving the slider turns `auto` off. All of it
  * lives in a file: FRAME14_DATA_DIR when set (the tests), the add-on's
  * /data, else .data beside this file.
+ *
+ * The page alone can't wake a sleeping screen (0.185.0): with the screen off
+ * Fully's WebView pauses the page's scripts ("you likely can't keep your
+ * website alive once the screen is off", Fully's own docs), so the `screen`
+ * it is sent may never run, and kitchen motion and the header's power button
+ * did nothing. With `screen_entity` set — the Fully Kiosk integration's
+ * Screen switch — index.js hands startScreen a `power(state)` that turns that
+ * switch too, which Fully's Remote Admin carries out while the page sleeps,
+ * and `follow(state)` the switch's own state: the screen as Fully reports it
+ * is the state shown, so a screen that woke by itself, or was turned off
+ * elsewhere, reads as it is. A command's own echo takes a moment (Home
+ * Assistant polls Fully), so for HOLD_MS after one the switch's word waits,
+ * and is taken then if it still says otherwise.
  */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -52,6 +65,12 @@ export const DEFAULT_AUTO = Object.freeze({
   min: 25,
   max: 255,
 });
+/**
+ * After a command, how long the screen_entity's own word waits before it is
+ * the state shown (0.185.0): Home Assistant reads Fully every 30 seconds, and
+ * at once after a command of its own.
+ */
+export const HOLD_MS = Number(process.env.FRAME14_SCREEN_HOLD_MS) || 45_000;
 /** The room's light at which the brightness is at auto's `max` (a bright room, lux). */
 export const LUX_FULL = 1000;
 /** A new level from the room's light goes out only this far from the last. */
@@ -201,8 +220,13 @@ function save(data) {
  * the minute check (every TICK_MS; the tests call it through the timers);
  * `stop()` ends it.
  */
-export function startScreen(io) {
+export function startScreen(io, { power } = {}) {
   let state = "on";
+  // The screen as the screen_entity last said (0.185.0), "on" / "off", or
+  // null — no entity, or it is unavailable.
+  let actual = null;
+  let askedAt = -Infinity;
+  let settle = null;
   let { schedule, brightness, dark, auto } = load();
   // The room's light as a frame last reported it; not kept across restarts.
   let lux = null;
@@ -226,10 +250,24 @@ export function startScreen(io) {
     io.emit("brightness", level);
   }
 
+  // The screen_entity's word, once no command is waiting on its echo.
+  function settleOnActual() {
+    settle = null;
+    if (actual === null || actual === state) return;
+    state = actual;
+    console.log(`[screen] ${actual} (the screen says so)`);
+    tell();
+  }
+
   function set(next, why) {
     state = next;
+    askedAt = Date.now();
     console.log(`[screen] ${next} (${why})`);
     io.emit("screen", next);
+    power?.(next);
+    if (settle) clearTimeout(settle);
+    settle = setTimeout(settleOnActual, HOLD_MS);
+    settle.unref?.();
     // A screen coming on gets the level for now, so a wake in the dark
     // hours comes up dark and one in the day at the level set.
     if (next === "on") {
@@ -343,7 +381,18 @@ export function startScreen(io) {
       console.log(`[screen] brightness ${n} (a frame reported it)`);
       tell();
     },
+    // The screen_entity's state as Home Assistant reports it (0.185.0):
+    // taken as the state shown, unless a command is waiting on its echo.
+    follow(next) {
+      actual = next === "on" || next === "off" ? next : null;
+      if (actual === null) return;
+      if (Date.now() - askedAt < HOLD_MS) return;
+      settleOnActual();
+    },
     tick,
-    stop: () => clearInterval(timer),
+    stop: () => {
+      clearInterval(timer);
+      if (settle) clearTimeout(settle);
+    },
   };
 }

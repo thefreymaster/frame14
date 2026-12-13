@@ -1,5 +1,5 @@
 name: Frame14
-version: "0.184.1"
+version: "0.185.0"
 slug: frame14
 description: A wall-frame dashboard for Home Assistant — rooms, climate, energy, cameras, calendar and a photo slideshow
 url: https://github.com/thefreymaster/frame14
@@ -124,6 +124,7 @@ options:
   camera_entities: []
   motion_entity: "binary_sensor.kitchen_motion_sensor_motion"
   route_entity: "input_select.oledos_route"
+  screen_entity: "switch.kitchen_frame14_screen"
   light_all_off_exclude:
     - "light.aidens_hatch_light"
   scene_entities:
@@ -185,6 +186,7 @@ schema:
     - str
   motion_entity: str?
   route_entity: str?
+  screen_entity: str?
   light_all_off_exclude:
     - str
   scene_entities:

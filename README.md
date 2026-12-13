@@ -154,6 +154,12 @@ A tap on a ticker's card opens its drawer — from the right on a desktop, from 
 | `motion_entity` | Optional: a motion sensor that, turning on, puts the frames back on the view they were last sent to | `binary_sensor.kitchen_motion_sensor_motion` |
 | `route_entity` | Optional: an `input_select` the add-on writes that view to, whose options are the view names (`home`, `clock`, `photos`, …). A view that isn't one of its options isn't kept — add `stocks`, `energy` and so on for the ones motion should bring back | `input_select.frame14_route` |
 
+### The frames' screen
+
+| Option | Description | Example |
+|---|---|---|
+| `screen_entity` | Optional: the [Fully Kiosk integration](https://www.home-assistant.io/integrations/fully_kiosk/)'s **Screen** switch for the frame. With its screen off, Fully pauses the page, so the page alone can't turn the screen back on. With this set, the add-on turns the screen on and off through the switch as well, and the header's power button and the Screen card show the screen as the switch reports it — one that woke or went dark by itself included (0.185.0). Empty: the page alone, as before | `switch.kitchen_frame14_screen` |
+
 ### Examples
 
 **`light_entities`:**
@@ -244,7 +250,7 @@ Light names and icons are derived from entity IDs — `light.kitchen_main_lights
 
 `frame14/ha-automation.yaml` is a reference automation: it calls `GET /api/change/:view` to switch the frames' view when motion is detected or times out. The add-on's own motion watcher also puts the frames back on the view they were last sent to (`route_entity`) when the `motion_entity` sensor trips — unless they are on a game, a movie poster or the Halloween page, which stay up until they end on their own.
 
-The frames' screen can be turned off and on the same way: `GET /api/screen/off` and `GET /api/screen/on` reach a frame running in Fully Kiosk Browser through Fully's JavaScript interface, over the frame's own connection to the add-on, so the automations don't depend on Fully's Remote Admin API or the Fully Kiosk integration. In Fully, turn on **Enable JavaScript Interface** (Settings › Advanced Web Settings) and **Prevent Device from Sleep while Screen Off** (Settings › Device Management), so the tablet keeps its connection while the screen is dark. Then, in `configuration.yaml`:
+The frames' screen can be turned off and on the same way: `GET /api/screen/off` and `GET /api/screen/on` reach a frame running in Fully Kiosk Browser through Fully's JavaScript interface, over the frame's own connection to the add-on. In Fully, turn on **Enable JavaScript Interface** (Settings › Advanced Web Settings) and **Prevent Device from Sleep while Screen Off** (Settings › Power). With the screen off, though, Fully's web view pauses the page — Fully's own documentation: "you likely can't keep your website 'alive' once the screen is off" — so a page whose screen is dark may never hear `on`. Set `screen_entity` to the Fully Kiosk integration's Screen switch and the add-on turns the screen through it too: Fully's Remote Admin, which keeps running while the page sleeps (0.185.0). Then, in `configuration.yaml`:
 
 ```yaml
 rest_command:
@@ -259,6 +265,67 @@ rest_command:
 The brightness command takes a `level` from 0 to 255 (`action: rest_command.frame14_screen_brightness` with `data: { level: 120 }`).
 
 A remote (a phone) and any browser outside Fully ignore the command. The Settings page's **Screen** card does the same by hand — a switch — and the power button, the last of the header's buttons, turns the screen off with a tap — on a frame, and on a remote, where it is a switch that turns the frames' screen back on too (dimmed while they're dark) and leaves the remote's own screen alone; the card also keeps a schedule, the hours the screen is on, which the add-on runs itself: the screen goes off and on at those times whether or not a remote is open, and the switch works in between. On a phone and on the frame itself (not on a desktop) the card also has a brightness slider, **Adjust to the room** — the frames set their brightness from the tablet's light sensor, between the dimmest and brightest levels of a range slider, the room's light as the frame last read it shown under the switch; the dark hours win while they last, and moving the brightness slider turns it off — and the dark hours, a range during which the screen is at its darkest, the slider's level back at its end; the add-on runs those too, and a screen woken during the dark hours comes up dark. `GET /api/screen` answers the state, the brightness, both pairs of hours, the room-light setting and the last reading; `PUT /api/screen/schedule` and `PUT /api/screen/dark` set the hours, `PUT /api/screen/auto` the room-light setting (`{ "enabled": true, "min": 25, "max": 255 }`).
+
+### Show a page on Frame14 (by voice, or from any automation)
+
+An automation or script can move the frames by firing the `frame14_view` event with the page's name — the part of its address after the slash: `home`, `photos`, `clock`, `weather`, or a page's tab, `weather/radar` (0.185.0). The add-on hears it over its own connection to Home Assistant, as it hears `frame14_notify`, so nothing goes in `configuration.yaml` and no address is written into Home Assistant:
+
+```yaml
+actions:
+  - event: frame14_view
+    event_data:
+      view: photos
+```
+
+To let the voice assistant do it — "set the frame14 to home", "put the pictures on the frame14" — give it a script that fires the event, and expose the script to Assist (**Settings → Voice assistants → Expose**; a script isn't exposed until you do). An LLM conversation agent reads the script's description and its field's to decide when to call it and with which page, so say what the pages are called. Paste this into a new script's **Edit in YAML**, keeping the pages your install has:
+
+```yaml
+alias: Show a page on Frame14
+description: >-
+  Changes which page the Frame14 dashboard shows on the kitchen wall tablet
+  (the frame). Use this whenever someone asks to set, switch, change, put or
+  show the Frame14, the frame, or the kitchen display to or on a page, for
+  example "set the frame14 to home", "set the frame14 to pictures" or "show
+  the weather on the frame". This changes the page only; it does not turn the
+  screen on or off.
+icon: mdi:tablet-dashboard
+mode: queued
+max: 5
+fields:
+  page:
+    name: Page
+    description: >-
+      The page to show. home is the main dashboard. photos is the pictures,
+      the photo slideshow. clock is the clock. weather is the forecast.
+      calendar is the agenda. lights is the lights. climate is the thermostats
+      and air conditioners. energy is solar and power use. cameras is the
+      security cameras. printer is the 3D printer. vacuum is the robot vacuum.
+      stocks is the stock prices. unraid is the server.
+    required: true
+    example: photos
+    selector:
+      select:
+        options:
+          - { label: Home, value: home }
+          - { label: Photos (pictures), value: photos }
+          - { label: Clock, value: clock }
+          - { label: Weather, value: weather }
+          - { label: Calendar, value: calendar }
+          - { label: Lights, value: lights }
+          - { label: Climate (thermostats), value: climate }
+          - { label: Energy (solar), value: energy }
+          - { label: Cameras, value: cameras }
+          - { label: 3D printer, value: printer }
+          - { label: Vacuum, value: vacuum }
+          - { label: Stocks, value: stocks }
+          - { label: Unraid server, value: unraid }
+sequence:
+  - event: frame14_view
+    event_data:
+      view: "{{ page }}"
+```
+
+A page the add-on isn't set up for opens Home instead, as a visit to it would, and so does a name that is no page at all. The frames go there as they do for `GET /api/change/:view` — a phone or other remote stays where it is — and the page is remembered for the motion wake-up when it is one of `route_entity`'s options; one that isn't lasts until the kitchen next sees motion, when the frames go back to the remembered page. The add-on ignores a `view` that isn't a page's name (a dot, a query, an address). Like `frame14_notify`, hearing the event takes an administrator's `ha_token`.
 
 ## Notifications
 

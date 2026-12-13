@@ -139,6 +139,58 @@ describe("the screen", () => {
     fs.rmSync(file, { force: true });
   });
 
+  // 0.185.0: Fully pauses the page with its screen off, so the add-on turns
+  // the Fully Kiosk integration's Screen switch too (`power`), and shows the
+  // screen as that switch reports it (`follow`) once a command has landed.
+  it("turns the screen's switch with the page, and shows what the switch says once a command has had time to land", () => {
+    const power = vi.fn();
+    run = screen.startScreen(io, { power });
+    run.set("off");
+    expect(power.mock.calls).toEqual([["off"]]);
+    expect(sent()).toEqual(["off"]);
+    // An older reading arriving inside the hold: the state is what was asked.
+    run.follow("on");
+    expect(run.state().state).toBe("off");
+    // Still on once the hold is over: the screen didn't go off, and says so.
+    io.emit.mockClear();
+    vi.advanceTimersByTime(screen.HOLD_MS);
+    expect(run.state().state).toBe("on");
+    expect(io.emit).toHaveBeenCalledWith("screen_state", expect.objectContaining({ state: "on" }));
+    // A reading, not a command: nothing sent to the frames or the switch.
+    expect(sent()).toEqual([]);
+    expect(power).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a screen that went on or off by itself at once, and leaves an unavailable switch out", () => {
+    run = screen.startScreen(io, { power: vi.fn() });
+    run.follow("off");
+    expect(run.state().state).toBe("off");
+    run.follow("unavailable");
+    expect(run.state().state).toBe("off");
+    run.follow("on");
+    expect(run.state().state).toBe("on");
+    expect(sent()).toEqual([]);
+  });
+
+  it("an echo that agrees changes nothing at the hold's end, and a new command holds again", () => {
+    const power = vi.fn();
+    run = screen.startScreen(io, { power });
+    run.set("off");
+    run.follow("off");
+    vi.advanceTimersByTime(screen.HOLD_MS - 1000);
+    run.set("on");
+    run.follow("off");
+    io.emit.mockClear();
+    // The first command's hold would be over here; the second's isn't.
+    vi.advanceTimersByTime(2000);
+    expect(run.state().state).toBe("on");
+    expect(io.emit).not.toHaveBeenCalledWith("screen_state", expect.anything());
+    run.follow("on");
+    vi.advanceTimersByTime(screen.HOLD_MS);
+    expect(run.state().state).toBe("on");
+    expect(power.mock.calls).toEqual([["off"], ["on"]]);
+  });
+
   it("starts on with no schedule, no level and no dark hours, and turns the frames off and on when asked", () => {
     run = screen.startScreen(io);
     expect(run.state()).toEqual(fresh());

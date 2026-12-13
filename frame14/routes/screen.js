@@ -9,6 +9,37 @@ import {
 const STATES = new Set(["on", "off"]);
 
 /**
+ * The kind of client a request came from, by its user agent (0.185.0), for
+ * the screen's log: Home Assistant's rest_command says HomeAssistant/…; a
+ * browser its device. An iPad's Safari says Macintosh, so it reads as a Mac.
+ */
+export function clientOf(ua) {
+  const agent = typeof ua === "string" ? ua : "";
+  if (/^HomeAssistant\//.test(agent)) return "Home Assistant";
+  if (/iPhone/.test(agent)) return "an iPhone";
+  if (/iPad/.test(agent)) return "an iPad";
+  if (/Android/.test(agent)) return /Mobile/.test(agent) ? "an Android phone" : "an Android tablet";
+  if (/Macintosh/.test(agent)) return "a Mac";
+  if (/Windows/.test(agent)) return "a Windows PC";
+  if (/^curl\//.test(agent)) return "curl";
+  return agent ? "a browser" : "no user agent";
+}
+
+/**
+ * The screen's log line for a request to turn it on or off (0.185.0): the
+ * time, the state, and who asked — the person Cloudflare Access names, the
+ * kind of client and its address — so a screen that comes on in the night
+ * says what turned it on.
+ */
+export function screenAskedLine(state, { at, user, ua, address }) {
+  const time = at.toTimeString().slice(0, 8);
+  const who = [user?.email ? `by ${user.email}` : null, `from ${clientOf(ua)}`, address ? `(${address})` : null]
+    .filter(Boolean)
+    .join(" ");
+  return `[screen] ${time} ${state} asked ${who}`;
+}
+
+/**
  * The frames' screen (0.129; brightness and dark hours 0.131), run by
  * screen.js (app.locals.screen):
  *
@@ -112,7 +143,13 @@ router.get("/screen/:state", (req, res) => {
       .json({ error: `The screen goes "on" or "off", not "${state}".` });
     return;
   }
-  console.log({ event: "screen", state });
+  const at = new Date();
+  const ua = req.get("user-agent");
+  const address = req.get("cf-connecting-ip") ?? req.ip;
+  const access = req.app.locals.access;
+  void Promise.resolve(access?.enabled ? access.identify(req.headers) : null)
+    .catch(() => null)
+    .then((user) => console.log(screenAskedLine(state, { at, user, ua, address })));
   req.app.locals.screen.set(state);
   res.sendStatus(200);
 });

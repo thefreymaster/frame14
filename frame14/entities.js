@@ -58,6 +58,21 @@ export function stockTickersFrom(raw) {
   return tickers;
 }
 
+/**
+ * The Fully Kiosk integration's Screen switch (0.185.0, `screen_entity`):
+ * the frames' screen is turned on and off through it as well as through the
+ * page, since Fully pauses the page while its screen is off. A switch's id,
+ * else "" — the page alone, as before.
+ */
+export function screenEntityFrom(value) {
+  if (typeof value !== "string") return "";
+  const id = value.trim();
+  if (!id) return "";
+  if (/^switch\.[a-z0-9_]+$/.test(id)) return id;
+  console.warn(`[entities] screen_entity "${id}" isn't a switch: the screen goes by the page alone`);
+  return "";
+}
+
 function loadEntities() {
   // HA addon: read entity config from options.json, which the Supervisor
   // always writes. Any option may be left empty, the weather's too (0.159.0;
@@ -102,6 +117,7 @@ function loadEntities() {
       cameras: options.camera_entities ?? [],
       motion: options.motion_entity ?? "",
       route: options.route_entity ?? "",
+      screen: screenEntityFrom(options.screen_entity),
       albums: options.immich_album_ids ?? [],
       lightAllOffExclude: options.light_all_off_exclude ?? [],
       scenes: options.scene_entities ?? [],
@@ -136,6 +152,7 @@ function loadEntities() {
       cameras: frame14.cameras ?? [],
       motion: frame14.motion ?? "",
       route: frame14.route ?? "",
+      screen: screenEntityFrom(frame14.screen),
       albums: frame14.albums ?? [],
       lightAllOffExclude: frame14.lightAllOffExclude ?? [],
       scenes: frame14.scenes ?? [],
@@ -164,6 +181,7 @@ function loadEntities() {
     cameras: [],
     motion: "",
     route: "",
+    screen: "",
     albums: [],
     lightAllOffExclude: [],
     scenes: [],

@@ -9,9 +9,10 @@ import { socket } from "../lib/socket";
  * `brightness`, from GET /api/screen/brightness/:level — the card's slider's
  * or the dark hours', 0.131), through Fully Kiosk Browser's JavaScript
  * interface: `window.fully`, on the page while "Enable JavaScript
- * Interface" is on in Fully's Advanced Web Settings (0.129). The tablet has
- * to stay awake with the screen dark (Fully's "Prevent Device from Sleep
- * while Screen Off"), or the socket drops and `on` never arrives. On
+ * Interface" is on in Fully's Advanced Web Settings (0.129). With the screen
+ * dark Fully pauses this page's scripts, "Prevent Device from Sleep while
+ * Screen Off" or not, so an `on` may never run here: the server also turns
+ * the Fully Kiosk integration's Screen switch (screen_entity, 0.185.0). On
  * arrival a frame tells the server what its brightness is, so the slider
  * starts where the screen is until it is used, and from then on, every
  * LUX_POLL_MS, what the room's light is (`lux_report`, 0.137) off the

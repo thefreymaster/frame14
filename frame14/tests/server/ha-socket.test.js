@@ -55,6 +55,7 @@ let rooms;
 const onRegistryChanged = vi.fn();
 const onNotify = vi.fn();
 const onClip = vi.fn();
+const onView = vi.fn();
 
 beforeAll(async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -78,6 +79,7 @@ beforeAll(async () => {
       onRegistryChanged,
       onNotify,
       onClip,
+      onView,
       lights: () => ["light.living_room", "switch.ihome_smartplug_05b4df_outlet", "light.lady_lamp"],
       // The areas matched to the vacuum's rooms, as ha-areas.js hands them over.
       vacuumAreas: (id) => (id === "vacuum.roborock_q5_pro" ? ["kitchen", "living_room", "primary_bedroom"] : []),
@@ -334,6 +336,65 @@ describe("notifications (0.160.0)", () => {
     await until(() => onClip.mock.calls.length > 0);
     expect(onClip.mock.calls).toEqual([[clip]]);
     expect(onNotify).not.toHaveBeenCalled();
+  });
+});
+
+describe("a page for the frames (0.185.0: Jetson's script)", () => {
+  it("hands a frame14_view's page to the hook, tidied, and nothing that isn't a page", async () => {
+    onView.mockClear();
+    stub.pushEvent("frame14_view", { view: "photos" });
+    stub.pushEvent("frame14_view", { view: " /Weather/Radar " });
+    for (const view of ["//elsewhere.example", "../control", "photos?x=1", "a/b/c", "", 5]) {
+      stub.pushEvent("frame14_view", { view });
+    }
+    stub.pushEvent("frame14_view", {});
+    // The last good one, sent after every refusal: once it's in, they're in.
+    stub.pushEvent("frame14_view", { view: "home" });
+    await until(() => onView.mock.calls.length >= 3);
+    expect(onView.mock.calls).toEqual([["photos"], ["weather/radar"], ["home"]]);
+    expect(onNotify).not.toHaveBeenCalledWith(expect.objectContaining({ view: expect.anything() }));
+  });
+
+  it("eventView: a page's name and at most one tab, in lower case", () => {
+    expect(ha.eventView({ view: "clock" })).toBe("clock");
+    expect(ha.eventView({ view: "/energy/circuits" })).toBe("energy/circuits");
+    expect(ha.eventView({ view: "PHOTOS" })).toBe("photos");
+    expect(ha.eventView({ view: "home page" })).toBeNull();
+    expect(ha.eventView({ view: "https://example.com" })).toBeNull();
+    expect(ha.eventView(null)).toBeNull();
+    expect(ha.eventView({ page: "home" })).toBeNull();
+  });
+});
+
+describe("the screen's switch (0.185.0)", () => {
+  const SCREEN = "switch.kitchen_frame14_screen";
+
+  it("watchEntity hands over the cached state at once, then each change, until stopped", async () => {
+    const seen = [];
+    const stop = ha.watchEntity(SCREEN, (s) => seen.push(s.state));
+    expect(seen).toEqual(["on"]);
+    stub.setState(SCREEN, "off");
+    await until(() => seen.length === 2);
+    expect(seen).toEqual(["on", "off"]);
+    stop();
+    stub.setState(SCREEN, "on");
+    await until(() => ha.getState(SCREEN)?.state === "on");
+    expect(seen).toEqual(["on", "off"]);
+  });
+
+  it("turnSwitch turns a switch Home Assistant has, and nothing else", async () => {
+    stub.setState(SCREEN, "on");
+    await until(() => ha.getState(SCREEN)?.state === "on");
+    await expect(ha.turnSwitch(SCREEN, "off")).resolves.toEqual({ ok: true });
+    await until(() => stub.getState(SCREEN).state === "off");
+    expect(ha.turnSwitch("light.living_room", "off")).toBe(false);
+    expect(ha.turnSwitch(SCREEN, "toggle")).toBe(false);
+    expect(ha.turnSwitch("switch.not_in_the_house", "on")).toBe(false);
+    stub.setState(SCREEN, "unavailable");
+    await until(() => ha.getState(SCREEN)?.state === "unavailable");
+    expect(ha.turnSwitch(SCREEN, "on")).toBe(false);
+    stub.setState(SCREEN, "on");
+    await until(() => ha.getState(SCREEN)?.state === "on");
   });
 });
 

@@ -25,6 +25,8 @@ import { allowSocket, refuseCrossSite } from "./origin-guard.js";
 import { lightsConfig, refreshLightAreas, scheduleLightAreasRefresh, vacuumAreaIds } from "./ha-areas.js";
 import {
   startHaSocket,
+  turnSwitch,
+  watchEntity,
   getState,
   setLastRoute,
   callService,
@@ -45,7 +47,7 @@ import docsRouter from "./routes/docs.js";
 import weatherRouter from "./routes/weather.js";
 import iconsRouter from "./routes/icons.js";
 import photosRouter from "./routes/photos.js";
-import viewsRouter from "./routes/views.js";
+import viewsRouter, { changeView } from "./routes/views.js";
 import screenRouter from "./routes/screen.js";
 import energyRouter from "./routes/energy.js";
 import circuitsRouter from "./routes/circuits.js";
@@ -97,9 +99,26 @@ const io = new Server(httpServer, {
 
 // Make io available to route handlers via app.locals
 app.locals.io = io;
-// The frames' screen: the state last asked for and the hours it is on.
-const screen = startScreen(io);
+// The frames' screen: the state last asked for and the hours it is on. With
+// screen_entity set (0.185.0) — the Fully Kiosk integration's Screen switch —
+// a command goes through it too, since Fully pauses the page with its screen
+// off and the page's own call may never run; and the switch's state is the
+// state shown.
+const screen = startScreen(io, {
+  power: (state) => {
+    if (!ENTITIES.screen) return;
+    const sent = turnSwitch(ENTITIES.screen, state);
+    if (!sent) {
+      console.warn(`[screen] ${ENTITIES.screen} not there or unavailable: the page alone was told ${state}`);
+      return;
+    }
+    void sent.then((result) => {
+      if (!result.ok) console.warn(`[screen] ${ENTITIES.screen} refused ${state}: ${result.error}`);
+    });
+  },
+});
 app.locals.screen = screen;
+if (ENTITIES.screen) watchEntity(ENTITIES.screen, (s) => screen.follow(s?.state));
 // The phones' notifications (push.js): their subscriptions and the VAPID keys.
 const push = startPush();
 app.locals.push = push;
@@ -418,6 +437,9 @@ httpServer.listen(PORT, () => {
         })
         .catch((err) => console.error("[push] frame14_notify failed:", err.message));
     },
+    // A script's `frame14_view` (Jetson's): the frames to that page, as
+    // GET /api/change/:view sends them.
+    onView: (view) => changeView(io, view),
     // The automation's clip for that moment, once it has recorded it.
     onClip: (data) => {
       void seen

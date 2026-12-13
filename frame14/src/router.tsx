@@ -77,6 +77,11 @@ export const router = createBrowserRouter([
       // What a camera saw when a notification went out (0.178.0): a tap on
       // one that named a camera opens it. Needs nothing set up, no nav entry.
       { path: "/seen/:id", element: <Seen /> },
+      // Any other address — a page an automation's frame14_view or
+      // GET /api/change named wrong, an old bookmark — goes Home (0.185.0).
+      // With no route here, React Router drew its own error page in the
+      // Layout's place, and the frame on the wall had no nav to leave it by.
+      { path: "*", element: <Navigate to="/home" replace /> },
     ],
   },
 ]);

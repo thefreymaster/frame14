@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { resetStub } from "./helpers";
+import { resetStub, stub } from "./helpers";
+import { STUB_URL } from "./ports";
 
 // What a Home Assistant automation does: GET /api/change/:view moves every
 // frame. A remote (a phone) ignores it, so this is the desktop's test.
@@ -22,6 +23,40 @@ test("GET /api/change/:view moves the frame, and a remote stays put", async ({ p
   await request.get("/api/change/home");
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole("tab", { name: "Home", selected: true })).toBeVisible();
+});
+
+// 0.185.0: Jetson's script fires `frame14_view` on Home Assistant's bus, and
+// the add-on, listening on its own connection, moves the frames as
+// GET /api/change/:view does — a tab too.
+test("Home Assistant's frame14_view moves the frame, and a remote stays put", async ({ page, request, isMobile }) => {
+  await resetStub(request);
+  await page.goto("/home");
+  await expect(page.getByText("1st Floor")).toBeVisible();
+  try {
+    await stub(request, "/_stub/event", { event_type: "frame14_view", data: { view: "clock" } });
+    if (isMobile) {
+      await page.waitForTimeout(1000);
+      await expect(page).toHaveURL(/\/home$/);
+      return;
+    }
+    await expect(page).toHaveURL(/\/clock$/);
+    await expect(page.getByRole("tab", { name: "Clock", selected: true })).toBeVisible();
+    await stub(request, "/_stub/event", { event_type: "frame14_view", data: { view: "weather/radar" } });
+    await expect(page).toHaveURL(/\/weather\/radar$/);
+    // Not a page's shape: the server sends nothing, and nothing moves.
+    await stub(request, "/_stub/event", { event_type: "frame14_view", data: { view: "//example.com" } });
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/weather\/radar$/);
+    // A page's shape that is no page (Photos called "pictures"): Home, with
+    // its nav, not React Router's error page — before 0.185.0 the frame was
+    // left on that with nothing to leave it by.
+    await stub(request, "/_stub/event", { event_type: "frame14_view", data: { view: "pictures" } });
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.getByRole("tab", { name: "Home", selected: true })).toBeVisible();
+  } finally {
+    // The server keeps the view.
+    await request.get("/api/change/home");
+  }
 });
 
 // 0.145.0: a frame that opens after the frames were sent to a game — a browser
@@ -117,6 +152,43 @@ test("GET /api/screen/:state and /brightness/:level reach Fully on a frame, and 
   await request.get("/api/screen/on");
   await expect.poll(calls).toEqual(["off", "on", "brightness:120", "on", "brightness:120"]);
   expect((await request.get("/api/screen/brightness/300")).status()).toBe(400);
+});
+
+// 0.185.0: Fully pauses the page while its screen is off, so the page alone
+// can't wake it: the add-on turns the Fully Kiosk integration's Screen switch
+// too (screen_entity), and a remote's power button shows what that switch
+// says — a screen that went dark by itself reads as off, and a tap turns it
+// on through the switch. The e2e servers take the switch's word a second
+// after a command (FRAME14_SCREEN_HOLD_MS).
+test("a remote's power button follows the frame's own screen switch, and turns it", async ({ page, request, isMobile }) => {
+  test.skip(!isMobile, "a frame's power button only turns its screen off");
+  const SCREEN = "switch.kitchen_frame14_screen";
+  const turned = async () =>
+    ((await (await request.get(`${STUB_URL}/_stub/calls`)).json()) as { domain: string; service: string; data: { entity_id?: string } }[])
+      .filter((c) => c.domain === "switch" && c.data.entity_id === SCREEN)
+      .map((c) => c.service);
+  await resetStub(request);
+  await request.get("/api/screen/on");
+  try {
+    await page.goto("/home");
+    const off = page.getByRole("button", { name: "Turn the frame's screen off" });
+    const on = page.getByRole("button", { name: "Turn the frame's screen on" });
+    await expect(off).toBeVisible();
+    // The command went to the switch as well as to the frames' pages.
+    await expect.poll(turned).toEqual(["turn_on"]);
+    // The screen goes dark by itself (Fully, the tablet's own button): the
+    // remote says so, and nothing is sent anywhere for it.
+    await stub(request, "/_stub/state", { entity_id: SCREEN, state: "off" });
+    await expect(on).toBeVisible();
+    expect(await turned()).toEqual(["turn_on"]);
+    // One tap turns it on, through the switch.
+    await on.click();
+    await expect.poll(turned).toEqual(["turn_on", "turn_on"]);
+    await expect(off).toBeVisible();
+    expect((await (await request.get("/api/screen")).json()).state).toBe("on");
+  } finally {
+    await request.get("/api/screen/on");
+  }
 });
 
 // 0.130: the header's power button is the same command from the frame's own

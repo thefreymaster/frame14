@@ -409,6 +409,9 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
     S("camera.front_porch_high", "idle", { friendly_name: "Front Porch High" }),
     S("camera.front_porch_rtsp", "idle", { friendly_name: "Front Porch RTSP" }),
     S("input_select.oledos_route", "home", { options: ["home", "clock", "digital", "blank", "photos"] }),
+    // The Fully Kiosk integration's Screen switch (0.185.0, screen_entity):
+    // the add-on turns the frames' screen through it too, and follows it.
+    S("switch.kitchen_frame14_screen", "on", { friendly_name: "Frame14 Screen" }),
 
     S(`${P}_print_status`, "running", { friendly_name: "A1 Print status" }),
     S(`${P}_print_progress`, "63", { unit_of_measurement: "%" }),

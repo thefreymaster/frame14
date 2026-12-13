@@ -41,7 +41,7 @@ import healthRouter from "../../routes/health.js";
 import entitiesRouter from "../../routes/entities.js";
 import connectionRouter from "../../routes/connection.js";
 import viewsRouter from "../../routes/views.js";
-import screenRouter from "../../routes/screen.js";
+import screenRouter, { clientOf, screenAskedLine } from "../../routes/screen.js";
 import circuitsRouter from "../../routes/circuits.js";
 
 function app(path, router, locals = {}) {
@@ -213,6 +213,28 @@ describe("the screen routes", () => {
     expect((await request(a).get("/api/screen/off")).status).toBe(200);
     expect((await request(a).get("/api/screen/on")).status).toBe(200);
     expect(s.set.mock.calls).toEqual([["off"], ["on"]]);
+  });
+
+  it("GET /api/screen/:state logs when and who asked (0.185.0)", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await request(screenApp(screen())).get("/api/screen/on").set("User-Agent", "HomeAssistant/2026.11.3 aiohttp/3.12");
+    await vi.waitFor(() => expect(log.mock.calls.flat().join("\n")).toMatch(/^\[screen\] \d\d:\d\d:\d\d on asked from Home Assistant \(/m));
+    log.mockRestore();
+  });
+
+  it("names who asked: the person Access names, the kind of client, its address", () => {
+    const at = new Date(2026, 11, 12, 23, 53, 25);
+    const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 Version/26.1 Mobile/15E148 Safari/604.1";
+    expect(screenAskedLine("on", { at, user: { email: "someone@example.com" }, ua: iphone, address: "203.0.113.4" })).toBe(
+      "[screen] 23:53:25 on asked by someone@example.com from an iPhone (203.0.113.4)",
+    );
+    expect(screenAskedLine("off", { at, user: null, ua: undefined, address: undefined })).toBe(
+      "[screen] 23:53:25 off asked from no user agent",
+    );
+    expect(clientOf("Mozilla/5.0 (Linux; Android 14; 9491G) AppleWebKit/537.36 Chrome/131.0 Safari/537.36")).toBe("an Android tablet");
+    expect(clientOf("Mozilla/5.0 (Linux; Android 16; Pixel 7) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36")).toBe("an Android phone");
+    expect(clientOf("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.1 Safari/605.1.15")).toBe("a Mac");
+    expect(clientOf("curl/8.5.0")).toBe("curl");
   });
 
   it("GET /api/screen/:state refuses any other state", async () => {

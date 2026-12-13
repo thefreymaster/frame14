@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.185.0
+
+- Added: Jetson can change the page the frames show — "set the frame14 to home", "put the pictures on the frame14". Home Assistant moves the frames by firing the new `frame14_view` event with the page's name (`view: photos`, or a page's tab, `view: weather/radar`); the add-on hears it on its own connection to Home Assistant, so nothing goes in `configuration.yaml`. To let Jetson do it, add a script that fires the event and expose it to Assist — the README's "Show a page on Frame14" has one to copy. Any automation can fire it too, in place of calling `/api/change/<page>`. A phone or other remote stays where it is, as before.
+- Fixed: turning the frames' screen back on — from kitchen motion, the schedule or the header's power button — often did nothing. With its screen off, Fully Kiosk pauses the page, and the page was the only thing that could turn the screen on. New option `screen_entity`: the Fully Kiosk integration's Screen switch for the frame (this house's `switch.kitchen_frame14_screen` by default). With it set, the add-on also turns the screen on and off through that switch, which works while the page sleeps.
+- Fixed: the header's power button on a phone, and the Screen card's switch, showed what was last asked for rather than what the screen was doing, so a screen that woke or went dark by itself took two taps to change. With `screen_entity` set, they show the screen as Fully reports it.
+- Changed: the add-on's log says when each screen command came and who sent it — Home Assistant, or the device and the person Cloudflare Access names — so a screen turned on in the night says what turned it on.
+- Fixed: an address that is no page — a page named wrong in an automation's `/api/change/<page>`, an old bookmark — opens Home. The frames were left on a bare "404 Not Found" error page, with no navigation to leave it by.
+
 ## 0.184.1
 
 - Changed: in the **Embossed** colour theme the navigation bar along the bottom of a phone now stands up out of the page instead of being pressed into it: the header buttons' colour, with a shadow along its top edge. Press one of its entries and that entry is pushed into the bar, and comes back out when you let go. The frame's bar and the rail down the side of a desktop stay pressed in with the cards.

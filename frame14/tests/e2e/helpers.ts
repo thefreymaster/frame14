@@ -69,6 +69,20 @@ export function pageErrors(page: Page): string[] {
 export const splashGone = (page: Page) => page.locator("#splash").waitFor({ state: "detached" });
 
 /**
+ * Until the app itself is on the page. A second load of /home in one browser
+ * opens on the screen the first one left (0.186.0, lib/keptScreen): a copy of
+ * the page in `#kept-screen`, over an empty `#root`, until the app takes its
+ * place. The copy is `aria-hidden` — a role locator never sees it — but a CSS
+ * locator does, and what it reads there is the last launch's page, about to
+ * be taken away: a test that reads Home by a CSS locator straight after
+ * loading it again waits for this first.
+ */
+export const appUp = async (page: Page) => {
+  await expect(page.locator("#kept-screen > *")).toHaveCount(0);
+  await expect(page.locator("#root > *").first()).toBeAttached();
+};
+
+/**
  * Until the launch splash has gone and every animation on the page that ends
  * has ended — the splash's hand-over (the cards rising into place, a scale of
  * 0.98 on each), a route's scale-in (PageTransition), a modal's — leaving

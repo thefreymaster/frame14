@@ -75,7 +75,7 @@ export function currentNavPlace(): NavPlace {
 
 /**
  * Keeps `<html data-nav-place>` at the nav's place: now — before the first
- * render, from main.tsx — and whenever the window's shape or the screen's
+ * render, from mount.tsx — and whenever the window's shape or the screen's
  * turn changes. A resize is heard before the next frame is drawn, so the nav
  * and the page's room for it move together, as under a media query.
  */

@@ -16,7 +16,7 @@ body,
   overflow: hidden;
 }
 
-/* Safari on an iPhone (data-safari-bar, from main.tsx; not the home-screen
+/* Safari on an iPhone (data-safari-bar, from mount.tsx; not the home-screen
    app): the document scrolls, as any site's does, so Safari shrinks its bar
    as the page moves and the content runs on under it (0.117.1 — 0.117.0
    stretched the scroll Box under the bar instead, which this shell clipped

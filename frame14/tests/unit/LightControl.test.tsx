@@ -225,3 +225,115 @@ describe("LightControl", () => {
     expect(live.callService).not.toHaveBeenCalled();
   });
 });
+
+// 0.186.0: a launch may show the screen the app was left on while the app
+// loads (lib/keptScreen), and a light tapped there is sent by a request of
+// its own. The tile carries that tap on when it mounts.
+describe("a light tapped on the kept screen", () => {
+  type Answer = { ok: boolean; error?: string; retry?: boolean };
+  type Tap = { entity: string; service: "turn_on" | "turn_off"; at: number; result: Promise<Answer> };
+  const keptScreenTook = (...taps: Tap[]) =>
+    void ((window as unknown as { __kept?: unknown }).__kept = { taps, nav: null });
+  const tapped = (service: Tap["service"], answer: Answer, entity = "light.living_room"): Tap => ({
+    entity,
+    service,
+    at: Date.now(),
+    result: Promise.resolve(answer),
+  });
+  /** The tap's answer read, and what the tile does about it. */
+  const answered = () => act(async () => {});
+
+  afterEach(() => {
+    delete (window as unknown as { __kept?: unknown }).__kept;
+  });
+
+  it("is waited on from the tile's first render, with no call of the tile's own", async () => {
+    live.state = light("on", { brightness: 204 });
+    keptScreenTook(tapped("turn_off", { ok: true }));
+    const { rerender } = renderTile();
+    expect(tile()).toHaveAttribute("aria-busy", "true");
+    await answered();
+    expect(live.callService).not.toHaveBeenCalled();
+    expect(live.toast).not.toHaveBeenCalled();
+    // A tap of the tile's own while it waits does nothing.
+    await userEvent.click(tile());
+    expect(live.callService).not.toHaveBeenCalled();
+    // The light reports off: the wait is over.
+    live.state = light("off");
+    rerender(
+      <LightControl entity_id="light.living_room" name="Living Room" Icon={MdOutlineLightbulb} ActiveIcon={MdLightbulb} onOpen={vi.fn()} />,
+    );
+    expect(tile()).toHaveAttribute("aria-busy", "false");
+    expect(tile()).toHaveAttribute("aria-label", "Living Room: Off");
+  });
+
+  it("says so when Home Assistant refused it", async () => {
+    live.state = light("on");
+    keptScreenTook(tapped("turn_off", { ok: false, error: "The bulb isn't answering" }));
+    renderTile();
+    expect(tile()).toHaveAttribute("aria-busy", "true");
+    await answered();
+    expect(tile()).toHaveAttribute("aria-busy", "false");
+    expect(live.toast).toHaveBeenCalledTimes(1);
+    expect(live.toast).toHaveBeenCalledWith({
+      type: "error",
+      title: "Couldn't turn off Living Room",
+      description: "The bulb isn't answering",
+    });
+    expect(live.callService).not.toHaveBeenCalled();
+  });
+
+  it("is sent again over the socket when its request never got out", async () => {
+    live.state = light("off");
+    keptScreenTook(tapped("turn_on", { ok: false, retry: true, error: "" }));
+    renderTile();
+    await answered();
+    expect(live.callService).toHaveBeenCalledTimes(1);
+    expect(live.callService).toHaveBeenCalledWith("light.living_room", "turn_on");
+    expect(tile()).toHaveAttribute("aria-busy", "true");
+    expect(live.toast).not.toHaveBeenCalled();
+  });
+
+  it("is carried by both of a light's tiles: sent again once, and its refusal said once", async () => {
+    live.state = light("off");
+    live.callService.mockResolvedValue({ ok: false, error: "Home Assistant isn't connected" });
+    keptScreenTook(tapped("turn_on", { ok: false, retry: true, error: "" }));
+    const one = <LightControl entity_id="light.living_room" name="Living Room" Icon={MdOutlineLightbulb} ActiveIcon={MdLightbulb} onOpen={vi.fn()} />;
+    renderWithProviders(
+      <>
+        <div data-testid="favourites">{one}</div>
+        <div data-testid="room">{one}</div>
+      </>,
+    );
+    const tiles = () => screen.getAllByRole("button");
+    expect(tiles()).toHaveLength(2);
+    tiles().forEach((el) => expect(el).toHaveAttribute("aria-busy", "true"));
+    await answered();
+    tiles().forEach((el) => expect(el).toHaveAttribute("aria-busy", "false"));
+    expect(live.callService).toHaveBeenCalledTimes(1);
+    expect(live.toast).toHaveBeenCalledTimes(1);
+    expect(live.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Couldn't turn on Living Room" }));
+  });
+
+  it("is nothing to a tile of another light, or to one mounted once the light has got there", async () => {
+    live.state = light("on");
+    const took = tapped("turn_off", { ok: true }, "light.kitchen");
+    keptScreenTook(took);
+    const { unmount } = renderTile();
+    expect(tile()).toHaveAttribute("aria-busy", "false");
+    unmount();
+
+    // The Living Room's own tap, and its light already off as a tile mounts:
+    // the tap is over, for that tile and any after it.
+    keptScreenTook(tapped("turn_off", { ok: true }));
+    live.state = light("off");
+    const first = renderTile();
+    await answered();
+    expect(tile()).toHaveAttribute("aria-busy", "false");
+    first.unmount();
+    live.state = light("on");
+    renderTile();
+    expect(tile()).toHaveAttribute("aria-busy", "false");
+  });
+});
+

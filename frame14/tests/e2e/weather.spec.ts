@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { pageErrors, resetStub } from "./helpers";
+import { appUp, pageErrors, resetStub } from "./helpers";
 
 // 0.174.0, the user, of the Weather sheet: "These two should be concave also
 // like the forecast" — the conditions and the hours' chart — "Add another
@@ -186,6 +186,9 @@ test.describe("Home's weather card", () => {
     // Days later it is on the wane: lit at the left, and looking to the new moon.
     await page.clock.setFixedTime(WANING);
     await page.reload();
+    // Home opens on the screen it was left on — the first quarter's — until
+    // the app is there with today's.
+    await appUp(page);
     const later = await moonLine(page);
     await expect(later).toHaveAttribute("data-moon-line", "waning-gibbous");
     await expect(later.getByText("80% lit · New moon Dec 8")).toBeVisible();

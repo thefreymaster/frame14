@@ -21,6 +21,8 @@
  * above.
  */
 
+import { keepSoon, takeOver } from "./keptScreen";
+
 // Never hold a page longer than this after the app starts, whatever it is
 // waiting for: with Home Assistant unreachable, /home shows its placeholders.
 // (From the app's start, not the page's: on a slow link the bundle alone can
@@ -81,6 +83,9 @@ export async function releaseSplash() {
 
   const cards = [...document.querySelectorAll<HTMLElement>(".home-card")];
   orderCards(cards);
+  // A kept screen still up at the deadline (0.186.0) gives way with the
+  // splash: what the page has by now is what there is to show.
+  takeOver();
   root.dataset.splash = "out";
   await Promise.race([
     ended([
@@ -120,8 +125,14 @@ export function pageReady() {
   } catch {
     // No storage: every launch shows the logo, as before.
   }
+  // This screen is the next launch's first (lib/keptScreen), once the live
+  // states that follow have landed on it.
+  keepSoon();
   if (released || !splash || root.dataset.splash !== "pending") return;
   released = true;
+  // The screen the launch has been showing meanwhile, if it had one kept
+  // (0.186.0), goes in the same breath as the page appears.
+  takeOver();
   delete root.dataset.splash;
   splash.remove();
 }

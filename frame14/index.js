@@ -68,6 +68,7 @@ import pushRouter from "./routes/push.js";
 import seenRouter from "./routes/seen.js";
 import accountRouter from "./routes/account.js";
 import stocksRouter from "./routes/stocks.js";
+import callRouter from "./routes/call.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -396,6 +397,7 @@ app.use("/api/push", pushRouter);
 app.use("/api/seen", seenRouter);
 app.use("/api/account", accountRouter);
 app.use("/api/stocks", stocksRouter);
+app.use("/api/call", callRouter);
 app.use("/api/home", homeRouter);
 
 // SPA fallback

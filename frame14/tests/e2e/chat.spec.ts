@@ -190,7 +190,7 @@ test("a frame's nav has it, and a tap on it moves no other frame", async ({ page
     await frame.goto("/home");
     await page.goto("/home");
     const rail = page.locator('[data-nav="rail"]');
-    expect((await rail.getByRole("tab").allTextContents()).slice(-3)).toEqual(["Chat", "Speed test", "Settings"]);
+    await expect.poll(async () => (await rail.getByRole("tab").allTextContents()).slice(-3)).toEqual(["Chat", "Speed test", "Settings"]);
 
     await rail.getByRole("tab", { name: "Calendar" }).click();
     await expect(frame).toHaveURL(/\/calendar$/);

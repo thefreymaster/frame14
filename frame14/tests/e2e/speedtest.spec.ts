@@ -149,7 +149,7 @@ test("a frame's nav has it, last before Settings, and a tap on it moves no other
     await frame.goto("/home");
     await page.goto("/home");
     const rail = page.locator('[data-nav="rail"]');
-    expect((await rail.getByRole("tab").allTextContents()).slice(-2)).toEqual(["Speed test", "Settings"]);
+    await expect.poll(async () => (await rail.getByRole("tab").allTextContents()).slice(-2)).toEqual(["Speed test", "Settings"]);
 
     // An everyday view takes the other frame along…
     await rail.getByRole("tab", { name: "Calendar" }).click();

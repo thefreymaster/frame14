@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { lightTile, quietHouse, resetStub } from "./helpers";
+import { appUp, lightTile, quietHouse, resetStub, splashGone } from "./helpers";
 
 // In the Embossed colour theme the cards are pressed into the page — and
 // the buttons stand up out of the cards (0.171.1, the user: "instead of
@@ -53,6 +53,9 @@ async function wear(page: Page, palette: "gray" | "embossed") {
   }, palette);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-palette", palette);
+  // Home loaded again opens on the screen it was left on, in the palette it
+  // was left in: what is read is the app's own page.
+  await appUp(page);
 }
 
 const rem = (page: Page) => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
@@ -291,6 +294,8 @@ test.describe("the Embossed theme's buttons", () => {
     await page.goto("/lights");
     await wear(page, "gray");
     await expect(entry).toBeVisible();
+    // The entry is held with the mouse, which doesn't wait for a splash.
+    await splashGone(page);
     // Gray: the nav floats over the page in the cards' colour, and an entry
     // held down only goes in.
     const card = page.locator(".chakra-card__root").first();

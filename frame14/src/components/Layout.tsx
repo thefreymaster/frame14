@@ -80,7 +80,7 @@ export function Layout() {
     SCROLLING_PATHS.has(page) ||
     isController ||
     (desktop && DESKTOP_SCROLLING_PATHS.has(page));
-  // A scrolling page in Safari on an iPhone (main.tsx marks html before the
+  // A scrolling page in Safari on an iPhone (mount.tsx marks html before the
   // first render; read here, not at module load, which is before that): the
   // Box grows with the page and the document scrolls (since 0.117.1), so
   // Safari's bar shrinks as it moves and the content runs on under it, as on

@@ -41,6 +41,46 @@ test("another site's page can't open the socket or turn the frames' screen off",
   expect.soft((await (await request.get("/api/screen")).json()).state, "the screen").toBe("on");
 });
 
+// 0.186.0: /api/call sends a command by HTTP, where only the socket did.
+// It is behind the same guard.
+test("another site's page can't send a command by HTTP", async ({ page, request }) => {
+  const lightCalls = async () =>
+    ((await (await request.get(`${STUB_URL}/_stub/calls`)).json()) as { domain: string }[]).filter((c) => c.domain === "light");
+  const command = { domain: "light", service: "turn_off", entity_id: "light.living_room" };
+
+  // From a page on another origin: what a form or a no-cors fetch can send.
+  await page.goto(`${STUB_URL}/api/`);
+  await page.evaluate(
+    async ([app, body]) => {
+      await fetch(`${app}/api/call`, { method: "POST", mode: "no-cors", body }).catch(() => {});
+      await fetch(`${app}/api/call`, { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(() => {});
+    },
+    [APP_URL, JSON.stringify(command)],
+  );
+  expect(await lightCalls()).toEqual([]);
+
+  // And the very request the app's own page makes, wearing another site's headers.
+  const elsewhere: Record<string, string>[] = [
+    { "Sec-Fetch-Site": "cross-site" },
+    { "Sec-Fetch-Site": "same-site" },
+    { Origin: "https://elsewhere.example" },
+  ];
+  for (const headers of elsewhere) {
+    const res = await request.post("/api/call", { data: command, headers });
+    expect(res.status(), JSON.stringify(headers)).toBe(403);
+  }
+  expect(await lightCalls()).toEqual([]);
+
+  // The app's own page may.
+  await page.goto("/unraid");
+  const own = await page.evaluate(async (body) => {
+    const res = await fetch("/api/call", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    return res.status;
+  }, JSON.stringify(command));
+  expect(own).toBe(200);
+  expect(await lightCalls()).toHaveLength(1);
+});
+
 test("the page's own socket and routes still work, and so does a rest_command", async ({ page, request }) => {
   // The live states come over the page's own socket.
   await page.goto("/unraid");

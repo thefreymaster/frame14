@@ -98,8 +98,66 @@
         // WebView under a dark system theme did; lib/themeMode's
         // colorSchemeFor).
         root.style.colorScheme = mode === "bright" ? "only light" : "dark";
+        // This build of the page (vite.config.ts writes it in), for
+        // lib/keptScreen: a screen is put up only by the build that kept it.
+        var BUILD = "__FRAME14_BUILD__";
+        window.__build = BUILD;
+        // A page whose script can't be had (0.186.0): the service worker
+        // answers a launch with the page it has kept, and should that page
+        // ever name a file that is gone, nothing would run to put it right.
+        // Once, then, to the server's own (lib/shell's /fresh).
+        addEventListener(
+          "error",
+          function (e) {
+            var el = e.target;
+            if (!el || el.tagName !== "SCRIPT" || el.type !== "module") return;
+            try {
+              if (sessionStorage.getItem("shell-retried")) return;
+              sessionStorage.setItem("shell-retried", "1");
+            } catch (err) {
+              return;
+            }
+            location.replace(
+              "/fresh" + (location.pathname === "/" ? "" : location.pathname),
+            );
+          },
+          true,
+        );
         // /blank stays black: a reload at night shouldn't light the kitchen.
         if (location.pathname === "/blank") return;
+        // The screen the app was left on (0.186.0, lib/keptScreen): Home's
+        // markup and the styles that drew it, kept as the page was left and
+        // put up by the script after #root, before any of the app has
+        // loaded. It stands in for the splash — no logo, #root hidden under
+        // it — until the app takes its place (lib/splash's pageReady). Kept
+        // by the window's width, and by its height where the board was
+        // fitted to it; for a week; for the page this launch opens on; and
+        // by the build that kept it.
+        var kept = null;
+        try {
+          var opens = location.pathname.replace(/^\/fresh(?=\/|$)/, "") || "/";
+          if (opens === "/") opens = "/home";
+          var k = JSON.parse(localStorage.getItem("kept-screen") || "null");
+          // Another build's is its markup under this build's listener.
+          if (
+            k &&
+            k.build === BUILD &&
+            k.path === opens &&
+            k.w === innerWidth &&
+            (!k.fits || k.h === innerHeight) &&
+            Date.now() - k.at < 6048e5 &&
+            typeof k.html === "string" &&
+            typeof k.css === "string"
+          )
+            kept = k;
+        } catch (e) {}
+        window.__kept = kept
+          ? { screen: kept, mode: mode, taps: [], nav: null }
+          : null;
+        if (kept) {
+          root.dataset.splash = "pending";
+          return;
+        }
         var QUICK_MS = 1200;
         var GRACE_MS = 1500;
         var splash = "up";
@@ -147,6 +205,27 @@
         html {
           background: var(--splash-bg);
         }
+      }
+
+      /* The kept screen (lib/keptScreen): over the page until the app is
+         ready, under the splash. Nothing in it moves — a spinning fan or a
+         glow would start over as it appears, and its page fades in once
+         already. */
+      #kept-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 2147482000;
+        overflow: hidden;
+        background: var(--splash-bg);
+      }
+      #kept-screen:empty {
+        display: none;
+      }
+      #kept-screen *,
+      #kept-screen *::before,
+      #kept-screen *::after {
+        animation: none !important;
+        transition: none !important;
       }
 
       #splash {
@@ -349,6 +428,93 @@
       </div>
     </div>
     <div id="root"></div>
+    <div id="kept-screen" aria-hidden="true"></div>
+    <script>
+      // The kept screen, put up (see the script in the head), and the two
+      // things on it that answer a tap before the app is there: a light —
+      // the opposite of what its tile showed, as a request of its own — and
+      // a nav entry, remembered for the app to follow (lib/keptScreen).
+      (function () {
+        var kept = window.__kept;
+        var layer = document.getElementById("kept-screen");
+        if (!kept || !layer) return;
+        try {
+          var k = kept.screen;
+          kept.screen = null;
+          var root = document.documentElement;
+          // What the app sets on <html> as it starts, as it was — and the
+          // mode's class, today's: the kept styles go by the theme's
+          // variables, so a screen kept in the dark is drawn bright by day.
+          root.classList.add(kept.mode === "bright" ? "light" : "dark");
+          for (var name in k.data)
+            if (k.data[name] != null && !(name in root.dataset))
+              root.dataset[name] = k.data[name];
+          root.style.setProperty("--app-height", innerHeight + "px");
+          var style = document.createElement("style");
+          style.id = "kept-screen-css";
+          style.textContent = k.css;
+          document.head.appendChild(style);
+          layer.innerHTML = k.html;
+          // The connection the app's first requests will use, begun now.
+          fetch("/api", { cache: "no-store" }).catch(function () {});
+          layer.addEventListener("click", function (e) {
+            var at = e.target && e.target.closest ? e.target : null;
+            if (!at) return;
+            var tile = at.closest("[data-light-entry][data-entity]");
+            if (tile) {
+              if (tile.getAttribute("aria-busy") === "true") return;
+              var entity = tile.getAttribute("data-entity");
+              var service =
+                tile.getAttribute("aria-pressed") === "true"
+                  ? "turn_off"
+                  : "turn_on";
+              tile.setAttribute("aria-busy", "true");
+              tile.style.opacity = "0.6";
+              kept.taps.push({
+                entity: entity,
+                service: service,
+                at: Date.now(),
+                result: fetch("/api/call", {
+                  method: "POST",
+                  keepalive: true,
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    domain: entity.split(".")[0],
+                    service: service,
+                    entity_id: entity,
+                  }),
+                })
+                  .then(function (res) {
+                    // A server from before the route, or a sign-in page in
+                    // its place: by the socket, once there is one.
+                    if (res.status === 404 || res.redirected)
+                      return { ok: false, retry: true, error: "" };
+                    return res.json();
+                  })
+                  .catch(function () {
+                    return { ok: false, retry: true, error: "" };
+                  }),
+              });
+              return;
+            }
+            var entry = at.closest("[data-nav] [role=tab][data-value]");
+            if (!entry) return;
+            kept.nav = { value: entry.getAttribute("data-value"), at: Date.now() };
+            var entries = entry
+              .closest("[data-nav]")
+              .querySelectorAll("[role=tab]");
+            for (var i = 0; i < entries.length; i++) {
+              entries[i].removeAttribute("data-selected");
+              entries[i].setAttribute("aria-selected", "false");
+            }
+            entry.setAttribute("data-selected", "");
+            entry.setAttribute("aria-selected", "true");
+          });
+        } catch (e) {
+          layer.innerHTML = "";
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

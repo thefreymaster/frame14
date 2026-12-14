@@ -183,7 +183,7 @@ mid-game, the frame's morning restart, a reload after a server restart — used
 to stay on Home: `SocketViewListener` acted on `change_view` and ignored the
 `current_view` it is sent on connect (`/marquee` had the same gap since
 0.36.0). Since 0.145.0 `lib/arrivalView.ts` takes the page's **first**
-`current_view` (a `socket.once` registered as main.tsx imports it, so a quick
+`current_view` (a `socket.once` registered as mount.tsx imports it, so a quick
 connect can't beat the listener) and a frame goes there when it is football,
 marquee or — on its two days — halloween. Only those: they are up for their
 own reason and end on their own. An everyday view or blank is left alone, as

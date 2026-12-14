@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { socket } from "./socket";
+import { reloadFresh, watchShell } from "./shell";
 import { toaster } from "../components/ui/toaster";
 
 /**
@@ -28,8 +29,13 @@ let installed = "";
 let toasted = "";
 const listeners = new Set<() => void>();
 
+/**
+ * Load the page again — from the server (lib/shell's /fresh, 0.186.0): the
+ * service worker answers an ordinary reload with the page it has kept, which
+ * after an update is the old one.
+ */
 export function reloadApp() {
-  window.location.reload();
+  reloadFresh();
 }
 
 const outdated = (version: string) =>
@@ -91,6 +97,9 @@ if (socket.connected) check();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") check();
 });
+// And when the service worker finds the server's page isn't the one it had
+// kept (0.186.0): a new build is installed, whatever the socket has said yet.
+watchShell(() => void check());
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

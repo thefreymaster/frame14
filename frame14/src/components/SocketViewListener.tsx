@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
+import { reloadApp } from "../lib/appVersion";
 import { arrivalPath, takeArrivalView } from "../lib/arrivalView";
 import { getDeviceMode } from "../lib/deviceMode";
 import { isHalloween } from "../lib/halloween";
@@ -44,7 +45,7 @@ export function SocketViewListener() {
     }
     function onReload() {
       if (onControl) return;
-      window.location.reload();
+      reloadApp();
     }
     socket.on("change_view", onChangeView);
     socket.on("reload", onReload);

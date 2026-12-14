@@ -65,7 +65,7 @@ const SHEET_MAX_H = `calc(100dvh - env(safe-area-inset-top, 0px) - ${PAGE_GUTTER
  * Android's (the user: "Can we have the blur behind dialogs and drawers on
  * desktop chrome also? Exclude android"): BACKDROP_BLUR under
  * `<html data-backdrop-blur>` (lib/deviceMode's blursModalBackdrop, set by
- * main.tsx), so an iPhone, an iPad and a desktop blur the page behind a
+ * mount.tsx), so an iPhone, an iPad and a desktop blur the page behind a
  * modal and the frame, an Android tablet, never does — nor any Android
  * phone. Without the attribute there is no blur, the frame's side.
  */

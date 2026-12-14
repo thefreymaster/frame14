@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { resetStub } from "./helpers";
-import { STUB_PORT } from "./ports";
+import { resetStub, stub } from "./helpers";
+import { STUB_PORT, STUB_URL } from "./ports";
 
 // The REST API through the real server against the stub: once, not per device.
 test.skip(({ isMobile }) => isMobile, "the API has no device");
@@ -117,3 +117,41 @@ test("the speed test's routes move their bytes as they are: counted, never compr
   });
   expect(await up.json()).toEqual({ bytes: 120_000 });
 });
+
+// 0.186.0: one command by HTTP, as the socket's entity:call sends it — for
+// the screen a launch shows before the app, and its socket, are there.
+test("POST /api/call sends a page's command to Home Assistant, and nothing a page may not send", async ({ request }) => {
+  type Call = { domain: string; service: string; data: { entity_id?: string } };
+  const calls = async () => (await (await request.get(`${STUB_URL}/_stub/calls`)).json()) as Call[];
+
+  const sent = await request.post("/api/call", {
+    data: { domain: "light", service: "turn_off", entity_id: "light.living_room" },
+  });
+  expect(sent.status()).toBe(200);
+  expect(await sent.json()).toEqual({ ok: true });
+  expect(sent.headers()["cache-control"]).toBe("no-store");
+  expect(await calls()).toEqual([{ domain: "light", service: "turn_off", data: { entity_id: "light.living_room" } }]);
+
+  // Home Assistant's own refusal, in its words.
+  await stub(request, "/_stub/service", { fail: { "light.living_room": "The bulb isn't answering" } });
+  const refused = await request.post("/api/call", {
+    data: { domain: "light", service: "turn_on", entity_id: "light.living_room" },
+  });
+  expect(refused.status()).toBe(502);
+  expect(await refused.json()).toMatchObject({ ok: false, error: expect.stringContaining("The bulb isn't answering") });
+
+  // The allow-list is the socket's: a call no page makes goes nowhere.
+  const before = (await calls()).length;
+  for (const data of [
+    { domain: "homeassistant", service: "restart" },
+    { domain: "light", service: "turn_on", entity_id: "light.kitchen_plug_indicator" },
+    { domain: "switch", service: "turn_off", entity_id: "switch.unraid_array" },
+  ]) {
+    const res = await request.post("/api/call", { data });
+    expect(res.status(), JSON.stringify(data)).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, error: "The server doesn't pass that call on" });
+  }
+  expect((await request.post("/api/call", { data: [] })).status()).toBe(400);
+  expect((await calls()).length).toBe(before);
+});
+

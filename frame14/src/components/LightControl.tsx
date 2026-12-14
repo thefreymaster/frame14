@@ -212,6 +212,9 @@ export function LightControl({
     <Card.Root
       asChild
       data-light-entry=""
+      // Which light this is, for a tap on the screen a launch shows before the
+      // app has loaded (lib/keptScreen): the kept tile is this markup.
+      data-entity={entity_id}
       // A row /home's Lights card can be cut under, to fit the screen.
       data-fit-row=""
       // The tile's hold is its own (the drawer), not the page's: /home's board

@@ -84,6 +84,11 @@ export const openApiDocument = {
         "The Stocks page's prices (0.179.0), from Finnhub with the add-on's `finnhub_api_key`, for the tickers in `stock_tickers` — US stocks and ETFs. A page on /stocks hears each change over Socket.IO (`stocks:watch`, then `stocks`, at most one a second): the server holds Finnhub's trades socket open while a page watches, and asks for its quotes every minute — every few seconds while the socket is down (\"delayed\"). A trade sets the price only in the regular session; outside it the price and change are Finnhub's quote's. The key never leaves the server.",
     },
     {
+      name: "Commands",
+      description:
+        "A light, a switch, a thermostat or anything else a page controls, told what to do (0.186.0). The pages send these over Socket.IO (`entity:call`, acked with the same answer); this is the same call for a page that has no socket yet — the screen a launch shows before the app has loaded.",
+    },
+    {
       name: "Notifications",
       description:
         "Web Push to the devices that turned notifications on in Settings. What is sent comes from Home Assistant: an automation fires the `frame14_notify` event with `title`, `message`, and optionally `tag` (a later notification with the same tag replaces it), `url` (the page a tap opens, a path) and `camera` (a camera entity: the tap opens that camera's still from the moment instead, see Seen).",
@@ -202,6 +207,56 @@ export const openApiDocument = {
           404: {
             description: "Not one of `stock_tickers`, or Stocks isn't set up.",
           },
+        },
+      },
+    },
+    "/api/call": {
+      post: {
+        tags: ["Commands"],
+        operationId: "callEntityService",
+        summary: "Tell a light, switch, thermostat or other controlled entity what to do",
+        description:
+          "The Socket.IO `entity:call` by HTTP. The body is the call: a `domain`, a `service` and an `entity_id`, with the service's own arguments beside them (`brightness_pct`, `temperature`, `percentage`, …). Only what the pages themselves can do is passed on to Home Assistant — a light or switch the pages show, a configured thermostat, fan or vacuum, the printer's buttons, one of `scene_entities` — and with arguments of the shapes they send; anything else is refused. The answer comes once Home Assistant has run the call. Like every route here, refused to a page on another site.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["domain", "service", "entity_id"],
+                properties: {
+                  domain: { type: "string", example: "light" },
+                  service: { type: "string", example: "turn_on" },
+                  entity_id: { type: "string", example: "light.living_room" },
+                },
+                additionalProperties: true,
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "Home Assistant ran the call.",
+            content: {
+              "application/json": {
+                schema: { type: "object", properties: { ok: { type: "boolean", example: true } } },
+              },
+            },
+          },
+          400: { description: "The body isn't a call." },
+          403: { description: "Not a call the server passes on: an entity, service or argument the pages don't use." },
+          502: {
+            description: "Home Assistant refused the call or didn't answer; `error` says which.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { ok: { type: "boolean", example: false }, error: { type: "string", example: "The bulb isn't answering" } },
+                },
+              },
+            },
+          },
+          503: { description: "The server isn't connected to Home Assistant." },
         },
       },
     },

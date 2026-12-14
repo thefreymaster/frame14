@@ -24,9 +24,9 @@ export const socket = io(SERVER_URL, {
 });
 
 // The transport — TCP, TLS and the WebSocket upgrade, three round trips, each
-// through Cloudflare for a phone — opens now, the first thing main.tsx
-// imports, so it is made while the rest of the bundle is evaluated and the
-// page rendered. Joining takes one round trip more, and is left until the app
+// through Cloudflare for a phone — opens now, as the entry imports it
+// (main.tsx, a script of its own since 0.186.0), so it is made while the
+// app's chunk is fetched and evaluated and the page rendered. Joining takes one round trip more, and is left until the app
 // has mounted: the server says the frames' view, theme, screen and nav as a
 // socket joins, and whoever listens for those from an effect has to be
 // listening by then. (Until 0.185.1 the socket was made and joined in one go

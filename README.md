@@ -54,6 +54,7 @@ Frame14 turns a wall-mounted tablet into the house's display and a phone into it
 3. On the **Configuration** tab, fill in the options below — at least `ha_token` and `web_ui_url`, and the entities you want on screen. Everything else is optional: a feature whose options are empty is left out — its nav entry, its Home card, its page and the remote's view of it (no albums, no Photos pages; no thermostats, no Climate).
 4. Turn on **Start on boot** and **Watchdog**, then **Start** the add-on.
 5. Open the dashboard at `http://<home-assistant>:4000` on the tablet and on your phone (**Open Web UI** and the sidebar entry go there too). A phone starts as a remote and a tablet as a frame; **Settings → Use as display / Use as remote** switches it.
+6. On an iPhone or iPad, add it to the Home Screen to run it as an app: open the dashboard in Safari, give it a couple of seconds, then **Share → Add to Home Screen**. The app opens on its logo — a picture iOS takes as the icon is added and keeps as it was then, made for that device's screen and in the theme the dashboard is wearing in Safari at that moment. So choose the theme there first (**Settings → Device → Appearance**) if you want another than the one it opens with; an icon added before 0.187.0 has no such picture until it is added again, and a newly added app starts with its own settings.
 
 ## Configuration
 

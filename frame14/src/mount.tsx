@@ -13,6 +13,8 @@ import { watchNavPlace } from "./lib/navPlace";
 // Keeps the screen for the next launch to open on, and — from the moment it
 // is imported, which is before anything is rendered — what Emotion writes.
 import { keptScreenUp, watchKeptScreen } from "./lib/keptScreen";
+// An iPhone's launch image, drawn where an icon can be added to its Home Screen.
+import { watchLaunchImage } from "./lib/launchImage";
 import { appLoaded } from "./lib/shell";
 // Applies the saved theme mode before the first paint.
 import "./lib/themeMode";
@@ -78,6 +80,7 @@ setTimeout(updateAppHeight, 1200);
 restoreQueries(queryClient);
 persistQueries(queryClient);
 watchKeptScreen();
+watchLaunchImage();
 
 // With a kept screen up (lib/keptScreen), the first render is a transition
 // (0.186.0): in slices, with the page's other work let in between them. A

@@ -158,6 +158,12 @@
           root.dataset.splash = "pending";
           return;
         }
+        // An iPhone's Home Screen app (0.187.0): iOS has had the logo up as
+        // its launch image since the icon was tapped (lib/launchImage), so
+        // the page's own is whole from its first frame — not drawn in a
+        // second time — and stays up while a quick launch waits for its
+        // data, where there would be a moment of nothing between the two.
+        if (navigator.standalone === true) root.dataset.splashLogo = "still";
         var QUICK_MS = 1200;
         var GRACE_MS = 1500;
         var splash = "up";
@@ -244,6 +250,11 @@
       html[data-splash="pending"] #root {
         visibility: hidden;
       }
+      /* But for an iPhone's Home Screen app, which waits with it: the logo
+         was the launch image, and carries on. */
+      html[data-splash-logo="still"][data-splash="pending"] #splash {
+        display: grid;
+      }
 
       /* The app icon: the house and its framed photo on the blue tile. It is
          built in layers so that every step of the intro is a transform or a
@@ -318,6 +329,18 @@
           transform: translateX(-100%);
           animation: splash-glint 2.4s cubic-bezier(0.45, 0, 0.25, 1) 1.3s
             infinite;
+        }
+
+        /* An iPhone's Home Screen app: the logo is whole from the first
+           frame, as iOS's launch image left it; nothing is drawn in. (The
+           glint and the hand-off stay.) */
+        html[data-splash-logo="still"]:not([data-splash="out"]) .splash-tile,
+        html[data-splash-logo="still"] .splash-house,
+        html[data-splash-logo="still"] .splash-house > svg,
+        html[data-splash-logo="still"] .splash-picture,
+        html[data-splash-logo="still"] .splash-far,
+        html[data-splash-logo="still"] .splash-near {
+          animation: none;
         }
 
         /* Hand-off: the logo lifts away as the page fades up behind it. */

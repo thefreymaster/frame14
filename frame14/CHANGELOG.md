@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.185.1
+
+- Fixed: a tap right after coming back to the app could do nothing. A phone cuts a sleeping app's connection without telling it, so the app came back believing it was connected, and a light tapped in the next three seconds went into the dead connection: the tile span, then "No answer from the server", and the light hadn't changed. The app now asks its connection whether it is still there in under a second — after twenty seconds or more away it makes a new one without asking — and holds a tap until it knows.
+- Changed: the app connects sooner as it opens. Every launch made its connection twice — the first attempt was dropped half-way and begun again — and began it only once the whole app had loaded. It is made once now, starting as the app begins to load: about a third of a second sooner on mobile data, over half a second on a poor connection. Opening from the home-screen icon also draws Home in one pass, where the header and navigation were drawn first and the page after.
+
 ## 0.185.0
 
 - Added: Jetson can change the page the frames show — "set the frame14 to home", "put the pictures on the frame14". Home Assistant moves the frames by firing the new `frame14_view` event with the page's name (`view: photos`, or a page's tab, `view: weather/radar`); the add-on hears it on its own connection to Home Assistant, so nothing goes in `configuration.yaml`. To let Jetson do it, add a script that fires the event and expose it to Assist — the README's "Show a page on Frame14" has one to copy. Any automation can fire it too, in place of calling `/api/change/<page>`. A phone or other remote stays where it is, as before.

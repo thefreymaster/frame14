@@ -5,7 +5,10 @@ const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ?? window.location.origin;
 
 export const socket = io(SERVER_URL, {
-  autoConnect: true,
+  // A launch's connection in two halves (0.185.1). The transport is opened
+  // below, as this module loads; the socket itself joins once the app has
+  // mounted (lib/socketWake's startSocket, from App's effect).
+  autoConnect: false,
   reconnection: true,
   reconnectionDelay: 2000,
   // A WebSocket straight away — the handshake and the first subscribes in
@@ -19,3 +22,14 @@ export const socket = io(SERVER_URL, {
   // an iPad from a Mac.
   auth: { device: deviceName() },
 });
+
+// The transport — TCP, TLS and the WebSocket upgrade, three round trips, each
+// through Cloudflare for a phone — opens now, the first thing main.tsx
+// imports, so it is made while the rest of the bundle is evaluated and the
+// page rendered. Joining takes one round trip more, and is left until the app
+// has mounted: the server says the frames' view, theme, screen and nav as a
+// socket joins, and whoever listens for those from an effect has to be
+// listening by then. (Until 0.185.1 the socket was made and joined in one go
+// once the whole bundle had been evaluated, and the page's first `pageshow`
+// then dropped that handshake and began another — lib/socketWake.)
+if (!import.meta.env.VITEST) socket.io.open();

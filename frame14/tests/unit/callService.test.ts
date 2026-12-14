@@ -7,6 +7,17 @@ const fake = vi.hoisted(() => ({
   timedEmit: vi.fn(),
 }));
 
+// The check a socket gets as the page comes back (lib/socketWake): out or
+// not, with what waits on it.
+const checking = vi.hoisted(() => ({ out: false, waiting: [] as Array<() => void> }));
+
+vi.mock("../../src/lib/socketWake", () => ({
+  whenSocketChecked: (send: () => void) => {
+    if (checking.out) checking.waiting.push(send);
+    else send();
+  },
+}));
+
 vi.mock("../../src/lib/socket", () => ({
   socket: {
     emit: fake.emit,
@@ -33,6 +44,8 @@ const lastAck = (): Ack => fake.timedEmit.mock.calls.at(-1)?.[2] as Ack;
 beforeEach(() => {
   fake.emit.mockReset();
   fake.timedEmit.mockReset();
+  checking.out = false;
+  checking.waiting.length = 0;
 });
 
 describe("callService", () => {
@@ -120,6 +133,32 @@ describe("the other calls", () => {
       { domain: "vacuum", service: "set_fan_speed", entity_id: "vacuum.x", fan_speed: "max_plus" },
       { domain: "button", service: "press", entity_id: "button.x" },
     ]);
+  });
+});
+
+describe("a call as the page comes back from the background (0.185.1)", () => {
+  it("isn't written into a socket still being asked whether it is there", async () => {
+    checking.out = true;
+    const result = callService("light.kitchen", "turn_on");
+    callClimateService("climate.x", "set_temperature", { temperature: 70 });
+    pressButton("button.x");
+    expect(fake.timedEmit).not.toHaveBeenCalled();
+    expect(fake.emit).not.toHaveBeenCalled();
+
+    // The answer is in (or a fresh connection asked for): they go, in order.
+    checking.out = false;
+    checking.waiting.splice(0).forEach((send) => send());
+    expect(fake.timedEmit).toHaveBeenCalledWith(
+      "entity:call",
+      { domain: "light", service: "turn_on", entity_id: "light.kitchen" },
+      expect.any(Function),
+    );
+    expect(fake.emit.mock.calls.map((c) => c[1])).toEqual([
+      { domain: "climate", service: "set_temperature", entity_id: "climate.x", temperature: 70 },
+      { domain: "button", service: "press", entity_id: "button.x" },
+    ]);
+    lastAck()(null, { ok: true });
+    await expect(result).resolves.toEqual({ ok: true });
   });
 });
 

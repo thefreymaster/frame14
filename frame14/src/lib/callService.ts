@@ -1,4 +1,5 @@
 import { socket } from "./socket";
+import { whenSocketChecked } from "./socketWake";
 
 export type ServiceName = "toggle" | "turn_on" | "turn_off";
 export type HvacMode = "heat" | "cool" | "off" | "auto" | "fan_only";
@@ -25,19 +26,30 @@ export function callService(
   return emitCall({ domain, service, entity_id: entityId });
 }
 
+/**
+ * An `entity:call` on its way: once the socket's life isn't in question
+ * (lib/socketWake, 0.185.1). As the page comes back from the background the
+ * socket is asked whether it is still there, and a call written into one the
+ * phone had cut while the page slept was lost — a tap right after opening
+ * the app did nothing. Otherwise at once.
+ */
+function send(
+  payload: Record<string, unknown>,
+  ack?: (err: Error | null, result?: CallResult) => void,
+) {
+  whenSocketChecked(() => {
+    if (ack) socket.timeout(CALL_TIMEOUT_MS).emit("entity:call", payload, ack);
+    else socket.emit("entity:call", payload);
+  });
+}
+
 /** An `entity:call` with the server's ack as the answer (never rejects). */
 function emitCall(payload: Record<string, unknown>): Promise<CallResult> {
   return new Promise((resolve) => {
-    socket
-      .timeout(CALL_TIMEOUT_MS)
-      .emit(
-        "entity:call",
-        payload,
-        (err: Error | null, result?: CallResult) => {
-          if (err) resolve({ ok: false, error: "No answer from the server" });
-          else resolve(result ?? { ok: true });
-        },
-      );
+    send(payload, (err, result) => {
+      if (err) resolve({ ok: false, error: "No answer from the server" });
+      else resolve(result ?? { ok: true });
+    });
   });
 }
 
@@ -61,7 +73,7 @@ export function callClimateService(
   service: "set_hvac_mode" | "set_temperature" | "set_fan_mode",
   params: { hvac_mode?: HvacMode; temperature?: number; fan_mode?: string },
 ) {
-  socket.emit("entity:call", {
+  send({
     domain: "climate",
     service,
     entity_id: entityId,
@@ -122,7 +134,7 @@ export function callFanService(
     entity_id: entityId,
   };
   if (params?.percentage != null) payload.percentage = params.percentage;
-  socket.emit("entity:call", payload);
+  send(payload);
 }
 
 /**
@@ -143,7 +155,7 @@ export function callVacuumService(
   service: string,
   params?: { fan_speed?: string },
 ) {
-  socket.emit("entity:call", {
+  send({
     domain: "vacuum",
     service,
     entity_id: entityId,
@@ -174,7 +186,7 @@ export function cleanVacuumAreas(
  * resume and stop buttons only.
  */
 export function pressButton(entityId: string) {
-  socket.emit("entity:call", {
+  send({
     domain: "button",
     service: "press",
     entity_id: entityId,

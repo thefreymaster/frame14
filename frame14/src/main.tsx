@@ -1,3 +1,8 @@
+// First, and in this order (0.185.1): the address the app starts on, before
+// anything makes the router; then the socket, whose transport opens as its
+// module loads — while the rest of what is below is evaluated.
+import "./lib/startPath";
+import "./lib/socket";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -13,6 +18,7 @@ import { watchNavPlace } from "./lib/navPlace";
 import "./lib/themeMode";
 // Watches for the add-on updating under this page.
 import "./lib/appVersion";
+// The socket's connection as the page comes and goes; it joins from App.
 import "./lib/socketWake";
 // The server's view on the first connect, listened for before anything renders.
 import "./lib/arrivalView";

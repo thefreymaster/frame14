@@ -1,8 +1,8 @@
 import type { Socket } from "node:net";
 import { expect, test, type Page } from "@playwright/test";
 import WebSocket from "ws";
-import { splashGone } from "./helpers";
-import { APP_URL } from "./ports";
+import { lightTile, resetStub, splashGone } from "./helpers";
+import { APP_URL, STUB_URL } from "./ports";
 
 // The live connection (0.182.2). Measured on the house's add-on, a phone
 // opening /home received about 200 messages, 77 KB, as it opened: every
@@ -52,6 +52,81 @@ test("a page asks for each live state once as it opens, on a compressed socket",
   expect(repeated(ids)).toEqual([]);
   await expect.poll(() => extensions.length).toBeGreaterThan(0);
   for (const agreed of extensions) expect(agreed).toContain("permessage-deflate");
+});
+
+// A launch's connection (0.185.1). The page's first `pageshow`, right after
+// `load`, was taken for a return from the background: it found the socket
+// still connecting, dropped it and began another — every launch made its
+// handshake twice, and through Cloudflare on a phone's mobile data that put
+// the socket a third of a second later.
+test("a launch connects once", async ({ page }) => {
+  const opened: string[] = [];
+  page.on("websocket", (ws) => {
+    if (ws.url().includes("/socket.io/")) opened.push(ws.url());
+  });
+  await page.goto("/home");
+  await splashGone(page);
+  // Well past `load` and its `pageshow`, where the second one was made.
+  await page.waitForLoadState("load");
+  await page.waitForTimeout(500);
+  expect(opened).toHaveLength(1);
+});
+
+// Back from the background (0.185.1). A phone cuts a sleeping page's socket
+// without telling it: the page comes back believing it is connected. A light
+// tapped then was written into the dead socket and never sent again — the
+// tile span for three seconds, then "No answer from the server". Here the
+// socket runs through a relay the test cuts without closing, and the page is
+// told it was out of sight a moment.
+test("a light tapped as the page comes back to a cut socket is still switched", async ({ page, request }) => {
+  await resetStub(request);
+  await page.addInitScript(() => {
+    let state: DocumentVisibilityState = "visible";
+    Object.defineProperty(Document.prototype, "visibilityState", { get: () => state, configurable: true });
+    Object.defineProperty(Document.prototype, "hidden", { get: () => state !== "visible", configurable: true });
+    (window as unknown as { setVisibility: (to: DocumentVisibilityState) => void }).setVisibility = (to) => {
+      state = to;
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+  });
+  const links: { cut: boolean }[] = [];
+  await page.routeWebSocket(/\/socket\.io\//, (ws) => {
+    const link = { cut: false };
+    links.push(link);
+    const server = ws.connectToServer();
+    ws.onMessage((message) => {
+      if (!link.cut) server.send(message);
+    });
+    server.onMessage((message) => {
+      if (!link.cut) ws.send(message);
+    });
+  });
+  const setVisibility = (to: DocumentVisibilityState) =>
+    page.evaluate((v) => (window as unknown as { setVisibility: (to: DocumentVisibilityState) => void }).setVisibility(v), to);
+
+  await page.goto("/lights");
+  await splashGone(page);
+  const tile = lightTile(page, "Kitchen Main");
+  // Live: the tile is there once the socket has brought the light's state.
+  await expect(tile).toHaveAttribute("aria-label", "Kitchen Main: Off");
+  const before = links.length;
+  expect(before).toBeGreaterThan(0);
+
+  for (const link of links) link.cut = true;
+  await setVisibility("hidden");
+  await page.waitForTimeout(300);
+  await setVisibility("visible");
+  await tile.click();
+
+  const calls = async () =>
+    (await (await request.get(`${STUB_URL}/_stub/calls`)).json()) as { domain: string; service: string; data: { entity_id?: string } }[];
+  await expect
+    .poll(calls, { timeout: 6_000 })
+    .toContainEqual(expect.objectContaining({ domain: "light", service: "turn_on", data: expect.objectContaining({ entity_id: "light.kitchen_main_lights" }) }));
+  // On a connection made anew, and nothing for the user to read about it.
+  expect(links.length).toBeGreaterThan(before);
+  await expect(tile).not.toHaveAttribute("aria-label", "Kitchen Main: Off");
+  await expect(page.getByText("Couldn't turn on Kitchen Main")).toHaveCount(0);
 });
 
 test("the Stocks page watches the prices once as it opens", async ({ page }) => {

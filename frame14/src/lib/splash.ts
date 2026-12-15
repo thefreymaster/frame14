@@ -18,7 +18,9 @@
  * instead of "up" — the page hidden, no logo — and gives this one a grace to
  * be as quick: with its data within it, the page is shown whole at once,
  * with nothing to play; past it, the logo comes up and the launch goes as
- * above.
+ * above. A launch with a kept screen (0.186.0) has no grace: it stays
+ * "pending" until the page is ready or, at the deadline, is shown still with
+ * what it has.
  */
 
 import { keepSoon, takeOver } from "./keptScreen";
@@ -76,6 +78,14 @@ function orderCards(cards: HTMLElement[]) {
 export async function releaseSplash() {
   if (released || !splash) return;
   released = true;
+  // Still waiting without the logo at the deadline — a kept screen up and
+  // the page's data not in (a slow link): the page is shown as pageReady
+  // shows it, still, with its placeholders — never the logo lifting and the
+  // cards rising straight off a still picture of Home (0.187.1).
+  if (root.dataset.splash === "pending") {
+    revealStill(splash);
+    return;
+  }
   await Promise.race([
     ended(splash.getAnimations({ subtree: true })),
     sleep(appStart + MAX_WAIT_MS - performance.now()),
@@ -130,8 +140,15 @@ export function pageReady() {
   keepSoon();
   if (released || !splash || root.dataset.splash !== "pending") return;
   released = true;
-  // The screen the launch has been showing meanwhile, if it had one kept
-  // (0.186.0), goes in the same breath as the page appears.
+  revealStill(splash);
+}
+
+/**
+ * A "pending" launch's page shown whole, at once, with nothing to play. The
+ * screen the launch has been showing meanwhile, if it had one kept
+ * (0.186.0), goes in the same breath as the page appears.
+ */
+function revealStill(splash: HTMLElement) {
   takeOver();
   delete root.dataset.splash;
   splash.remove();

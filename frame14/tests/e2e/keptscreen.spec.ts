@@ -65,6 +65,85 @@ async function launchOnKept(page: Page) {
   return release;
 }
 
+/**
+ * Watches the moment the launch shows the page — `data-splash` leaving
+ * "pending" — and the second after it: what was running in the page then
+ * that ends, and any animation that starts in it afterwards. Transitions
+ * after it are left out: those are the page changing as live states land
+ * (the connection's icon taking its colour), not an entrance.
+ */
+async function watchReveal(page: Page) {
+  await page.addInitScript(() => {
+    type Seen = { name: string; progress: number | null };
+    const w = window as unknown as {
+      __reveal: { at: Seen[] | null; after: Seen[]; states: (string | null)[]; logo: boolean };
+    };
+    // Also every data-splash the launch went through, and whether the logo
+    // was ever on the screen.
+    w.__reveal = { at: null, after: [], states: [], logo: false };
+    const ends = (a: Animation) => a.effect?.getTiming().iterations !== Infinity && a.playState !== "finished";
+    const inPage = (a: Animation) => ((a.effect as KeyframeEffect | null)?.target as Element | null)?.closest("#root") != null;
+    const seen = (a: Animation): Seen => ({
+      name: (a as CSSAnimation).animationName ?? `transition ${(a as CSSTransition).transitionProperty}`,
+      progress: a.effect?.getComputedTiming().progress ?? null,
+    });
+    let was: string | undefined;
+    new MutationObserver(() => {
+      const now = document.documentElement?.dataset.splash;
+      if (now !== was) w.__reveal.states.push(now ?? null);
+      const logo = document.getElementById("splash");
+      if (logo && getComputedStyle(logo).display !== "none") w.__reveal.logo = true;
+      if (was === "pending" && now !== "pending" && w.__reveal.at === null) {
+        w.__reveal.at = document.getAnimations().filter((a) => ends(a) && inPage(a)).map(seen);
+        const before = new Set(document.getAnimations());
+        const from = performance.now();
+        const look = () => {
+          for (const a of document.getAnimations())
+            if (!before.has(a) && a instanceof CSSAnimation && ends(a) && inPage(a)) {
+              before.add(a);
+              w.__reveal.after.push(seen(a));
+            }
+          if (performance.now() - from < 1000) requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }
+      was = now;
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-splash"] });
+  });
+}
+
+type Reveal = { at: unknown[]; after: unknown[]; states: (string | null)[]; logo: boolean };
+const revealed = (page: Page) => page.evaluate(() => (window as unknown as { __reveal: Reveal }).__reveal);
+
+/** Share of two screenshots' pixels that differ, past antialiasing. */
+async function apart(one: Buffer, other: Buffer) {
+  const [a, b] = await Promise.all([one, other].map((png) => sharp(png).raw().ensureAlpha().toBuffer({ resolveWithObject: true })));
+  expect([b.info.width, b.info.height]).toEqual([a.info.width, a.info.height]);
+  let differing = 0;
+  for (let i = 0; i < a.data.length; i += 4) {
+    const off = Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]);
+    if (off > 24) differing++;
+  }
+  return differing / (a.data.length / 4);
+}
+
+/** The page as the launch first shows it, against the same page a moment later. */
+async function revealedAtRest(page: Page) {
+  await page.waitForFunction(() => (window as unknown as { __reveal: { at: unknown } }).__reveal.at !== null);
+  const first = await page.screenshot();
+  const reveal = await revealed(page);
+  // Nothing in the page that ends was under way as it was shown, and
+  // nothing started after: the page entering (PageTransition's fade and
+  // scale) played under the reveal until 0.187.1.
+  expect.soft({ at: reveal.at, after: reveal.after }).toEqual({ at: [], after: [] });
+  await page.waitForTimeout(1200);
+  const later = await page.screenshot();
+  const off = await apart(first, later);
+  test.info().annotations.push({ type: "first frame vs settled", description: `${(off * 100).toFixed(2)}%` });
+  // What still moves is what moves for ever — a glow, a clock's hand.
+  expect(off).toBeLessThan(0.03);
+}
+
 test.beforeEach(async ({ request }) => {
   await resetStub(request);
   // A day on which the desktop project's fitted board has room for the
@@ -303,3 +382,55 @@ test("an app whose own chunk can't be had goes to the server for the page, once"
   expect(pathOf(page)).toBe("/lights");
 });
 
+
+test("the app takes the kept screen's place at rest: nothing entering as it is shown", async ({ page }) => {
+  await home(page);
+  await leave(page);
+  await watchReveal(page);
+  const release = await holdApp(page);
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(keptTile(page, "Living Room")).toBeVisible();
+  await release();
+  await revealedAtRest(page);
+  // A page navigated to afterwards still enters.
+  await page.locator('#root [data-nav] [role="tab"][data-value="/lights"]:visible').click();
+  await expect(page.locator('#root [data-page-transition="enter"]')).toBeAttached();
+});
+
+test("a quick launch with no kept screen shows its page at rest too", async ({ page }) => {
+  await page.goto("/lights");
+  await settled(page);
+  // The last launch was quick: this one waits without the logo, and shows
+  // the page whole once it is ready (lib/splash's pageReady).
+  await page.evaluate(() => localStorage.setItem("launch-ready-ms", "300"));
+  await watchReveal(page);
+  await page.goto("/lights", { waitUntil: "commit" });
+  await revealedAtRest(page);
+});
+
+test("a kept-screen launch whose data hasn't come by the deadline is shown still, with no logo", async ({ page }) => {
+  test.setTimeout(45_000);
+  await home(page);
+  await leave(page);
+  // Nothing of Home's data on the device, and none coming: the page has
+  // only its placeholders when lib/splash's deadline (three seconds) comes.
+  await page.addInitScript(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith("query-cache:")) localStorage.removeItem(key);
+  });
+  await page.route("**/api/home/**", () => {});
+  await watchReveal(page);
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(keptTile(page, "Living Room")).toBeVisible();
+  await page.waitForFunction(() => (window as unknown as { __reveal: { at: unknown } }).__reveal.at !== null, null, { timeout: 10_000 });
+  await page.waitForTimeout(1200);
+  const reveal = await revealed(page);
+  // Straight from waiting to shown: never the hand-over's "out" — the logo
+  // lifting and the cards rising off a still picture of Home, as until 0.187.1.
+  expect.soft(reveal.states).toEqual(["pending", null]);
+  expect.soft(reveal.logo).toBe(false);
+  expect({ at: reveal.at, after: reveal.after }).toEqual({ at: [], after: [] });
+  await expect(kept(page).locator("> *")).toHaveCount(0);
+  await expect(page.locator("#splash")).toHaveCount(0);
+  // The page, with what it has.
+  await expect(page.locator("#root .home-card").first()).toBeVisible();
+});

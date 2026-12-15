@@ -1,5 +1,5 @@
 import { Box } from "@chakra-ui/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 interface Props {
   children: ReactNode;
@@ -8,12 +8,27 @@ interface Props {
   grow?: boolean;
 }
 
+/**
+ * A page mounted while the launch waits to show it whole (`<html
+ * data-splash="pending">`: a kept screen up, or a quick launch with no logo)
+ * is revealed at once by lib/splash's pageReady, in the same task as its
+ * first render — so it mustn't be entering then: the reveal came at the
+ * animation's first frame, and a still picture of Home gave way to a page
+ * at nothing fading and scaling up (0.187.1). Read once, as the page mounts:
+ * a later page — a navigation, the kept screen's nav tap followed — mounts
+ * after the attribute has gone, and enters as ever. Under the logo ("up")
+ * the entrance plays hidden and is over before the hand-over.
+ */
+const revealedWhole = () => document.documentElement.dataset.splash === "pending";
+
 /** Route mount animation: Chakra's own fade-in + scale-in. */
 export function PageTransition({ children, grow }: Props) {
+  const [still] = useState(revealedWhole);
   return (
     <Box
-      animationName="fade-in, scale-in"
+      animationName={still ? undefined : "fade-in, scale-in"}
       animationDuration="slow"
+      data-page-transition={still ? "still" : "enter"}
       width="100%"
       height={grow ? "auto" : "100%"}
       minHeight={grow ? "100%" : undefined}

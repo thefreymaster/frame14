@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.187.1
+
+- Fixed: opening the app no longer shows the page popping in. When the app opens on the screen it was left on — or on a quick launch with no logo — the page now takes that screen's place whole and still, where it used to appear blank and fade and grow into place over a third of a second. On a slow connection, where the screen it was left on stays up a while, the page now replaces it the same way, with placeholders where its data hasn't come yet, rather than the logo flashing up and the cards rising into place. Moving to another page still eases in as before.
+
 ## 0.187.0
 
 - Added: an iPhone's Home Screen app opens on the logo. From the moment the icon is tapped until the app's page is there, iOS showed a blank screen — white by day; it now shows the app's icon on the app's own colour, and the page carries on from that picture. **iOS reads it only as the icon is added, so add Frame14 to the Home Screen again to get it**: open Frame14 in Safari, wait a couple of seconds, then Share › Add to Home Screen (the old icon can stay until the new one is seen to work; deleting an icon also forgets what that app had kept — its theme, its notifications switch). The picture is made on the phone itself, for its exact screen and in the theme Frame14 is wearing in Safari at that moment, and iOS keeps it as it was then: before adding the icon, give Frame14 in Safari the theme — bright or dark, and its colours — the app will mostly wear (Settings › Device › Appearance), and give the new app the same, since it starts with its own settings. An iPad gets a picture for each way it can be held.

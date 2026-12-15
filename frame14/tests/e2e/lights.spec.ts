@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dialReading, lightTile, resetStub, splashGone, stub } from "./helpers";
+import { dialReading, lightTile, registryBack, resetStub, splashGone, stub } from "./helpers";
 
 /** The board titled `title`, and the tiles in it. */
 function board(page: Page, title: string) {
@@ -161,9 +161,17 @@ test.describe("the Lights page", () => {
   test("a light the registry moves to another room regroups live", async ({ page, request }) => {
     await page.goto("/lights");
     await expect(board(page, "Living Room").locator("[data-light-entry]")).toHaveCount(4);
-    await stub(request, "/_stub/registry", { entity_id: "light.lady_lamp", area_id: "kitchen" });
-    await expect(board(page, "Kitchen").getByRole("button", { name: /^Reading Nook:/ })).toBeVisible();
-    await expect(board(page, "Living Room").locator("[data-light-entry]")).toHaveCount(3);
+    try {
+      await stub(request, "/_stub/registry", { entity_id: "light.lady_lamp", area_id: "kitchen" });
+      await expect(board(page, "Kitchen").getByRole("button", { name: /^Reading Nook:/ })).toBeVisible();
+      await expect(board(page, "Living Room").locator("[data-light-entry]")).toHaveCount(3);
+    } finally {
+      // Back in its room for the server too, before the next test's page:
+      // that one regroups under a finger otherwise, a second in.
+      await registryBack(request, (config) =>
+        Boolean(config.rooms?.find((room) => room.name === "Living Room")?.lights.includes("light.lady_lamp")),
+      );
+    }
   });
 
   // 0.139: a sideways swipe across a dimmable tile sets its brightness where

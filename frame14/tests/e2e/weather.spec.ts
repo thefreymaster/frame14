@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { appUp, pageErrors, resetStub } from "./helpers";
+import { appUp, pageErrors, resetStub, settled } from "./helpers";
 
 // 0.174.0, the user, of the Weather sheet: "These two should be concave also
 // like the forecast" — the conditions and the hours' chart — "Add another
@@ -148,6 +148,9 @@ test.describe("Home's weather card", () => {
     const card = page.locator('[data-card="header"]');
     const line = card.locator("[data-moon-line]");
     await expect(line).toBeVisible();
+    // Two boxes read one after the other: the card is still rising into
+    // place as the splash hands over, and they came out 3px apart.
+    await settled(page);
     const [box, around] = [(await line.boundingBox())!, (await card.boundingBox())!];
     expect(box.x).toBeGreaterThanOrEqual(around.x);
     expect(box.x + box.width).toBeLessThanOrEqual(around.x + around.width);

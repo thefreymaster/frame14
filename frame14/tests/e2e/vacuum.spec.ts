@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { pageErrors, resetStub, stub } from "./helpers";
+import { pageErrors, registryBack, resetStub, stub } from "./helpers";
 import { STUB_URL } from "./ports";
 
 // The vacuum's rooms (0.182.0): Clean goes everywhere, or to the one room
@@ -99,11 +99,17 @@ test.describe("the vacuum's rooms", () => {
       ]);
     await expect(rooms(page)).toHaveValue("");
 
-    // Matched to no area any more, the vacuum has no rooms: no dropdown, and
-    // Clean is everywhere.
-    await stub(request, "/_stub/registry", { entity_id: VACUUM, options: {} });
-    await expect(rooms(page)).toHaveCount(0);
-    await expect(clean(page)).toBeEnabled();
+    try {
+      // Matched to no area any more, the vacuum has no rooms: no dropdown, and
+      // Clean is everywhere.
+      await stub(request, "/_stub/registry", { entity_id: VACUUM, options: {} });
+      await expect(rooms(page)).toHaveCount(0);
+      await expect(clean(page)).toBeEnabled();
+    } finally {
+      // The server has no rooms for it either, until it has read the
+      // registry again: the test after this one opens on a vacuum with rooms.
+      await registryBack(request, (config) => (config.vacuumRooms?.[VACUUM]?.length ?? 0) > 0);
+    }
   });
 
   test("a refusal is a toast in Home Assistant's words", async ({ page, request }) => {

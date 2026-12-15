@@ -307,6 +307,9 @@ test.describe("the Embossed theme's buttons", () => {
 
     await wear(page, "embossed");
     await expect(entry).toBeVisible();
+    // Loaded again, and held with the mouse again: a slow launch brings the
+    // logo up over the page, and the press lands on that.
+    await splashGone(page);
     const recess = await shadows(card);
     expect(recess.inside).toHaveLength(2);
     expect(recess.outside).toHaveLength(1);

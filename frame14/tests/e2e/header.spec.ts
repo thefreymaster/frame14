@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { cardPaint, quietHouse, resetStub, splashGone, stub } from "./helpers";
+import { appUp, cardPaint, quietHouse, resetStub, splashGone, stub } from "./helpers";
 import { APP_URL } from "./ports";
 
 // The header's buttons — the mic, a remote's button to refresh the frames
@@ -401,6 +401,10 @@ test.describe("the header's bright and dark switch", () => {
       await frame.waitForTimeout(300);
       expect(await mode(frame)).toBe(framesMode);
 
+      // Home loaded again opens on the screen it was left on, and the switch
+      // drawn there answers no tap (lights and the nav alone do): the app's
+      // own, once it is up.
+      await appUp(page);
       await toggle(page).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme-mode", "dark");
       await expect(toggle(page)).toHaveAccessibleName("Switch to bright mode");

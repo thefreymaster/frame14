@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { STUB_URL } from "./ports";
+import { APP_URL, STUB_URL } from "./ports";
 
 /** A test-only call on the stub Home Assistant (see tests/stub/stub-ha.mjs). */
 export async function stub(request: APIRequestContext, path: string, body: unknown = {}) {
@@ -10,6 +10,31 @@ export async function stub(request: APIRequestContext, path: string, body: unkno
 
 /** Every state, registry and service behaviour back as at the stub's start. */
 export const resetStub = (request: APIRequestContext) => stub(request, "/_stub/reset");
+
+/** What the server says of the house's rooms: GET /api/entities' part read off Home Assistant's registries. */
+export interface ServerRooms {
+  rooms?: { name: string; lights: string[] }[];
+  vacuumRooms?: Record<string, { id: string; name: string }[]>;
+}
+
+/**
+ * The stub's registries as at its start — and the **server's** reading of
+ * them too, which `resetStub` alone doesn't give: the server reads the
+ * registries again a second after the reset's event (ha-areas.js), and until
+ * then it has them as the test left them. A test that changed a registry
+ * (`/_stub/registry`) ends with this, in a `finally`, with what the server
+ * says once it is back: the test after it would otherwise load its page on
+ * the old reading, and be handed the new one — the page regrouping under it
+ * — a second in. `back` is asked of GET /api/entities until it holds.
+ */
+export async function registryBack(request: APIRequestContext, back: (config: ServerRooms) => boolean) {
+  await resetStub(request);
+  await expect
+    .poll(async () => back((await (await request.get(`${APP_URL}/api/entities`)).json()) as ServerRooms), {
+      message: "the server has read the registries as they were",
+    })
+    .toBe(true);
+}
 
 /** Every page a sweep goes over (corners.spec, press.spec). */
 export const PAGES = [

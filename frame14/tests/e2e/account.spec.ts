@@ -225,10 +225,17 @@ test.describe("who is signed in", () => {
     const laptop = await another(browser, request, evan, { userAgent: LINUX });
     const hers = await another(browser, request, liz);
     try {
+      // Each is here before the next arrives. A page isn't up when its
+      // `goto` returns, nor its socket joined; and a page's list is what it
+      // asked for as it opened, then what the server sends as people come
+      // and go — an arrival that lands between the asking and its answer
+      // is in neither.
       const laptopPage = await laptop.newPage();
       await laptopPage.goto("/control/device");
+      await expect(rowOf(laptopPage, evan, "Linux PC")).toContainText("Linux PC · This device");
       const lizPage = await hers.newPage();
       await lizPage.goto("/control/device");
+      await expect(rowOf(lizPage, liz, mine)).toContainText(`${mine} · This device`);
       await page.goto("/control/device");
       const row = rowOf(page, evan, "Linux PC");
       await expect(row).toContainText("Linux PC · Here now");

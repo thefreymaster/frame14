@@ -117,7 +117,9 @@ export function HeaderMenu({
             width="auto"
             minW="16rem"
             maxW={`calc(100vw - 2 * ${PAGE_GUTTER})`}
-            bg="bg.surface"
+            // The cards' colour, but what floats over the page must hide it:
+            // where the cards are glass (Apple Home), a glass nearly opaque.
+            bg="bg.float"
             borderWidth="1px"
             borderColor="border.surface"
             rounded="surface"

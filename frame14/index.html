@@ -82,7 +82,8 @@
             saved === "gray" ||
             saved === "slate" ||
             saved === "outlines" ||
-            saved === "embossed"
+            saved === "embossed" ||
+            saved === "apple"
           ) {
             palette = saved;
           } else if (saved) {
@@ -219,6 +220,14 @@
       }
       html[data-palette="embossed"][data-theme-mode="bright"] {
         --splash-bg: #ececf0;
+      }
+      /* Apple Home's page under its wallpaper (components/Wallpaper, which
+         the app draws, and a kept screen with it). */
+      html[data-palette="apple"] {
+        --splash-bg: #17151a;
+      }
+      html[data-palette="apple"][data-theme-mode="bright"] {
+        --splash-bg: #f4f1f1;
       }
       @layer splash {
         html {

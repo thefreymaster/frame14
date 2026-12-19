@@ -4,8 +4,8 @@ import { DATA_DIR } from "./screen.js";
 
 /**
  * The panels' theme (0.146.0): the Auto / Device / Bright / Dark preference
- * and the palette (Gray / Slate / Outlines / Embossed — the last until one is
- * picked; Sand until 0.169.0 — a saved one reads as Gray), the same on every
+ * and the palette (Gray / Slate / Outlines / Embossed / Apple Home — Embossed
+ * until one is picked; Sand until 0.169.0 — a saved one reads as Gray), the same on every
  * panel — a change on
  * one goes to the others (index.js's `theme_mode` / `theme_palette`), and a
  * panel connecting gets them (`current_theme_mode` / `current_theme_palette`).
@@ -19,7 +19,7 @@ import { DATA_DIR } from "./screen.js";
 const FILE = path.join(DATA_DIR, "theme.json");
 
 export const THEME_MODES = Object.freeze(["auto", "device", "bright", "dark"]);
-export const THEME_PALETTES = Object.freeze(["gray", "slate", "outlines", "embossed"]);
+export const THEME_PALETTES = Object.freeze(["gray", "slate", "outlines", "embossed", "apple"]);
 // What the frames wear until someone picks: Dark, and Embossed (0.176.0, the
 // user: "Make embossed theme the default theme going forward"; Gray until
 // then). A saved theme is kept as it is, Gray included.

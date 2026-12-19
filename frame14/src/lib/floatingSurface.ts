@@ -1,6 +1,8 @@
 // The navs' floating surface (frosted, NAV_SURFACE), its entries' corners,
 // and the dark-mode shades for anything sitting on the cards' `bg.surface`.
 
+import { onGlass } from "./themePalettes";
+
 /** Space between a floating surface's edge and its entries. */
 export const NAV_PAD = "0.375rem";
 
@@ -9,8 +11,9 @@ export const NAV_PAD = "0.375rem";
  * (Board, and the framed Photos on a desktop): the user asked for the cards
  * to have the same shade as the side navigation. The theme's `surface`
  * shadow: Chakra's `lg`, none in the Outlines palette, whose cards and
- * navs are their outline alone, and an inner one in Embossed, whose cards
- * and navs are pressed into the page.
+ * navs are their outline alone, nor in Apple Home, whose are glass over
+ * the wallpaper, and an inner one in Embossed, whose cards and navs are
+ * pressed into the page.
  */
 export const SURFACE_SHADOW = "surface";
 
@@ -128,6 +131,59 @@ export function tileFace(
     transition: `inset ${TILE_RING_MS} ease, border-radius ${TILE_RING_MS} ease`,
   } as const;
 }
+
+/**
+ * A tile that is on, where the theme draws one so (Apple Home, 0.188.0: a
+ * white tile, its words dark, as the Home app's): the theme's `lit` tokens,
+ * which are a tile's own colours in every other palette, so no tile names
+ * the palette. LIT_FACE is an on thermostat's or fan's face (lib/hvac's
+ * tileRing: a tile's own face elsewhere); LIT_MIX is what a lit light's
+ * colour is mixed over (LightControl: `emboss.face` elsewhere — clear, or
+ * Embossed's buttons' colour); LIT_INK, spread on the tile, its words —
+ * the colour they inherit and the `fg` / `fg.muted` those that name one
+ * read (the page's own elsewhere, so a no-op).
+ */
+export const LIT_FACE = "lit.face";
+export const LIT_MIX = "var(--chakra-colors-lit-mix)";
+export const LIT_INK = {
+  color: "lit.fg",
+  "--chakra-colors-fg": "colors.lit.fg",
+  "--chakra-colors-fg-muted": "colors.lit.muted",
+} as const;
+
+/**
+ * A tile's icon where tiles are drawn as the Home app's (Apple Home, 0.188.0,
+ * the user's screenshot of it): in a round well a step off the tile
+ * (`lit.well`), its glyph in the colour of its kind (`kind`: a light's
+ * yellow) — and, when the thing is on, the well in its own colour (`on`)
+ * with the glyph white. For the icon's own box, whose child (the glyph, or a
+ * spinner) it sizes; nothing at all in any other palette, where the glyph
+ * stands alone (no badge round a light's bulb: 0.139).
+ */
+export function iconWell(on: string | null, kind: string) {
+  return onGlass({
+    boxSize: "10",
+    rounded: "full",
+    bg: on ?? "lit.well",
+    color: on ? "white" : kind,
+    "& > *": { boxSize: "6" },
+  });
+}
+
+/**
+ * A tile's name where tiles are drawn as the Home app's: bolder, as its
+ * accessories' names are. The tile's own weight elsewhere.
+ */
+export const TILE_NAME = onGlass({ fontWeight: "semibold" });
+
+/**
+ * A tile that is a capsule where tiles are drawn as the Home app's (a
+ * scene's, as its scenes' are), the layer it is pushed in on with it.
+ */
+export const TILE_CAPSULE = onGlass({
+  borderRadius: "full",
+  _before: { borderRadius: "full" },
+});
 
 /** The whole of a raised tile with no ring (a light's, a scene's), to spread on it. */
 export const TILE_RAISED = {

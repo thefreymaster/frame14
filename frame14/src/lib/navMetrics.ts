@@ -40,9 +40,14 @@ export const NAV_BAR_HEIGHT = "4rem";
 /**
  * 0 on a screen without a home-indicator inset, and far larger than any
  * length here on one with it (an iPhone from the X on, whose screen corners
- * are rounded): a switch for min() and max() below.
+ * are rounded): a switch for min() and max() below — the bar docked flush
+ * with the screen's foot there. Times `--nav-docks`, 1 unless the palette
+ * floats the bar as a capsule on an iPhone too (Apple Home, as iOS 26's tab
+ * bar floats: 0, set by components/ui/provider), where the bar is then as
+ * it is on any other screen.
  */
-const ROUNDED_SCREEN = "calc(env(safe-area-inset-bottom, 0px) * 100)";
+const ROUNDED_SCREEN =
+  "calc(env(safe-area-inset-bottom, 0px) * 100 * var(--nav-docks, 1))";
 
 /**
  * Gap between the portrait bar and the bottom of the screen: none on an

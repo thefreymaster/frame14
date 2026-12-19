@@ -20,18 +20,106 @@ import {
   PALETTE_STEPS,
   PALETTES,
   THEME_PALETTES,
+  GLASS_PALETTES,
+  wallpaperImage,
+  type GlassMaterials,
   type PaletteColors,
 } from "../../lib/themePalettes";
 import { useThemeMode } from "../../hooks/useThemeMode";
 
 // Every palette but Chakra's own gray, each a condition on <html
 // data-palette> (lib/themeMode sets it): `_slate`, `_outlines`,
-// `_embossed`.
+// `_embossed`, `_apple`.
 const TINTS = THEME_PALETTES.filter((p) => p !== "gray");
 // The palettes whose cards are an outline and nothing else (Outlines).
 const OUTLINED = THEME_PALETTES.filter((p) => PALETTES[p].outlined);
 // The palettes whose cards are pressed into the page (Embossed).
 const EMBOSSED = THEME_PALETTES.filter((p) => PALETTES[p].embossed);
+// The palettes whose cards are glass over a wallpaper (Apple Home), and
+// those with corners of their own (Apple Home's rounder ones).
+const GLASS = GLASS_PALETTES;
+const ROUNDED = THEME_PALETTES.filter((p) => PALETTES[p].corners);
+
+// A glass palette's materials differ by mode, and a palette's token value
+// can't nest a mode (see lib/themePalettes). So each glass palette has two
+// conditions of its own, the palette and the mode at once on <html> —
+// `_appleLight` / `_appleDark` — which outrank the mode's own (`.dark`) and
+// the palette's alone, wherever they sit in a token's value.
+const GLASS_MODES = Object.fromEntries(
+  GLASS.flatMap((p) => [
+    [`${p}Light`, `[data-palette=${p}]:not(.dark) &`],
+    [`${p}Dark`, `[data-palette=${p}].dark &`],
+  ]),
+);
+
+/**
+ * A token as it is everywhere (`otherwise`: by mode, or by palette), and a
+ * glass palette's material by day and by night in that palette.
+ */
+function glassy(
+  material: Exclude<keyof GlassMaterials, "wallpaper">,
+  otherwise: Record<string, string>,
+) {
+  return {
+    value: {
+      ...otherwise,
+      ...Object.fromEntries(
+        GLASS.flatMap((p) => {
+          const { light, dark } = PALETTES[p].glass![material];
+          return [
+            [`_${p}Light`, light],
+            [`_${p}Dark`, dark],
+          ];
+        }),
+      ),
+    },
+  };
+}
+
+/** A value of the glass palettes' own, by day and by night alike. */
+function glassOnly(value: string, otherwise: string) {
+  return {
+    value: {
+      base: otherwise,
+      ...Object.fromEntries(GLASS.map((p) => [`_${p}`, value])),
+    },
+  };
+}
+
+// The rows a /home card is cut above, to fit the screen (hooks/usePackedGrid
+// makes them inert): unseen under the card's foot (index.css), which is the
+// card's colour — but clear where the cards are glass (`bg.cover`), so there
+// they are hidden. Elsewhere they stay as they were, clipped and covered.
+const CUT_ROWS_HIDDEN = Object.fromEntries(
+  GLASS.map((p) => [
+    `[data-palette=${p}] .home-card[data-fit-cut] [data-fit-row][inert]`,
+    { visibility: "hidden" },
+  ]),
+);
+
+// Where the navigation bar floats as a capsule even on an iPhone (Apple
+// Home, as iOS 26's tab bar does) rather than docking flush with the
+// screen's foot: lib/navMetrics' ROUNDED_SCREEN reads `--nav-docks`, 1
+// unless a glass palette says 0.
+const BAR_FLOATS = Object.fromEntries(
+  GLASS.map((p) => [`[data-palette=${p}]`, { "--nav-docks": "0" }]),
+);
+
+/** A corner: the theme's own, and a palette's where it has its own. */
+function corner(
+  otherwise: string,
+  pick: (c: { sm: string; surface: string }) => string,
+) {
+  return {
+    value: {
+      base: otherwise,
+      ...Object.fromEntries(
+        ROUNDED.map((p) => [`_${p}`, pick(PALETTES[p].corners!)]),
+      ),
+    },
+  };
+}
+
 // A recess, as a shadow: the shade its top edge throws inside it, and the
 // light on its lower lip, just outside. In rem, so it is as deep on the
 // frame's larger type as on a phone. Its two colours are tokens of their own
@@ -167,11 +255,14 @@ function paletteToken(pick: (colors: PaletteColors) => string) {
  * mode that is blue grays and another you make up" — that other, Sand, went
  * again in 0.169.0): Chakra's gray, Slate,
  * Outlines (0.166.0: gray, its cards and navs drawn by their edge
- * alone — the page's colour, and the `surface` shadow none) and Embossed
+ * alone — the page's colour, and the `surface` shadow none), Embossed
  * (0.168.0: gray, its cards and navs pressed into the page — the `surface`
- * shadow an inner one, EMBOSSED_SHADOW). The gray scale
+ * shadow an inner one, EMBOSSED_SHADOW) and Apple Home (0.188.0: gray on a
+ * wallpaper, its cards and navs glass, a tile that is on white, iOS's fills
+ * and rounder corners — the `glass` materials by day and by night under
+ * `_appleLight` / `_appleDark`, GLASS_MODES above). The gray scale
  * is redefined as semantic tokens whose base is Chakra's own value and whose
- * `_slate` / `_outlines` / `_embossed` conditions (`<html
+ * `_slate` / `_outlines` / `_embossed` / `_apple` conditions (`<html
  * data-palette>`) are the palette's, so everything Chakra builds on gray — bg, fg, border, the
  * gray colorPalette — and every `gray.N` here follows; `neutral.paper` (the
  * light page, where Chakra has white), `neutral.ink` (the dark page and the
@@ -187,9 +278,11 @@ function paletteToken(pick: (colors: PaletteColors) => string) {
 const system = createSystem(
   defaultConfig,
   defineConfig({
+    globalCss: { ...CUT_ROWS_HIDDEN, ...BAR_FLOATS },
     conditions: {
       phone: PHONE_MEDIA,
       ...Object.fromEntries(TINTS.map((p) => [p, `[data-palette=${p}] &`])),
+      ...GLASS_MODES,
     },
     theme: {
       tokens: {
@@ -198,21 +291,62 @@ const system = createSystem(
           sm: { value: "0.5rem" },
           md: { value: "1rem" },
         },
-        radii: { surface: { value: "0.75rem" } },
       },
       semanticTokens: {
+        // The cards' and the navs' corner, and a tile's and a button's —
+        // Chakra's own `sm`, which its `l2` names too — rounder in a palette
+        // with corners of its own (Apple Home).
+        radii: {
+          surface: corner("0.75rem", (c) => c.surface),
+          sm: corner("0.25rem", (c) => c.sm),
+        },
         colors: {
-          // The palette's neutrals (see above).
-          gray: Object.fromEntries(
-            PALETTE_STEPS.map((step) => [
-              step,
-              paletteToken((c) => c.scale[step]),
-            ]),
-          ),
+          // The palette's neutrals (see above) — and the gray palette's
+          // `subtle`, Chakra's own (100 / 900) but in a glass palette, where
+          // a subtle button's face is iOS's translucent fill.
+          gray: {
+            ...Object.fromEntries(
+              PALETTE_STEPS.map((step) => [
+                step,
+                paletteToken((c) => c.scale[step]),
+              ]),
+            ),
+            subtle: glassy("fill", {
+              _light: "{colors.gray.100}",
+              _dark: "{colors.gray.900}",
+            }),
+          },
           neutral: {
             paper: paletteToken((c) => c.paper),
             ink: paletteToken((c) => c.ink),
             card: paletteToken((c) => c.card),
+          },
+          // A tile that is on, where the theme draws it so (Apple Home: a
+          // white tile, its words dark, as the Home app's): an on
+          // thermostat's or fan's face (`face`; elsewhere a tile's own),
+          // what a lit light's colour is mixed over (`mix`; elsewhere
+          // `emboss.face`), and the words on either (`fg`, `muted`; elsewhere
+          // the page's own). lib/floatingSurface's LIT_FACE / LIT_MIX /
+          // LIT_INK.
+          lit: {
+            face: glassOnly("{colors.white}", "{colors.emboss.tile}"),
+            mix: glassOnly("{colors.white}", "{colors.emboss.face}"),
+            fg: glassOnly("{colors.gray.900}", "{colors.fg}"),
+            muted: glassOnly("{colors.gray.600}", "{colors.fg.muted}"),
+            // The round well a tile's icon sits in where tiles are the Home
+            // app's (lib/floatingSurface's iconWell): clear elsewhere, where
+            // there is no well.
+            well: glassy("well", { base: "transparent" }),
+          },
+          // The navigation's entries (LandscapeNav's entryCss): the others'
+          // words muted and the selected one's the page's own, with no fill
+          // (the rule since 0.55) — and where the palette is the Home app's,
+          // the others' white and the selected one in its orange on a pill
+          // of iOS's fill, as its tab bar's.
+          nav: {
+            idle: glassOnly("{colors.fg}", "{colors.fg.muted}"),
+            selected: glassy("accent", { base: "{colors.fg}" }),
+            chosen: glassy("fill", { base: "transparent" }),
           },
           // A recess's shade and the light on its lip (EMBOSSED_SHADOW): black
           // and white at what each mode can show — a white card takes little
@@ -235,39 +369,37 @@ const system = createSystem(
             // (0.171.2, the user: "All buttons should be the same style and
             // color as the header buttons. I like those the best"). `tile`
             // for a tile, whose face is the panel's in every other palette;
-            // `face` for what has none of its own there — an outline button,
-            // a lit light's tile under its colour.
-            tile: {
-              value: {
-                base: "{colors.bg.panel}",
-                ...Object.fromEntries(
-                  EMBOSSED.map((p) => [`_${p}`, "{colors.gray.subtle}"]),
-                ),
-              },
-            },
-            face: {
-              value: {
-                base: "transparent",
-                ...Object.fromEntries(
-                  EMBOSSED.map((p) => [`_${p}`, "{colors.gray.subtle}"]),
-                ),
-              },
-            },
+            // `face` for what has none of its own there — an outline button
+            // (and, through `lit.mix`, a lit light's tile under its colour).
+            // Glass where the cards are glass (Apple Home): a tile glass on
+            // the card's glass, and an outline button, which has no outline
+            // there, iOS's translucent fill.
+            tile: glassy("tile", {
+              base: "{colors.bg.panel}",
+              ...Object.fromEntries(
+                EMBOSSED.map((p) => [`_${p}`, "{colors.gray.subtle}"]),
+              ),
+            }),
+            face: glassy("fill", {
+              base: "transparent",
+              ...Object.fromEntries(
+                EMBOSSED.map((p) => [`_${p}`, "{colors.gray.subtle}"]),
+              ),
+            }),
             // The floor of a tile pressed into its card (lib/floatingSurface's
             // TILE_WELL: an Unraid container's or VM's, which is no button):
             // the wells' own colour where things are pressed in (Embossed) —
             // a step off the card's in both modes, since on a floor of the
             // card's own colour the shade is lost, as on the dial's — and
             // the panel's in every other palette, where such a tile is an
-            // outlined card.
-            well: {
-              value: {
-                base: "{colors.bg.panel}",
-                ...Object.fromEntries(
-                  EMBOSSED.map((p) => [`_${p}`, "{colors.bg.muted}"]),
-                ),
-              },
-            },
+            // outlined card; glass, as a tile is, where the cards are glass
+            // (Apple Home), whose tiles have no outline.
+            well: glassy("tile", {
+              base: "{colors.bg.panel}",
+              ...Object.fromEntries(
+                EMBOSSED.map((p) => [`_${p}`, "{colors.bg.muted}"]),
+              ),
+            }),
             // And the floor of a well that has no colour of its own to be
             // pressed into — an outline badge's: the wells' colour where
             // things are pressed in, clear in every other palette.
@@ -315,13 +447,28 @@ const system = createSystem(
             // secondarySystemGroupedBackground, the Settings app's groups on
             // black; the user's pick in 0.71, replacing #23242b), Chakra's own
             // panel white in light mode. Another palette's card in dark mode
-            // (`neutral.card`).
-            surface: {
-              value: {
-                _light: "{colors.bg.panel}",
-                _dark: "{colors.neutral.card}",
-              },
-            },
+            // (`neutral.card`), and glass over the wallpaper, by day and by
+            // night, where the cards are glass (Apple Home).
+            surface: glassy("card", {
+              _light: "{colors.bg.panel}",
+              _dark: "{colors.neutral.card}",
+            }),
+            // What floats over the page and must hide what is under it — the
+            // header's and the nav's menus: the cards' colour, but where the
+            // cards are glass a glass nearly opaque.
+            float: glassy("float", { base: "{colors.bg.surface}" }),
+            // What closes a card over its own content — a cut /home card's
+            // foot (index.css): the cards' colour, and clear where they are
+            // glass, whose foot would be a second pane of it (the rows under
+            // it are hidden instead).
+            cover: glassOnly("transparent", "{colors.bg.surface}"),
+            // A well's floor — Chakra's `bg.muted` (100 / 900) — and in a
+            // glass palette iOS's translucent fill, a step off the glass
+            // under it.
+            muted: glassy("fill", {
+              _light: "{colors.gray.100}",
+              _dark: "{colors.gray.900}",
+            }),
           },
           // The text: Chakra's black in light mode, the palette's ink.
           fg: {
@@ -333,20 +480,37 @@ const system = createSystem(
             },
           },
           border: {
-            // The 1px edge every card and both floating navs share.
-            surface: {
-              value: {
-                _light: "{colors.gray.200}",
-                _dark: "{colors.gray.700}",
-              },
+            // The 1px edge every card and both floating navs share — where
+            // they are glass (Apple Home), a hairline of light.
+            surface: glassy("edge", {
+              _light: "{colors.gray.200}",
+              _dark: "{colors.gray.700}",
+            }),
+          },
+        },
+        // What lies behind the page where it is a wallpaper (Apple Home):
+        // components/Wallpaper's image, by day and by night. None elsewhere.
+        gradients: {
+          wallpaper: {
+            value: {
+              base: "none",
+              ...Object.fromEntries(
+                GLASS.flatMap((p) => {
+                  const { light, dark } = PALETTES[p].glass!.wallpaper;
+                  return [
+                    [`_${p}Light`, wallpaperImage(light)],
+                    [`_${p}Dark`, wallpaperImage(dark)],
+                  ];
+                }),
+              ),
             },
           },
         },
         shadows: {
           // The shade under every card and both floating navs (lib/
           // floatingSurface's SURFACE_SHADOW): Chakra's `lg`, none in a
-          // palette that draws them by their outline alone, and the recess
-          // in one that presses them into the page.
+          // palette that draws them by their outline alone or as glass, and
+          // the recess in one that presses them into the page.
           surface: {
             value: {
               base: "{shadows.lg}",
@@ -354,6 +518,7 @@ const system = createSystem(
               ...Object.fromEntries(
                 EMBOSSED.map((p) => [`_${p}`, EMBOSSED_SHADOW]),
               ),
+              ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "none"])),
             },
           },
           // That recess's halves on their own (lib/floatingSurface's
@@ -397,6 +562,7 @@ const system = createSystem(
               base: "{shadows.lg}",
               ...Object.fromEntries(OUTLINED.map((p) => [`_${p}`, "none"])),
               ...Object.fromEntries(EMBOSSED.map((p) => [`_${p}`, RAISED_BAR])),
+              ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "none"])),
             },
           },
           // The shade inside the top edge of anything held down (lib/press):
@@ -414,12 +580,14 @@ const system = createSystem(
         },
         // The outline of a tile or an outline button: none where buttons
         // stand up (Embossed), as the header's own have none — "Let's get
-        // rid of the borders actually" (0.171.2).
+        // rid of the borders actually" (0.171.2) — nor where they are glass
+        // (Apple Home), whose tiles and buttons are a fill alone.
         borderWidths: {
           edge: {
             value: {
               base: "1px",
               ...Object.fromEntries(EMBOSSED.map((p) => [`_${p}`, "0px"])),
+              ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "0px"])),
             },
           },
         },

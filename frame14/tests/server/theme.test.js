@@ -43,7 +43,7 @@ describe("the panels' theme (0.146.0)", () => {
       expect(theme.setMode(mode)).toBe(true);
       expect(theme.state().mode).toBe(mode);
     }
-    for (const palette of ["slate", "outlines", "embossed", "gray"]) {
+    for (const palette of ["slate", "outlines", "embossed", "apple", "gray"]) {
       expect(theme.setPalette(palette)).toBe(true);
       expect(theme.state().palette).toBe(palette);
     }

@@ -37,6 +37,7 @@ import {
 import { useNavItems } from "../lib/navLayout";
 import { pageOf } from "../lib/pagePath";
 import { WITH_RAIL } from "../lib/navPlace";
+import { onGlass } from "../lib/themePalettes";
 import { ArrangingVeil } from "./ArrangingVeil";
 import { NavMoreMenu } from "./NavMoreMenu";
 
@@ -60,7 +61,10 @@ const LOCAL_ONLY_PATHS = new Set([
 // 20px icons on a phone and a little larger wherever the type scale grows.
 // The selected entry has no fill (the subtle tab's is cleared): its icon and
 // label are the full foreground against the others' muted grey, and that alone
-// says which view is on screen.
+// says which view is on screen — but where the palette is the Home app's
+// (Apple Home, 0.188.0) the others are white and the selected one is the
+// Home app's orange on a pill of iOS's fill, as its tab bar's: the theme's
+// `nav` colours, which are the rule's everywhere else.
 function entryCss(placement: "bar" | "rail"): SystemStyleObject {
   const inBar = placement === "bar";
   return {
@@ -75,13 +79,22 @@ function entryCss(placement: "bar" | "rail"): SystemStyleObject {
     gap: "1",
     textStyle: inBar ? { base: "xs", md: "sm" } : undefined,
     _icon: { boxSize: { base: "5", md: "1.375rem" } },
-    _selected: { bg: "transparent", color: "fg" },
+    color: "nav.idle",
+    _selected: { bg: "nav.chosen", color: "nav.selected" },
     // Held, an entry is pushed into the bar's floor, where things are
     // pressed in (Embossed, 0.171.3: the cards' recess — "depress when
     // button pressing", asked of a bar that stood up then and kept now it is
     // pressed in itself, 0.172.0; the shadow is none elsewhere, where an
     // entry only goes in — the tabs recipe's press).
     "&[data-pressing]": { boxShadow: "recess" },
+    // Where the selected entry wears a pill (Apple Home), it is a capsule,
+    // as iOS 26's tab bar's is: a rounded box that size, in from the
+    // rail's ends, is no corner of the rail's.
+    ...onGlass({
+      rounded: "full",
+      _first: { rounded: "full" },
+      _last: { rounded: "full" },
+    }),
   };
 }
 

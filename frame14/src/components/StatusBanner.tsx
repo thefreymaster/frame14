@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Center, Grid, HStack, Image, Text } from "@chakra-ui/react";
 import { FROST, NAV_SURFACE_TINT } from "../lib/floatingSurface";
 import { watchHeaderFit } from "../lib/headerFit";
+import { onGlass } from "../lib/themePalettes";
 import { PHONE_MEDIA } from "../lib/homeLayout";
 import {
   HEADER_CLEARANCE,
@@ -34,6 +35,21 @@ const FIT_CSS = {
     { display: "none" },
   '&[data-header-fit="bare"] [data-header-install]': { display: "none" },
 } as const;
+
+// Where the header is the Home app's (Apple Home, 0.188.0, the user's
+// screenshot of it): its buttons are one glass capsule, as the Home app's
+// cluster at its top right is — the cards' glass with their edge, the
+// buttons clear inside it. Nothing in any other palette, where each button
+// has its own face.
+const BUTTON_CLUSTER = onGlass({
+  bg: "bg.surface",
+  borderWidth: "1px",
+  borderColor: "border.surface",
+  rounded: "full",
+  p: "0.1875rem",
+  gap: "0",
+  "& button": { bg: "transparent" },
+});
 
 /**
  * On a phone everything is at the right end (0.176.1, the user: "Top nav on
@@ -201,7 +217,7 @@ export function StatusBanner({
           Frame14
         </Text>
       </HStack>
-      <HStack ref={buttons} gap="xs" data-header-buttons>
+      <HStack ref={buttons} gap="xs" data-header-buttons css={BUTTON_CLUSTER}>
         {voice}
         {chat}
         {refresh}

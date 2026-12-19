@@ -8,6 +8,7 @@ import { LandscapeNav } from "./LandscapeNav";
 import { DoorbellCard } from "./DoorbellCard";
 import { useDesktop } from "../hooks/useDesktop";
 import { StatusBanner } from "./StatusBanner";
+import { Wallpaper } from "./Wallpaper";
 import { VoiceAssistButton } from "./VoiceAssistButton";
 import { ChatButton } from "./ChatButton";
 import { VoiceAssistOverlay } from "./VoiceAssistOverlay";
@@ -134,6 +135,8 @@ export function Layout() {
 
   return (
     <>
+      {/* Behind everything, where the palette has one (Apple Home). */}
+      <Wallpaper />
       <SocketViewListener />
       <ScreenListener />
 

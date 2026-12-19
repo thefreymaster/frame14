@@ -60,3 +60,22 @@ test("an unknown path is the app, not a 404", async ({ request }) => {
   expect(res.status()).toBe(200);
   expect(await res.text()).toContain("<title>Frame14</title>");
 });
+
+// 0.187.3: a browser's own stored copy of the page answered /fresh with an
+// old build after an update, and a page in a missing script's place was kept
+// by the worker as the script (routes/page.js).
+test("the page is never kept by the browser itself, at any address", async ({ request }) => {
+  for (const address of ["/", "/home", "/fresh/lights?step=1&why=version", "/some/deep/link"]) {
+    const res = await request.get(address);
+    expect(res.status(), address).toBe(200);
+    expect(res.headers()["cache-control"], address).toBe("no-store");
+    expect(res.headers()["etag"], address).toBeUndefined();
+    expect(res.headers()["last-modified"], address).toBeUndefined();
+  }
+});
+
+test("a bundle file that isn't there is a 404, not the page", async ({ request }) => {
+  const res = await request.get("/assets/index-DIHn1xYc.js");
+  expect(res.status()).toBe(404);
+  expect(await res.text()).not.toContain("<title>Frame14</title>");
+});

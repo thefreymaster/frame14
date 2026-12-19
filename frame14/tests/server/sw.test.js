@@ -93,8 +93,8 @@ function worker(serve, { routes = true } = {}) {
     asked,
     log,
     /** The kept files' paths, in the worker's one cache. */
-    kept: () => [...(stores.get("frame14-v5") ?? new Map()).keys()].sort(),
-    keptPage: async (key = "/") => (await cacheOf("frame14-v5").match(key))?.text(),
+    kept: () => [...(stores.get("frame14-v6") ?? new Map()).keys()].sort(),
+    keptPage: async (key = "/") => (await cacheOf("frame14-v6").match(key))?.text(),
     async install() {
       const e = { waiting: [], waitUntil(p) { this.waiting.push(p); }, routes: null };
       if (routes) e.addRoutes = vi.fn(async (list) => void (e.routes = list));
@@ -160,10 +160,10 @@ describe("installing", () => {
     const { routes } = await sw.install();
     const from = (pathname, mode) =>
       routes.find((r) => r.condition.urlPattern.pathname === pathname && r.condition.requestMode === mode)?.source;
-    expect(from("/", "navigate")).toEqual({ cacheName: "frame14-v5" });
-    expect(from("/home", "navigate")).toEqual({ cacheName: "frame14-v5" });
-    expect(from("/assets/*")).toEqual({ cacheName: "frame14-v5" });
-    expect(from("/favicon-96x96.png")).toEqual({ cacheName: "frame14-v5" });
+    expect(from("/", "navigate")).toEqual({ cacheName: "frame14-v6" });
+    expect(from("/home", "navigate")).toEqual({ cacheName: "frame14-v6" });
+    expect(from("/assets/*")).toEqual({ cacheName: "frame14-v6" });
+    expect(from("/favicon-96x96.png")).toEqual({ cacheName: "frame14-v6" });
     // The health check ("/api", which every launch asks) with the rest.
     expect(from("/api")).toBe("network");
     expect(from("/api/*")).toBe("network");
@@ -228,8 +228,56 @@ describe("installing", () => {
     const sw = worker(() => { throw new TypeError("no network"); });
     await expect(sw.install()).resolves.toBeDefined();
     sw.stores.set("frame14-v4", new Map([["/", new Response("old")]]));
+    // v5, 0.186.0 to 0.187.2's: possibly holding a page under a script's
+    // name (0.187.3).
+    sw.stores.set("frame14-v5", new Map([["/assets/index-a.js", new Response(pageOf("a"), { headers: { "content-type": "text/html" } })]]));
     await sw.activate();
     expect([...sw.stores.keys()]).not.toContain("frame14-v4");
+    expect([...sw.stores.keys()]).not.toContain("frame14-v5");
+  });
+});
+
+// 0.187.3: until then the server answered a bundle file it didn't have —
+// the one an older kept page names — with the page itself, 200 and
+// text/html, and the worker kept that under the script's name.
+describe("a page where a file should be", () => {
+  const asPage = (name) => new Response(pageOf(name), { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+
+  it("is never kept as the file, and the page naming it isn't kept either", async () => {
+    let now = "a";
+    const sw = worker((path) => {
+      // A server that answers a file it hasn't got with its page.
+      if (now === "b" && path === "/assets/index-b.js") return asPage("b");
+      return build(now)(path);
+    });
+    await sw.install();
+    now = "b";
+    expect(await sw.ask()).toBe("offline");
+    expect(sw.kept()).not.toContain("/assets/index-b.js");
+    // The launch still has the page it can run.
+    expect(await sw.keptPage()).toBe(pageOf("a"));
+    expect(sw.kept()).toContain("/assets/index-a.js");
+  });
+
+  it("is passed on for a file asked for, but not kept, and one kept that way is asked for again", async () => {
+    let poisoned = true;
+    const sw = worker((path) => {
+      if (path === "/assets/hls-x.js") return poisoned ? asPage("a") : new Response("hls", { status: 200 });
+      return build("a")(path);
+    });
+    await sw.install();
+    const first = sw.get("/assets/hls-x.js");
+    expect((await first.response).status).toBe(200);
+    await first.settled();
+    expect(sw.kept()).not.toContain("/assets/hls-x.js");
+
+    // One an older worker kept under the cache's name: a miss, replaced by the file.
+    sw.stores.get("frame14-v6").set("/assets/hls-x.js", asPage("a"));
+    poisoned = false;
+    const again = sw.get("/assets/hls-x.js");
+    expect(await (await again.response).text()).toBe("hls");
+    await again.settled();
+    expect(await (await sw.stores.get("frame14-v6").get("/assets/hls-x.js").clone()).text()).toBe("hls");
   });
 });
 

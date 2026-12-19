@@ -550,6 +550,38 @@ test.describe("the Settings page", () => {
       await expect(page.getByText("Refresh automatically")).toHaveCount(0);
       await expect(page.getByRole("switch", { name: /refresh/i })).toHaveCount(0);
     });
+
+    // 0.187.3: after the update of 2026-12-18 an iPhone and a Mac reloaded
+    // themselves through /fresh thousands of times — the once-only guard in
+    // session storage didn't hold across the navigation, and the page came
+    // back the old build each time. The count travels in the address now.
+    test("with its session's memory lost at every load, it reloads itself three times in a row at most, then asks (0.187.3)", async ({ page }) => {
+      await page.addInitScript(() => sessionStorage.clear());
+      await page.route("**/api", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), version: "9.9.9" } });
+      });
+      const fresh: string[] = [];
+      page.on("framenavigated", (frame) => {
+        if (frame !== page.mainFrame()) return;
+        const url = new URL(frame.url());
+        if (url.pathname.startsWith("/fresh")) fresh.push(url.pathname + url.search);
+      });
+      await page.goto("/lights");
+      await expect(page.getByText("New version available")).toBeVisible();
+      // Steps one to three, each for the version; the fourth refused, and the
+      // page stays on what it has, asking.
+      expect(fresh).toEqual([
+        "/fresh/lights?step=1&why=version",
+        "/fresh/lights?step=2&why=version",
+        "/fresh/lights?step=3&why=version",
+      ]);
+      await page.waitForTimeout(1000);
+      expect(fresh).toHaveLength(3);
+      expect(new URL(page.url()).pathname).toBe("/lights");
+      // The address says nothing of it once the page is up.
+      expect(new URL(page.url()).search).toBe("");
+    });
   });
 
   // A card that folds clips what it holds, so a row can't be let out of it.

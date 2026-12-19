@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.187.3
+
+- Fixed: the app no longer gets stuck reloading itself after an update. On a phone or a browser that had Frame14 open while the add-on updated, the page could reload itself over and over — dozens of times a second, for anything from a few seconds to several minutes — and an iPhone's Home Screen app sat on the logo with the logo jumping; a reload brought back the old version each time. The browser no longer keeps a copy of the page of its own (the app's offline copy is the only one), so a reload always brings the version that is installed; and should the app ever reload itself three times in a row all the same, it stops there and shows the "New version available" notice with its Refresh button instead.
+- Fixed: a file of the app that the add-on no longer has is answered "not found", where it was answered with the page itself, which a device could keep in the script's place and then never run.
+- Changed: the add-on's log has a `[fresh]` line each time a device reloads the app itself — why (a new version, a sign-in, a script that couldn't be loaded, the add-on restarting, another device's Refresh, a tap), how many times running, and what kind of device — at most twenty a minute.
+
 ## 0.187.2
 
 - Changed: a thermostat's target temperature now goes down to 50°, where it stopped at 60°. The dial's arc runs from 50° to 85°, and the − button lowers the target a degree at a time to 50°.

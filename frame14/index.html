@@ -105,7 +105,12 @@
         // A page whose script can't be had (0.186.0): the service worker
         // answers a launch with the page it has kept, and should that page
         // ever name a file that is gone, nothing would run to put it right.
-        // Once, then, to the server's own (lib/shell's /fresh).
+        // Once, then, to the server's own (lib/shell's /fresh) — and, like
+        // every reload of the app's own, not past MAX_STEPS in a row, counted
+        // in the address (0.187.3): the session storage this guard keeps
+        // didn't always survive the navigation. lib/shell holds the same
+        // number (its test reads this one).
+        var MAX_STEPS = 3;
         addEventListener(
           "error",
           function (e) {
@@ -117,8 +122,16 @@
             } catch (err) {
               return;
             }
+            var path = location.pathname;
+            var fresh = /^\/fresh(\/|$)/.test(path);
+            var step = 1;
+            if (fresh) {
+              step = (parseInt(new URLSearchParams(location.search).get("step") || "", 10) || 0) + 1;
+              path = path.replace(/^\/fresh/, "") || "/";
+            }
+            if (step > MAX_STEPS) return;
             location.replace(
-              "/fresh" + (location.pathname === "/" ? "" : location.pathname),
+              "/fresh" + (path === "/" ? "" : path) + "?step=" + step + "&why=script",
             );
           },
           true,

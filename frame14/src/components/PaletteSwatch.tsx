@@ -1,5 +1,9 @@
 import { Box } from "@chakra-ui/react";
-import { PALETTES, type ThemePalette } from "../lib/themePalettes";
+import {
+  PALETTES,
+  wallpaperImage,
+  type ThemePalette,
+} from "../lib/themePalettes";
 
 /**
  * A palette as a round chip for the Display card's Colors control: a light
@@ -11,16 +15,19 @@ import { PALETTES, type ThemePalette } from "../lib/themePalettes";
  * An outlined palette (Outlines, whose scale is gray's) is what it draws: an
  * empty ring, `data-outlined`. An embossed one (Embossed, gray's scale too)
  * likewise: a dimple, `data-embossed` — one flat step with the shade inside
- * its top edge and the light inside its lower one.
+ * its top edge and the light inside its lower one. And a glass one (Apple
+ * Home, gray's scale too) is its wallpaper, `data-glass`: the day's, whose
+ * glows are its colours at their clearest.
  */
 export function PaletteSwatch({ palette }: { palette: ThemePalette }) {
-  const { scale, outlined, embossed } = PALETTES[palette];
+  const { scale, outlined, embossed, glass } = PALETTES[palette];
   return (
     <Box
       aria-hidden
       data-palette-swatch={palette}
       data-outlined={outlined ? "" : undefined}
       data-embossed={embossed ? "" : undefined}
+      data-glass={glass ? "" : undefined}
       boxSize="3.5"
       flexShrink={0}
       rounded="full"
@@ -28,9 +35,11 @@ export function PaletteSwatch({ palette }: { palette: ThemePalette }) {
       borderColor={outlined ? scale["400"] : "border.emphasized"}
       bgColor={embossed ? scale["300"] : undefined}
       bgImage={
-        outlined || embossed
-          ? undefined
-          : `linear-gradient(135deg, ${scale["300"]} 50%, ${scale["600"]} 50%)`
+        glass
+          ? wallpaperImage(glass.wallpaper.light)
+          : outlined || embossed
+            ? undefined
+            : `linear-gradient(135deg, ${scale["300"]} 50%, ${scale["600"]} 50%)`
       }
       boxShadow={
         embossed

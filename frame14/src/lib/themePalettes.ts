@@ -39,14 +39,26 @@
 // some body to it, so its page isn't gray's near-white or near-black: a
 // deeper off-white by day under the cards' white, and by night a charcoal
 // with the cards darker than it, the one palette where they are.
+//
+// Apple Home (0.188.0, the user: "create a new theme that looks like the
+// Apple home app") is a way of drawing as well: gray's scale, and the page
+// a wallpaper — a warm wash with soft glows, dimmed by night as the Home
+// app dims its own — with the cards and the navs glass over it, the
+// wallpaper's colour through them and no shade cast (`glass`). Its tiles
+// are glass too, and a tile that is on is white, its words dark, as the
+// Home app's are; its buttons and wells are iOS's translucent fills, with
+// no outline; and its corners are rounder, still concentric. The page's own
+// colour (`paper` / `ink`) is what lies under the wallpaper — the splash's,
+// the header's frost and an overscroll's — a quiet neutral like the others.
 
-export type ThemePalette = "gray" | "slate" | "outlines" | "embossed";
+export type ThemePalette = "gray" | "slate" | "outlines" | "embossed" | "apple";
 
 export const THEME_PALETTES: readonly ThemePalette[] = [
   "gray",
   "slate",
   "outlines",
   "embossed",
+  "apple",
 ];
 
 /**
@@ -102,6 +114,73 @@ export interface PaletteColors {
    * place of the one they cast, and in dark mode a `card` darker than `ink`.
    */
   embossed?: boolean;
+  /**
+   * The page is a wallpaper and the cards and the navs are glass over it
+   * (Apple Home): these materials, by day and by night, in place of the
+   * flat colours. `card` is then the glass as it shows over `ink`.
+   */
+  glass?: GlassMaterials;
+  /**
+   * Corners of its own, where they aren't the theme's: a tile's and a
+   * button's (`sm`, Chakra's 0.25rem elsewhere) and a card's and a nav's
+   * (`surface`, 0.75rem elsewhere). Still concentric: a tile's corner is no
+   * rounder than its card's less the card's padding (1rem, 0.75rem on a
+   * phone).
+   */
+  corners?: { sm: string; surface: string };
+}
+
+/** A material by day (Chakra's light mode) and by night (its dark mode). */
+export interface ByMode {
+  light: string;
+  dark: string;
+}
+
+/**
+ * A wallpaper: a wash from top to bottom, and soft glows of colour over it,
+ * each fading to nothing from where it is centred. Every colour is a hex,
+ * a glow's with its strength as alpha (#rrggbbaa).
+ */
+export interface Wallpaper {
+  wash: readonly string[];
+  glows: readonly { colour: string; at: string; size: string }[];
+}
+
+/**
+ * What a glass palette draws with. Colours are hexes, translucent ones with
+ * alpha (#rrggbbaa): every one lies over what is under it, as glass does.
+ */
+export interface GlassMaterials {
+  /** What lies behind the page (components/Wallpaper). */
+  wallpaper: { light: Wallpaper; dark: Wallpaper };
+  /** The cards and the navs (`bg.surface`): glass over the wallpaper. */
+  card: ByMode;
+  /** Their edge (`border.surface`): a hairline of light. */
+  edge: ByMode;
+  /** A tile that is a button while it's off (TILE_FACE): glass on glass. */
+  tile: ByMode;
+  /**
+   * iOS's translucent fill: a well's floor and a subtle button's face
+   * (Chakra's `bg.muted` and the gray palette's `subtle`), and an outline
+   * button's, which has no outline here.
+   */
+  fill: ByMode;
+  /** What floats over the page, a menu (`bg.float`): glass nearly opaque. */
+  float: ByMode;
+}
+
+/**
+ * A wallpaper as a CSS image: its glows, each a radial gradient fading to
+ * clear, over its wash, a linear gradient from top to bottom.
+ */
+export function wallpaperImage({ wash, glows }: Wallpaper): string {
+  return [
+    ...glows.map(
+      ({ colour, at, size }) =>
+        `radial-gradient(${size} at ${at}, ${colour}, transparent 70%)`,
+    ),
+    `linear-gradient(180deg, ${wash.join(", ")})`,
+  ].join(", ");
 }
 
 // Chakra's gray scale (Tailwind's zinc, with a #111 950).
@@ -178,6 +257,51 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
     ink: "#1f1f23",
     card: "#111113",
     embossed: true,
+  },
+  // Gray under glass, on a wallpaper. The wash runs warm at the top to cool
+  // at the foot, with an amber glow in the top corner, a rose one on the
+  // right and a blue one at the bottom: peach to sky by day, and by night
+  // the same, dimmed — dark enough that a card's faintest words read on the
+  // glass wherever it lies (themePalettes.test). The glass is iOS's: a
+  // dark material by night and a white one by day, a tile a step off it (a
+  // little lighter by night, a little greyer by day, so a white tile that is
+  // on stands out from both), and the system's tertiary fill for wells and
+  // buttons.
+  apple: {
+    label: "Apple Home",
+    scale: GRAY_SCALE,
+    paper: "#f4f1f1",
+    ink: "#17151a",
+    card: "#1a1a1d",
+    glass: {
+      wallpaper: {
+        light: {
+          wash: ["#f8dcc8", "#ece2ec", "#d9e4f7"],
+          glows: [
+            { colour: "#ffbb88b3", at: "12% 0%", size: "90% 60%" },
+            { colour: "#ffb3cc80", at: "100% 32%", size: "65% 45%" },
+            { colour: "#a3c2fa99", at: "40% 100%", size: "95% 55%" },
+          ],
+        },
+        dark: {
+          wash: ["#2c2019", "#19161a", "#10131c"],
+          glows: [
+            { colour: "#c9844a3d", at: "12% 0%", size: "90% 60%" },
+            { colour: "#a0527338", at: "100% 32%", size: "65% 45%" },
+            { colour: "#3a5c9c4d", at: "40% 100%", size: "95% 55%" },
+          ],
+        },
+      },
+      card: { light: "#ffffff73", dark: "#1c1c1ea6" },
+      edge: { light: "#ffffff8c", dark: "#ffffff1a" },
+      tile: { light: "#76768029", dark: "#ffffff14" },
+      fill: { light: "#7676801f", dark: "#7676803d" },
+      float: { light: "#f9f9f9f5", dark: "#2c2c2ef5" },
+    },
+    // Rounder, as iOS's are: a card's is its tile's plus the card's padding
+    // (1rem), so the two stay concentric — and on a phone, whose cards'
+    // padding is 0.75rem, a tile is a little less round than its card.
+    corners: { sm: "0.75rem", surface: "1.75rem" },
   },
 };
 

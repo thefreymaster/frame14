@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PaletteSwatch } from "../../src/components/PaletteSwatch";
-import { PALETTES, THEME_PALETTES } from "../../src/lib/themePalettes";
+import { PALETTES, THEME_PALETTES, wallpaperImage } from "../../src/lib/themePalettes";
 import { renderWithProviders } from "./helpers/render";
 
 // jsdom gives a hex back as rgb().
@@ -20,6 +20,19 @@ const ruleBorderWidth = (el: Element) => {
   return undefined;
 };
 
+// A property as the element's own rules give it, read from the stylesheet
+// emotion wrote: jsdom keeps no multi-layer gradient in a computed style.
+const ruleValue = (el: Element, property: string) => {
+  for (const sheet of Array.from(document.styleSheets)) {
+    for (const rule of Array.from(sheet.cssRules)) {
+      if (rule instanceof CSSStyleRule && rule.style.getPropertyValue(property) && el.matches(rule.selectorText)) {
+        return rule.style.getPropertyValue(property);
+      }
+    }
+  }
+  return "";
+};
+
 describe("PaletteSwatch", () => {
   it("shows each palette's own tint: a light and a dark mid step, a different chip per palette (0.164.0)", () => {
     const { container } = renderWithProviders(
@@ -36,6 +49,8 @@ describe("PaletteSwatch", () => {
       if (PALETTES[palette].outlined) return image;
       // A dimple, not a split chip: told apart by its shade (below).
       if (PALETTES[palette].embossed) return getComputedStyle(chip as Element).boxShadow;
+      // A wallpaper, not a split chip (below).
+      if (PALETTES[palette].glass) return image;
       expect(image, palette).toContain(rgb(PALETTES[palette].scale["300"]));
       expect(image, palette).toContain(rgb(PALETTES[palette].scale["600"]));
       return image;
@@ -82,5 +97,32 @@ describe("PaletteSwatch", () => {
     expect(getComputedStyle(gray).boxShadow).not.toContain("inset");
     // A filled chip's hairline edge, not the ring's.
     expect(ruleBorderWidth(dimple)).toBe("1px");
+  });
+
+  it("shows Apple Home as what it draws: its wallpaper, glows over a wash, not gray's chip again (0.188.0)", () => {
+    const { container } = renderWithProviders(
+      <>
+        <PaletteSwatch palette="gray" />
+        <PaletteSwatch palette="apple" />
+      </>,
+    );
+    const chip = container.querySelector('[data-palette-swatch="apple"]') as Element;
+    const gray = container.querySelector('[data-palette-swatch="gray"]') as Element;
+    expect(chip).toHaveAttribute("data-glass");
+    expect(chip).not.toHaveAttribute("data-outlined");
+    expect(chip).not.toHaveAttribute("data-embossed");
+    expect(gray).not.toHaveAttribute("data-glass");
+    // The day's wallpaper, whose glows are its colours at their clearest:
+    // a radial gradient a glow over the wash's linear one, in its colours
+    // (which the sheet gives back as rgb()).
+    const day = PALETTES.apple.glass!.wallpaper.light;
+    const drawn = ruleValue(chip, "background-image");
+    expect(drawn.match(/radial-gradient\(/g)).toHaveLength(day.glows.length);
+    expect(drawn).toContain("linear-gradient(180deg");
+    for (const stop of day.wash) expect(drawn).toContain(rgb(stop));
+    expect(wallpaperImage(day)).toContain(day.wash[0]);
+    expect(ruleValue(gray, "background-image")).not.toContain("radial-gradient");
+    // A filled chip's hairline edge, not the ring's.
+    expect(ruleBorderWidth(chip)).toBe("1px");
   });
 });

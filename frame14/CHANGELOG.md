@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.188.0
+
+- Added: an **Apple Home** colour theme, in Settings › Display › Colors (the frames') and Settings › Device › Appearance (a phone's or laptop's own). It draws the dashboard the way Apple's Home app does: the page is a wallpaper — a warm wash with soft glows of amber, rose and blue, pastel by day and dimmed by night — and the cards and the navigation are frosted glass over it, the wallpaper showing through, with no shadow under them. The tiles are glass too, and a tile that is on turns white with dark words, as the Home app's do: a light that is on (tinted faintly with its colour, its brightness still filling it), and a thermostat or fan that is running, inside its coloured ring. Grey buttons, wells and badges are iOS's translucent fills with no outline, the menus are an almost solid glass so the page doesn't show through them, and the corners are rounder, a tile's following its card's curve. The other themes look as they did.
+- Changed: the Colors choices sit a little closer together on a laptop and the frame, so all five, Apple Home's two words among them, fit the Display card.
+
 ## 0.187.2
 
 - Changed: a thermostat's target temperature now goes down to 50°, where it stopped at 60°. The dial's arc runs from 50° to 85°, and the − button lowers the target a degree at a time to 50°.

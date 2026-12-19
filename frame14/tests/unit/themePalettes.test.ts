@@ -9,6 +9,7 @@ import {
   THEME_PALETTES,
   isThemePalette,
   paletteOf,
+  wallpaperImage,
   type PaletteColors,
 } from "../../src/lib/themePalettes";
 
@@ -59,15 +60,33 @@ const TINT_CHROMA_MAX = 0.03;
 const PAPER_CHROMA_MAX = 0.008;
 
 // The palettes whose cards stand on their page with a colour of their own.
-// Outlines' are the page's (0.166.0) and Embossed's are pressed into it
-// (0.168.0), so the rules about a card on its page aren't theirs.
+// Outlines' are the page's (0.166.0), Embossed's are pressed into it
+// (0.168.0) and Apple Home's are glass over a wallpaper (0.188.0), so the
+// rules about a card on its page aren't theirs.
 const FILLED = THEME_PALETTES.filter(
-  (name) => !PALETTES[name].outlined && !PALETTES[name].embossed,
+  (name) =>
+    !PALETTES[name].outlined && !PALETTES[name].embossed && !PALETTES[name].glass,
 );
 
+// A translucent colour (#rrggbbaa) laid over an opaque one, as the browser
+// paints it: the hex of what shows.
+function over(top: string, under: string) {
+  const alpha = top.length === 9 ? parseInt(top.slice(7, 9), 16) / 255 : 1;
+  return (
+    "#" +
+    [1, 3, 5]
+      .map((i) => {
+        const t = parseInt(top.slice(i, i + 2), 16);
+        const u = parseInt(under.slice(i, i + 2), 16);
+        return Math.round(t * alpha + u * (1 - alpha)).toString(16).padStart(2, "0");
+      })
+      .join("")
+  );
+}
+
 describe("the palettes", () => {
-  it("are gray, slate, outlines and embossed, each a whole scale of colours", () => {
-    expect(THEME_PALETTES).toEqual(["gray", "slate", "outlines", "embossed"]);
+  it("are gray, slate, outlines, embossed and apple, each a whole scale of colours", () => {
+    expect(THEME_PALETTES).toEqual(["gray", "slate", "outlines", "embossed", "apple"]);
     expect(FILLED).toEqual(["gray", "slate"]);
     for (const name of THEME_PALETTES) {
       expect(Object.keys(PALETTES[name].scale)).toEqual([...PALETTE_STEPS]);
@@ -78,6 +97,7 @@ describe("the palettes", () => {
     expect(isThemePalette("slate")).toBe(true);
     expect(isThemePalette("outlines")).toBe(true);
     expect(isThemePalette("embossed")).toBe(true);
+    expect(isThemePalette("apple")).toBe(true);
     expect(isThemePalette("neon")).toBe(false);
     // Sand was one until 0.169.0 ("Get rid of the sand theme").
     expect(isThemePalette("sand")).toBe(false);
@@ -213,6 +233,113 @@ describe("the palettes", () => {
     expect(contrast(scale["400"], ink), "muted text on the page by night").toBeGreaterThan(5.5);
     // No other palette is embossed.
     expect(THEME_PALETTES.filter((name) => PALETTES[name].embossed)).toEqual(["embossed"]);
+  });
+
+  // 0.188.0, the user: "create a new theme that looks like the Apple home app".
+  describe("Apple Home", () => {
+    const apple = PALETTES.apple;
+    const glass = apple.glass!;
+    // Every point of a wallpaper a card can lie over: each stop of its wash,
+    // and each glow at its strongest over each stop.
+    const points = (mode: "light" | "dark") => {
+      const { wash, glows } = glass.wallpaper[mode];
+      return wash.flatMap((stop) => [stop, ...glows.map((g) => over(g.colour, stop))]);
+    };
+    const onCard = (mode: "light" | "dark") => points(mode).map((p) => over(glass.card[mode], p));
+    const least = (text: string, grounds: string[]) => Math.min(...grounds.map((g) => contrast(text, g)));
+
+    it("is gray's scale under glass on a wallpaper: neither outlined nor pressed in, with corners of its own", () => {
+      expect(apple.label).toBe("Apple Home");
+      expect(apple.scale).toEqual(PALETTES.gray.scale);
+      expect(apple.outlined).toBeUndefined();
+      expect(apple.embossed).toBeUndefined();
+      expect(THEME_PALETTES.filter((name) => PALETTES[name].glass)).toEqual(["apple"]);
+      expect(THEME_PALETTES.filter((name) => PALETTES[name].corners)).toEqual(["apple"]);
+    });
+
+    it("draws with glass: every material translucent, by day and by night, the wallpaper's wash opaque under its glows", () => {
+      for (const material of ["card", "edge", "tile", "fill", "float"] as const) {
+        for (const mode of ["light", "dark"] as const) {
+          const colour = glass[material][mode];
+          expect(colour, `${material} ${mode}`).toMatch(/^#[0-9a-f]{8}$/i);
+          const alpha = parseInt(colour.slice(7), 16) / 255;
+          expect(alpha, `${material} ${mode}`).toBeGreaterThan(0);
+          expect(alpha, `${material} ${mode}`).toBeLessThan(1);
+        }
+      }
+      for (const mode of ["light", "dark"] as const) {
+        const { wash, glows } = glass.wallpaper[mode];
+        for (const stop of wash) expect(stop, mode).toMatch(/^#[0-9a-f]{6}$/i);
+        for (const glow of glows) expect(glow.colour, mode).toMatch(/^#[0-9a-f]{8}$/i);
+        // As CSS: a radial gradient a glow, fading to clear, over the wash.
+        const image = wallpaperImage(glass.wallpaper[mode]);
+        expect(image.match(/radial-gradient\(/g)).toHaveLength(glows.length);
+        expect(image).toMatch(/, linear-gradient\(180deg, [^)]*\)$/);
+        for (const glow of glows) expect(image).toContain(`${glow.colour}, transparent 70%`);
+      }
+      // A menu must hide what is under it: nearly opaque.
+      for (const mode of ["light", "dark"] as const) {
+        expect(parseInt(glass.float[mode].slice(7), 16) / 255).toBeGreaterThan(0.9);
+      }
+    });
+
+    it("keeps a card's words readable on the glass wherever it lies on the wallpaper, by night and by day", () => {
+      const { scale, ink } = apple;
+      // By night: fg (50), fg.muted (400) and the cards' faintest (500).
+      expect(least(scale["50"], onCard("dark")), "text by night").toBeGreaterThan(13);
+      expect(least(scale["400"], onCard("dark")), "muted text by night").toBeGreaterThan(5.5);
+      expect(least(scale["500"], onCard("dark")), "subtle text by night").toBeGreaterThan(3);
+      // By day: the ink and fg.muted (600).
+      expect(least(ink, onCard("light")), "text by day").toBeGreaterThan(13);
+      expect(least(scale["600"], onCard("light")), "muted text by day").toBeGreaterThan(5.5);
+      // And straight on the wallpaper — a page's own title — still read.
+      expect(least(scale["50"], points("dark")), "text on the wallpaper by night").toBeGreaterThan(9);
+      expect(least(ink, points("light")), "text on the wallpaper by day").toBeGreaterThan(10);
+      expect(least(scale["400"], points("dark")), "muted text on the wallpaper by night").toBeGreaterThan(4);
+      expect(least(scale["600"], points("light")), "muted text on the wallpaper by day").toBeGreaterThan(4.5);
+    });
+
+    it("sets a tile off its card, and a tile that is on — white — off both", () => {
+      for (const mode of ["light", "dark"] as const) {
+        const cards = onCard(mode);
+        const tiles = cards.map((c) => over(glass.tile[mode], c));
+        const steps = cards.map((c, i) => contrast(c, tiles[i]));
+        expect(Math.min(...steps), `an off tile on its card, ${mode}`).toBeGreaterThan(1.15);
+        // A lit tile is white: off the card, and off an off tile.
+        expect(least("#ffffff", cards), `a lit tile on its card, ${mode}`).toBeGreaterThan(1.05);
+        expect(least("#ffffff", tiles), `a lit tile beside an off one, ${mode}`).toBeGreaterThan(1.1);
+        // A well a step off its card too.
+        const wells = cards.map((c) => over(glass.fill[mode], c));
+        expect(Math.min(...cards.map((c, i) => contrast(c, wells[i]))), `a well, ${mode}`).toBeGreaterThan(1.1);
+      }
+      // A lit tile's words are dark on its white: fg (900) and fg.muted (600).
+      expect(contrast(apple.scale["900"], "#ffffff")).toBeGreaterThan(15);
+      expect(contrast(apple.scale["600"], "#ffffff")).toBeGreaterThan(7);
+    });
+
+    it("has a page colour that is the wallpaper's own middle, for the splash before it and the header's frost", () => {
+      const middle = (mode: "light" | "dark") => {
+        const { wash } = glass.wallpaper[mode];
+        return wash[Math.floor(wash.length / 2)];
+      };
+      expect(contrast(apple.ink, middle("dark"))).toBeLessThan(1.1);
+      expect(contrast(apple.paper, middle("light"))).toBeLessThan(1.15);
+      // `card` is the glass as it shows over the ink.
+      expect(apple.card).toBe(over(glass.card.dark, apple.ink));
+    });
+
+    it("has rounder corners that are still concentric: a tile's no rounder than its card's less a card's padding", () => {
+      const { sm, surface } = apple.corners!;
+      const rems = (v: string) => parseFloat(v);
+      expect(sm).toMatch(/^[\d.]+rem$/);
+      expect(surface).toMatch(/^[\d.]+rem$/);
+      // Rounder than the theme's own: 0.25rem and 0.75rem.
+      expect(rems(sm)).toBeGreaterThan(0.25);
+      expect(rems(surface)).toBeGreaterThan(0.75);
+      // A card's padding: 1rem above a phone, 0.75rem on one.
+      expect(rems(sm)).toBeLessThanOrEqual(rems(surface) - 1);
+      expect(rems(sm)).toBeLessThanOrEqual(rems(surface) - 0.75);
+    });
   });
 
   it("are what the launch splash paints before the bundle (index.html's copies)", () => {

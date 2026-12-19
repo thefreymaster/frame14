@@ -109,8 +109,10 @@ test.describe("the Settings page", () => {
       // A change reaches the frames live.
       await colors.getByText("Embossed", { exact: true }).click();
       await expect(frame.locator("html")).toHaveAttribute("data-palette", "embossed");
-      // Sand, a palette until 0.169.0, is offered no more.
-      await expect(colors.getByRole("radio")).toHaveCount(4);
+      // Sand, a palette until 0.169.0, is offered no more; Apple Home is,
+      // since 0.188.0.
+      await expect(colors.getByRole("radio")).toHaveCount(5);
+      await expect(colors.getByRole("radio", { name: "Apple Home" })).toHaveCount(1);
       await expect(colors.getByText("Sand", { exact: true })).toHaveCount(0);
     } finally {
       await other.close();
@@ -221,8 +223,9 @@ test.describe("the Settings page", () => {
       expect((await shadow(nav)).shade).toBeGreaterThan(0);
 
       // The palettes, each its swatch over its name, inside the card: a
-      // desktop's half-width one here, a phone's below.
-      await expect(colors.getByRole("radio")).toHaveCount(4);
+      // desktop's half-width one here, a phone's below — five since Apple
+      // Home (0.188.0), its name two words.
+      await expect(colors.getByRole("radio")).toHaveCount(5);
       expect(await overflow()).toBeLessThanOrEqual(0);
 
       await colors.getByText("Embossed", { exact: true }).click();

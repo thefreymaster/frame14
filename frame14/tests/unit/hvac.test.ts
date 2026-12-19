@@ -286,10 +286,18 @@ describe("tileRing", () => {
     expect(off.slice(1)).toEqual(on.slice(1));
   });
 
-  it("is the theme's tile either way: its face's colour and its edge's width", () => {
-    for (const on of [true, false]) {
-      expect(tileRing(on, "red")).toMatchObject({ bg: "emboss.tile", borderWidth: "edge" });
-    }
+  it("is the theme's tile off, and its lit tile on: its face's colour and its edge's width, and on its words", () => {
+    expect(tileRing(false, "red")).toMatchObject({ bg: "emboss.tile", borderWidth: "edge" });
+    expect(tileRing(false, "red")).not.toHaveProperty("color");
+    // On, the theme's `lit` face and words (0.188.0): white with dark words
+    // in Apple Home, the tile's own face and the page's words elsewhere.
+    expect(tileRing(true, "red")).toMatchObject({
+      bg: "lit.face",
+      borderWidth: "edge",
+      color: "lit.fg",
+      "--chakra-colors-fg": "colors.lit.fg",
+      "--chakra-colors-fg-muted": "colors.lit.muted",
+    });
   });
 
   it("lists what the tile casts after the ring: the layer that is nothing outside Embossed, and the recess's lip while held", () => {
@@ -313,7 +321,13 @@ describe("tileRing", () => {
     expect(on.isolation).toBe("isolate");
   });
 
-  it("names what the tile animates, for its transition list", () => {
-    expect(TILE_RING_TWEENS.map(([property]) => property)).toEqual(["box-shadow", "border-color", "border-radius"]);
+  it("names what the tile animates, for its transition list — its face and words with its ring", () => {
+    expect(TILE_RING_TWEENS.map(([property]) => property)).toEqual([
+      "box-shadow",
+      "border-color",
+      "border-radius",
+      "background-color",
+      "color",
+    ]);
   });
 });

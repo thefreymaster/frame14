@@ -13,7 +13,12 @@ import { useEntity } from "../hooks/useEntity";
 import { useLightToggle } from "../hooks/useLightToggle";
 import { useLongPress } from "../hooks/useLongPress";
 import { callLightService } from "../lib/callService";
-import { TILE_HELD, TILE_RAISED } from "../lib/floatingSurface";
+import {
+  LIT_INK,
+  LIT_MIX,
+  TILE_HELD,
+  TILE_RAISED,
+} from "../lib/floatingSurface";
 import {
   brightnessPct,
   lightColor,
@@ -41,6 +46,7 @@ const SWIPE_LOCK_PX = 8;
 const COLOUR_TWEENS: Tween[] = [
   ["background-color", "300ms"],
   ["border-color", "300ms"],
+  ["color", "300ms"],
 ];
 const SWIPE_MIN_PCT = 1;
 
@@ -231,13 +237,16 @@ export function LightControl({
       // (Embossed), and gone in while it is held — the header's buttons'
       // colour there, and no outline. Lit, the light's colour over that
       // face: over nothing in any other palette, where `emboss.face` is
-      // clear and this is the colour at 12% as it always was.
+      // clear and this is the colour at 12% as it always was — and where
+      // a tile that is on is white (Apple Home), over white, its words
+      // dark (LIT_MIX, LIT_INK: the face and words above elsewhere).
       {...TILE_RAISED}
       bg={
         color
-          ? `color-mix(in srgb, ${rgba(color, 1)} 12%, var(--chakra-colors-emboss-face))`
+          ? `color-mix(in srgb, ${rgba(color, 1)} 12%, ${LIT_MIX})`
           : TILE_RAISED.bg
       }
+      {...(color ? LIT_INK : {})}
       borderColor={color ? rgba(color, 0.45) : undefined}
       cursor="pointer"
       focusVisibleRing="outside"

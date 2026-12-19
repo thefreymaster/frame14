@@ -94,7 +94,9 @@ export function NavMoreMenu({
           <Menu.Content
             minW="12rem"
             p={NAV_PAD}
-            bg="bg.surface"
+            // The cards' colour, but what floats over the page must hide it:
+            // where the cards are glass (Apple Home), a glass nearly opaque.
+            bg="bg.float"
             borderWidth="1px"
             borderColor="border.surface"
             rounded="surface"

@@ -179,8 +179,8 @@ export type CornerFinding = {
 /**
  * Rounded boxes nested in rounded boxes whose corner is rounder than
  * concentric with the container's (0.145.4): an inset outline's radius is the
- * container's less the gap between them, never less than `sm` (a quarter rem)
- * here — plus the box's own ring, its border and an inset ring shadow, since a
+ * container's less the gap between them, never less than `sm` (the theme's
+ * own: a quarter rem, three in Apple Home's rounder corners) — plus the box's own ring, its border and an inset ring shadow, since a
  * ring keeps its width round the corner only with its inner edge that much
  * less round (0.149.0: a lit thermostat tile is `sm` + its 0.25rem ring). Pills and circles are left out, and so are corners too far from the
  * container's to read against it (a gap past twice the two radii). Each
@@ -189,8 +189,10 @@ export type CornerFinding = {
  */
 export function cornersRounderThanConcentric(page: Page): Promise<CornerFinding[]> {
   return page.evaluate(() => {
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const floor = 0.25 * rem;
+    const root = getComputedStyle(document.documentElement);
+    const rem = parseFloat(root.fontSize);
+    // The theme's `sm`, in rem ("0.25rem"; Apple Home's is rounder).
+    const floor = parseFloat(root.getPropertyValue("--chakra-radii-sm")) * rem;
     const corners = (cs: CSSStyleDeclaration) =>
       [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map(
         (v) => parseFloat(v) || 0,

@@ -133,6 +133,27 @@ describe("the frames' theme", () => {
     expect(html.dataset.palette).toBe("embossed");
   });
 
+  it("wears Apple Home like any palette: stored, sent, and on <html>, a frame's and a remote's own (0.188.0)", async () => {
+    stubSystem(false);
+    localStorage.setItem("theme-palette", "apple");
+    const { getTheme, setThemePalette, setLocalThemePalette } = await load("frame");
+    expect(getTheme().frames.palette).toBe("apple");
+    expect(html.dataset.palette).toBe("apple");
+    sock.handlers.get("theme_palette")?.("gray");
+    expect(html.dataset.palette).toBe("gray");
+    setThemePalette("apple");
+    expect(sock.emit).toHaveBeenCalledWith("theme_palette", "apple");
+    expect(localStorage.getItem("theme-palette")).toBe("apple");
+    expect(html.dataset.palette).toBe("apple");
+    // A remote's own, kept on it and never sent.
+    const sent = sock.emit.mock.calls.length;
+    setLocalThemePalette("gray");
+    setLocalThemePalette("apple");
+    expect(localStorage.getItem("local-theme-palette")).toBe("apple");
+    expect(getTheme().local.palette).toBe("apple");
+    expect(sock.emit.mock.calls.length).toBe(sent);
+  });
+
   // 0.176.0, the user: "Make embossed theme the default theme going
   // forward". Going forward: what was picked before is kept, Gray too.
   it("is Embossed until a palette is picked, and a Gray that was picked stays Gray", async () => {

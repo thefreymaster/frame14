@@ -108,13 +108,22 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background: var(--chakra-colors-bg-surface);
+  /* The card's colour (the theme's `bg.cover`): clear where the cards are
+     glass (Apple Home), whose foot would otherwise be a second pane of it,
+     the rows under it showing through — they are hidden instead (below). */
+  background: var(--chakra-colors-bg-cover);
   border-radius: 0 0 calc(var(--chakra-radii-surface) - 1px)
     calc(var(--chakra-radii-surface) - 1px);
 }
 
 .home-card-foot[hidden] {
   display: none;
+}
+
+/* The rows under the cut (inert) are unseen: under the foot where it is
+   the card's colour, and hidden where it is clear. */
+.home-card[data-fit-cut] [data-fit-row][inert] {
+  visibility: hidden;
 }
 
 .home-card-more {

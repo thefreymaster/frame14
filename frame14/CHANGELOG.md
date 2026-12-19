@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.188.2
+
+- Changed: the Apple Home theme's wallpaper is a blue to teal gradient: blue at the top fading to teal at the bottom, sky blue to aqua by day and navy to a dark teal by night, with a soft blue glow in the top corner and a teal one at the bottom. It was a warm wash of amber, rose and blue.
+
 ## 0.188.1
 
 - Fixed: the app no longer reloads itself over and over after an update, or once more as an iPhone's Home Screen app opens, on a network that blocks Cloudflare's Web Analytics script — an ad-blocking DNS such as AdGuard. Behind Cloudflare every page carries that script, and when it couldn't be loaded the app took the failure for its own script's and asked the server for the page again; on a quick device it did so again and again, the logo jumping for minutes. It now answers only for its own script. This is what 0.187.3 set out to fix and did not.

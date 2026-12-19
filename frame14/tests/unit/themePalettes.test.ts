@@ -286,6 +286,28 @@ describe("the palettes", () => {
       }
     });
 
+    // 0.188.2, the user: "Replace the gradient with a blue to teal gradient"
+    // (a warm wash of amber, rose and blue until then).
+    it("has a wallpaper that runs blue at the top to teal at the foot, its glows blue and teal, by day and by night", () => {
+      const BLUE = [235, 275];
+      const TEAL = [180, 205];
+      const within = (hex: string, [from, to]: number[]) => {
+        const { hue } = tint(hex.slice(0, 7));
+        return hue >= from && hue <= to;
+      };
+      for (const mode of ["light", "dark"] as const) {
+        const { wash, glows } = glass.wallpaper[mode];
+        expect(within(wash[0], BLUE), `${mode} top ${wash[0]}`).toBe(true);
+        expect(within(wash[wash.length - 1], TEAL), `${mode} foot ${wash[wash.length - 1]}`).toBe(true);
+        // Every stop between, and every glow, blue, teal or in between: no warm colour.
+        for (const colour of [...wash, ...glows.map((g) => g.colour)]) {
+          expect(within(colour, [TEAL[0], BLUE[1]]), `${mode} ${colour}`).toBe(true);
+        }
+        // A colour, not a gray: each stop's chroma past a gray's.
+        for (const stop of wash) expect(tint(stop).chroma, `${mode} ${stop}`).toBeGreaterThan(0.02);
+      }
+    });
+
     it("keeps a card's words readable on the glass wherever it lies on the wallpaper, by night and by day", () => {
       const { scale, ink } = apple;
       // By night: fg (50), fg.muted (400) and the cards' faintest (500).

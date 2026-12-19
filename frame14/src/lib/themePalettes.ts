@@ -42,8 +42,8 @@
 //
 // Apple Home (0.188.0, the user: "create a new theme that looks like the
 // Apple home app") is a way of drawing as well: gray's scale, and the page
-// a wallpaper — a warm wash with soft glows, dimmed by night as the Home
-// app dims its own — with the cards and the navs glass over it, the
+// a wallpaper — blue to teal (0.188.2), dimmed by night as the Home app
+// dims its own — with the cards and the navs glass over it, the
 // wallpaper's colour through them and no shade cast (`glass`). Its tiles
 // are glass too, and a tile that is on is white, its words dark, as the
 // Home app's are; its buttons and wells are iOS's translucent fills, with
@@ -265,11 +265,13 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
     card: "#111113",
     embossed: true,
   },
-  // Gray under glass, on a wallpaper. The wash runs warm at the top to cool
-  // at the foot, with an amber glow in the top corner, a rose one on the
-  // right and a blue one at the bottom: peach to sky by day, and by night
-  // the same, dimmed — dark enough that a card's faintest words read on the
-  // glass wherever it lies (themePalettes.test). The glass is iOS's: a
+  // Gray under glass, on a wallpaper. The wash runs blue at the top to teal
+  // at the foot (0.188.2, the user: "Replace the gradient with a blue to
+  // teal gradient"; a warm wash of amber, rose and blue until then), with a
+  // blue glow in the top corner and a teal one at the foot: sky blue to aqua
+  // by day, and by night navy to a dark teal — dark enough that a card's
+  // faintest words read on the glass wherever it lies (themePalettes.test).
+  // The glass is iOS's: a
   // dark material by night and a white one by day, a tile a step off it (a
   // little lighter by night, a little greyer by day, so a white tile that is
   // on stands out from both), and the system's tertiary fill for wells and
@@ -277,25 +279,23 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
   apple: {
     label: "Apple Home",
     scale: GRAY_SCALE,
-    paper: "#f4f1f1",
-    ink: "#17151a",
-    card: "#1a1a1d",
+    paper: "#e9edee",
+    ink: "#121b22",
+    card: "#191c1f",
     glass: {
       wallpaper: {
         light: {
-          wash: ["#f8dcc8", "#ece2ec", "#d9e4f7"],
+          wash: ["#cfe0fb", "#d4ebf0", "#c6ebe9"],
           glows: [
-            { colour: "#ffbb88b3", at: "12% 0%", size: "90% 60%" },
-            { colour: "#ffb3cc80", at: "100% 32%", size: "65% 45%" },
-            { colour: "#a3c2fa99", at: "40% 100%", size: "95% 55%" },
+            { colour: "#9cc2ff8c", at: "15% 0%", size: "90% 60%" },
+            { colour: "#88dcd88c", at: "85% 100%", size: "95% 60%" },
           ],
         },
         dark: {
-          wash: ["#2c2019", "#19161a", "#10131c"],
+          wash: ["#12284a", "#0e2331", "#0a2b2c"],
           glows: [
-            { colour: "#c9844a3d", at: "12% 0%", size: "90% 60%" },
-            { colour: "#a0527338", at: "100% 32%", size: "65% 45%" },
-            { colour: "#3a5c9c4d", at: "40% 100%", size: "95% 55%" },
+            { colour: "#2f6fd64d", at: "15% 0%", size: "90% 60%" },
+            { colour: "#19a1a038", at: "85% 100%", size: "95% 60%" },
           ],
         },
       },

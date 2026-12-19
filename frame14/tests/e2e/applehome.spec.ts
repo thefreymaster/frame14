@@ -98,7 +98,7 @@ test.describe("the Apple Home theme", () => {
 
     await wear(page, "apple");
     // The wallpaper: fixed under everything, the whole screen, its glows
-    // over its wash.
+    // over its wash — blue at the top to teal at the foot.
     await expect(wallpaper).toHaveCount(1);
     const wall = await wallpaper.evaluate((el) => {
       const cs = getComputedStyle(el);
@@ -108,7 +108,8 @@ test.describe("the Apple Home theme", () => {
     expect(wall).toMatchObject({ position: "fixed", z: "-1" });
     expect(wall.w).toBe(wall.vw);
     expect(wall.h).toBe(wall.vh);
-    expect(wall.image.match(/radial-gradient\(/g)).toHaveLength(3);
+    // Two glows, blue and teal (0.188.2; three warm ones before).
+    expect(wall.image.match(/radial-gradient\(/g)).toHaveLength(2);
     expect(wall.image).toContain("linear-gradient(");
 
     // A card: glass — the wallpaper through it —, no shade, a hairline of

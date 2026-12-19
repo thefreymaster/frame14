@@ -359,13 +359,13 @@ describe("the palettes", () => {
       expect(onGlass({ rounded: "full" })).toEqual({ _apple: { rounded: "full" } });
     });
 
-    it("sets a tile off its card, and a tile that is on off both — a light's white, a thermostat's or fan's white by day and dark by night", () => {
+    it("sets a tile off its card, and a tile that is on — white — off both", () => {
       for (const mode of ["light", "dark"] as const) {
         const cards = onCard(mode);
         const tiles = cards.map((c) => over(glass.tile[mode], c));
         const steps = cards.map((c, i) => contrast(c, tiles[i]));
         expect(Math.min(...steps), `an off tile on its card, ${mode}`).toBeGreaterThan(1.15);
-        // A lit light's tile is white: off the card, and off an off tile.
+        // A lit tile is white: off the card, and off an off tile.
         expect(least("#ffffff", cards), `a lit tile on its card, ${mode}`).toBeGreaterThan(1.05);
         expect(least("#ffffff", tiles), `a lit tile beside an off one, ${mode}`).toBeGreaterThan(1.1);
         // A well a step off its card too.
@@ -375,17 +375,6 @@ describe("the palettes", () => {
       // A lit tile's words are dark on its white: fg (900) and fg.muted (600).
       expect(contrast(apple.scale["900"], "#ffffff")).toBeGreaterThan(15);
       expect(contrast(apple.scale["600"], "#ffffff")).toBeGreaterThan(7);
-      // A thermostat or fan that is on (`lit`, inside its ring): white by
-      // day, as a light's — and by night (0.188.3, "make the thermostats not
-      // white in dark mode") opaque and dark, a step under every off tile's
-      // glass, its words the page's own: fg (50) and fg.muted (400).
-      expect(glass.lit.light).toBe("#ffffff");
-      expect(glass.lit.dark).toMatch(/^#[0-9a-f]{6}$/i);
-      const offTiles = onCard("dark").map((c) => over(glass.tile.dark, c));
-      for (const tile of offTiles) expect(luminance(glass.lit.dark), tile).toBeLessThan(luminance(tile));
-      expect(least(glass.lit.dark, offTiles), "an on tile beside an off one, by night").toBeGreaterThan(1.15);
-      expect(contrast(apple.scale["50"], glass.lit.dark)).toBeGreaterThan(13);
-      expect(contrast(apple.scale["400"], glass.lit.dark)).toBeGreaterThan(5.5);
     });
 
     it("has a page colour that is the wallpaper's own middle, for the splash before it and the header's frost", () => {

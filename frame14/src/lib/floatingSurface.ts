@@ -137,22 +137,13 @@ export function tileFace(
  * white tile, its words dark, as the Home app's): the theme's `lit` tokens,
  * which are a tile's own colours in every other palette, so no tile names
  * the palette. LIT_FACE is an on thermostat's or fan's face (lib/hvac's
- * tileRing: a tile's own face elsewhere) — white by day, but dark by night
- * (0.188.3, the user: "make the thermostats not white in dark mode") — and
- * LIT_FACE_INK, spread on that tile, its words: dark by day, the page's own
- * by night. LIT_MIX is what a lit light's colour is mixed over
- * (LightControl: white by day and by night here, `emboss.face` elsewhere —
- * clear, or Embossed's buttons' colour); LIT_INK, spread on the light's
- * tile, its words. Each ink is the colour the words inherit and the `fg` /
- * `fg.muted` those that name one read (the page's own elsewhere, so a
- * no-op).
+ * tileRing: a tile's own face elsewhere); LIT_MIX is what a lit light's
+ * colour is mixed over (LightControl: `emboss.face` elsewhere — clear, or
+ * Embossed's buttons' colour); LIT_INK, spread on the tile, its words —
+ * the colour they inherit and the `fg` / `fg.muted` those that name one
+ * read (the page's own elsewhere, so a no-op).
  */
 export const LIT_FACE = "lit.face";
-export const LIT_FACE_INK = {
-  color: "lit.face.fg",
-  "--chakra-colors-fg": "colors.lit.face.fg",
-  "--chakra-colors-fg-muted": "colors.lit.face.muted",
-} as const;
 export const LIT_MIX = "var(--chakra-colors-lit-mix)";
 export const LIT_INK = {
   color: "lit.fg",

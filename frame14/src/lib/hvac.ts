@@ -3,7 +3,7 @@ import { PiFanFill } from "react-icons/pi";
 import type { HomeClimate } from "../hooks/useHomeData";
 import {
   LIT_FACE,
-  LIT_FACE_INK,
+  LIT_INK,
   TILE_DROP,
   TILE_EDGE,
   TILE_EDGE_WIDTH,
@@ -89,10 +89,8 @@ export const TILE_RING_WIDTH = "0.25rem";
  * shadows and one fades into the other.
  *
  * Where the theme draws a tile that is on as the Home app does (Apple Home,
- * 0.188.0) an on tile is white with dark words, its ring on that — by
- * day; by night it is a dark tile with the page's words (0.188.3):
- * LIT_FACE and LIT_FACE_INK, a tile's own face and words in every other
- * palette.
+ * 0.188.0) an on tile is white with dark words, its ring on that: LIT_FACE
+ * and LIT_INK, a tile's own face and words in every other palette.
  *
  * The tile animates all of it: hand TILE_RING_TWEENS to its `pressable`.
  */
@@ -100,7 +98,7 @@ export function tileRing(on: boolean, ring: string) {
   const rim = on ? `calc(${TILE_RING_WIDTH} - ${TILE_EDGE_WIDTH})` : "0px";
   return {
     bg: on ? LIT_FACE : TILE_FACE,
-    ...(on ? LIT_FACE_INK : {}),
+    ...(on ? LIT_INK : {}),
     borderWidth: TILE_EDGE,
     borderColor: on ? ring : undefined,
     boxShadow: `inset 0 0 0 ${rim} ${on ? ring : "transparent"}, ${TILE_DROP}`,
@@ -114,8 +112,8 @@ export function tileRing(on: boolean, ring: string) {
 
 /**
  * What a ringed tile animates as its ring comes and goes — and its face and
- * words, which change with it where an on tile has a face of its own (Apple
- * Home: white by day, dark by night) and stay as they are everywhere else.
+ * words, which change with it where an on tile is white (Apple Home) and
+ * stay as they are everywhere else.
  */
 export const TILE_RING_TWEENS: readonly Tween[] = [
   ["box-shadow", TILE_RING_MS],

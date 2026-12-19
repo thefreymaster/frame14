@@ -160,13 +160,6 @@ export interface GlassMaterials {
   /** A tile that is a button while it's off (TILE_FACE): glass on glass. */
   tile: ByMode;
   /**
-   * A thermostat's or fan's tile while it's on (LIT_FACE, inside its ring):
-   * white by day, as the Home app's, and by night a dark one (0.188.3, the
-   * user: "make the thermostats not white in dark mode") — opaque, a step
-   * darker than an off tile, its words the page's own.
-   */
-  lit: ByMode;
-  /**
    * iOS's translucent fill: a well's floor and a subtle button's face
    * (Chakra's `bg.muted` and the gray palette's `subtle`), and an outline
    * button's, which has no outline here.
@@ -281,9 +274,8 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
   // The glass is iOS's: a
   // dark material by night and a white one by day, a tile a step off it (a
   // little lighter by night, a little greyer by day, so a white tile that is
-  // on stands out from both — and a thermostat or fan that is on is a dark
-  // tile by night, under the off tiles' glass), and the system's tertiary
-  // fill for wells and buttons.
+  // on stands out from both), and the system's tertiary fill for wells and
+  // buttons.
   apple: {
     label: "Apple Home",
     scale: GRAY_SCALE,
@@ -310,9 +302,6 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
       card: { light: "#ffffff73", dark: "#1c1c1ea6" },
       edge: { light: "#ffffff8c", dark: "#ffffff1a" },
       tile: { light: "#76768029", dark: "#ffffff14" },
-      // iOS's own dark card (#1c1c1e) by night, picked over near-black and
-      // two greys closer to an off tile's glass.
-      lit: { light: "#ffffff", dark: "#1c1c1e" },
       fill: { light: "#7676801f", dark: "#7676803d" },
       float: { light: "#f9f9f9f5", dark: "#2c2c2ef5" },
       well: { light: "#ffffffb3", dark: "#00000047" },

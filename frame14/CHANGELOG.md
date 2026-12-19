@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.188.4
+
+- Changed: in the Apple Home theme's dark mode, a thermostat or fan that is on is a white tile with dark words again, as it was before 0.188.3.
+
 ## 0.188.3
 
 - Changed: in the Apple Home theme's dark mode, a thermostat or fan that is on is now a dark tile inside its coloured ring, with light words, instead of a white one. By day it stays white with dark words, as before; lights that are on are unchanged.

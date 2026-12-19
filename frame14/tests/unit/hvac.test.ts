@@ -289,16 +289,14 @@ describe("tileRing", () => {
   it("is the theme's tile off, and its lit tile on: its face's colour and its edge's width, and on its words", () => {
     expect(tileRing(false, "red")).toMatchObject({ bg: "emboss.tile", borderWidth: "edge" });
     expect(tileRing(false, "red")).not.toHaveProperty("color");
-    // On, the theme's `lit` face and its own words (0.188.0): in Apple Home
-    // white with dark words by day and dark with the page's words by night
-    // (0.188.3), the tile's own face and the page's words elsewhere — not a
-    // lit light's ink, which stays dark on its white tile.
+    // On, the theme's `lit` face and words (0.188.0): white with dark words
+    // in Apple Home, the tile's own face and the page's words elsewhere.
     expect(tileRing(true, "red")).toMatchObject({
       bg: "lit.face",
       borderWidth: "edge",
-      color: "lit.face.fg",
-      "--chakra-colors-fg": "colors.lit.face.fg",
-      "--chakra-colors-fg-muted": "colors.lit.face.muted",
+      color: "lit.fg",
+      "--chakra-colors-fg": "colors.lit.fg",
+      "--chakra-colors-fg-muted": "colors.lit.muted",
     });
   });
 

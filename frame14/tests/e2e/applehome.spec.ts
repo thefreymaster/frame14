@@ -71,6 +71,8 @@ const WHITE = [255, 255, 255, 1];
 // gray.900 and gray.50: the words on a lit tile here, and the page's own by night.
 const DARK_INK = [24, 24, 27, 1];
 const LIGHT_INK = [250, 250, 250, 1];
+// A thermostat's or fan's tile that is on, by night (#1c1c1e, 0.188.3).
+const LIT_NIGHT = [28, 28, 30, 1];
 
 test.describe("the Apple Home theme", () => {
   test.beforeEach(async ({ request }) => {
@@ -272,7 +274,7 @@ test.describe("the Apple Home theme", () => {
     expect(room).toBeCloseTo(floating.bottom + floating.height, 0);
   });
 
-  test("draws a thermostat that is on as a white tile inside its ring, its words dark", async ({ page }) => {
+  test("draws a thermostat or fan that is on as a dark tile inside its ring by night, its words the page's, and a white one with dark words by day", async ({ page }) => {
     await page.goto("/climate");
     const heating = page.getByRole("button", { name: /^1st Floor: / });
     const off = page.getByRole("button", { name: /^2nd Floor: 68°, Off/ });
@@ -281,15 +283,32 @@ test.describe("the Apple Home theme", () => {
     await expect(heating).toBeVisible();
     expect(near((await drawn(heating)).ink, LIGHT_INK)).toBe(true);
 
+    // By night (0.188.3, the user: "make the thermostats not white in dark
+    // mode"): iOS's dark card, opaque, the words the page's own. The ring
+    // fades in with the face: wait for it.
     await wear(page, "apple");
     await expect(heating).toBeVisible();
-    // The ring fades in with the face: wait for the white.
-    await expect.poll(async () => near((await drawn(heating)).face, WHITE)).toBe(true);
-    await expect.poll(async () => near((await drawn(heating)).ink, DARK_INK)).toBe(true);
+    await expect.poll(async () => near((await drawn(heating)).face, LIT_NIGHT)).toBe(true);
+    await expect.poll(async () => near((await drawn(heating)).ink, LIGHT_INK)).toBe(true);
     expect((await drawn(heating)).shadow).toContain("inset");
     const glass = await drawn(off);
     expect(near(glass.face, [255, 255, 255, 0.08]), glass.face).toBe(true);
     expect(glass.edge).toBe("0px");
+
+    // A fan that is on is the same tile.
+    await page.goto("/home");
+    await appUp(page);
+    const fan = page.getByRole("button", { name: "Living Room Ceiling Fan: 50%" });
+    await expect(fan).toBeVisible();
+    await expect.poll(async () => near((await drawn(fan)).face, LIT_NIGHT)).toBe(true);
+    await expect.poll(async () => near((await drawn(fan)).ink, LIGHT_INK)).toBe(true);
+
+    // By day, white with dark words, as the Home app's.
+    await page.goto("/climate");
+    await wear(page, "apple", "bright");
+    await expect(heating).toBeVisible();
+    await expect.poll(async () => near((await drawn(heating)).face, WHITE)).toBe(true);
+    await expect.poll(async () => near((await drawn(heating)).ink, DARK_INK)).toBe(true);
   });
 
   test("ends a card the board cuts short in its foot, with nothing under it showing through the glass", async ({ page, isMobile }) => {

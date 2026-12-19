@@ -76,6 +76,24 @@ function glassy(
   };
 }
 
+/**
+ * A value of the glass palettes' own by day and by night — a token's, where
+ * glassy's materials are hexes — and `otherwise` elsewhere.
+ */
+function glassByMode(light: string, dark: string, otherwise: string) {
+  return {
+    value: {
+      base: otherwise,
+      ...Object.fromEntries(
+        GLASS.flatMap((p) => [
+          [`_${p}Light`, light],
+          [`_${p}Dark`, dark],
+        ]),
+      ),
+    },
+  };
+}
+
 /** A value of the glass palettes' own, by day and by night alike. */
 function glassOnly(value: string, otherwise: string) {
   return {
@@ -323,13 +341,23 @@ const system = createSystem(
           },
           // A tile that is on, where the theme draws it so (Apple Home: a
           // white tile, its words dark, as the Home app's): an on
-          // thermostat's or fan's face (`face`; elsewhere a tile's own),
-          // what a lit light's colour is mixed over (`mix`; elsewhere
-          // `emboss.face`), and the words on either (`fg`, `muted`; elsewhere
-          // the page's own). lib/floatingSurface's LIT_FACE / LIT_MIX /
+          // thermostat's or fan's face (`face`; elsewhere a tile's own) —
+          // white by day and dark by night (0.188.3), its words with it
+          // (`face.fg`, `face.muted`) —, what a lit light's colour is mixed
+          // over (`mix`, white by night too; elsewhere `emboss.face`), and
+          // the words on that (`fg`, `muted`; elsewhere the page's own).
+          // lib/floatingSurface's LIT_FACE / LIT_FACE_INK / LIT_MIX /
           // LIT_INK.
           lit: {
-            face: glassOnly("{colors.white}", "{colors.emboss.tile}"),
+            face: {
+              DEFAULT: glassy("lit", { base: "{colors.emboss.tile}" }),
+              fg: glassByMode("{colors.gray.900}", "{colors.fg}", "{colors.fg}"),
+              muted: glassByMode(
+                "{colors.gray.600}",
+                "{colors.fg.muted}",
+                "{colors.fg.muted}",
+              ),
+            },
             mix: glassOnly("{colors.white}", "{colors.emboss.face}"),
             fg: glassOnly("{colors.gray.900}", "{colors.fg}"),
             muted: glassOnly("{colors.gray.600}", "{colors.fg.muted}"),

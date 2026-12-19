@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.188.3
+
+- Changed: in the Apple Home theme's dark mode, a thermostat or fan that is on is now a dark tile inside its coloured ring, with light words, instead of a white one. By day it stays white with dark words, as before; lights that are on are unchanged.
+
 ## 0.188.2
 
 - Changed: the Apple Home theme's wallpaper is a blue to teal gradient: blue at the top fading to teal at the bottom, sky blue to aqua by day and navy to a dark teal by night, with a soft blue glow in the top corner and a teal one at the bottom. It was a warm wash of amber, rose and blue.

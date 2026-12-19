@@ -1,7 +1,7 @@
 /**
  * Geometry of the Nest-style arc: a 120° sweep across the top of a 100x100
  * viewBox, one tick per step of whatever scale it is given — the thermostat's
- * 60° to 85°, a degree a tick (THERMOSTAT_SCALE, the default), or a fan's 0 to
+ * 50° to 85°, a degree a tick (THERMOSTAT_SCALE, the default), or a fan's 0 to
  * 100% (FanControls' scale: a tick every 5%, a speed every 25%). Drawn by
  * components/ThermostatDial.tsx.
  */
@@ -14,7 +14,7 @@ export type ArcScale = {
   tick?: number;
 };
 
-export const THERMOSTAT_SCALE: ArcScale = { min: 60, max: 85, step: 1 };
+export const THERMOSTAT_SCALE: ArcScale = { min: 50, max: 85, step: 1 };
 export const ARC_MIN_TEMP = THERMOSTAT_SCALE.min;
 export const ARC_MAX_TEMP = THERMOSTAT_SCALE.max;
 const ARC_RADIUS = 44;

@@ -72,12 +72,13 @@ describe("ClimateControls' −/+ buttons", () => {
   it("turn the arc's marked tick to the new target, to slide there (0.149.0)", async () => {
     const { container } = renderWithProviders(<ClimateControls unit={unit()} />);
     const marker = () => container.querySelector<SVGLineElement>("[data-dial-marker]")!;
-    // 70° of 60–85° on the 120° arc from −150°: −102°.
-    expect(marker().style.transform).toBe("rotate(-102deg)");
+    const degrees = () => Number(/^rotate\((.+)deg\)$/.exec(marker().style.transform)?.[1]);
+    // 70° of 50–85° on the 120° arc from −150°: −81.4°.
+    expect(degrees()).toBeCloseTo(-150 + (20 / 35) * 120);
     await act(async () => {
       raise().click();
     });
-    expect(marker().style.transform).toBe("rotate(-97.2deg)");
+    expect(degrees()).toBeCloseTo(-78);
   });
 
   it("step down too", async () => {
@@ -94,9 +95,27 @@ describe("ClimateControls' −/+ buttons", () => {
   });
 
   it("stop at the dial's ends", () => {
-    renderWithProviders(<ClimateControls unit={unit({ targetTemp: 85 })} />);
+    const { unmount } = renderWithProviders(<ClimateControls unit={unit({ targetTemp: 85 })} />);
     expect(raise()).toBeDisabled();
     expect(lower()).toBeEnabled();
+    unmount();
+    renderWithProviders(<ClimateControls unit={unit({ targetTemp: 50 })} />);
+    expect(lower()).toBeDisabled();
+    expect(raise()).toBeEnabled();
+  });
+
+  it("go below 60°, down to 50° (0.187.2)", async () => {
+    renderWithProviders(<ClimateControls unit={unit({ targetTemp: 60 })} />);
+    expect(lower()).toBeEnabled();
+    await act(async () => {
+      lower().click();
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(800);
+    });
+    expect(calls.callClimateService).toHaveBeenCalledWith("climate.first_floor", "set_temperature", {
+      temperature: 59,
+    });
   });
 
   it("aren't there while the unit is off or only fanning", () => {

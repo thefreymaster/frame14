@@ -31,7 +31,7 @@ const RING_WIDTH = "0.25rem";
  * children. The ring breathes while the system is actively running.
  *
  * This is the one control left hand-drawn: no library slider is an arc. The
- * arc is the thermostat's 60–85° unless a `scale` says otherwise (FanControls
+ * arc is the thermostat's 50–85° unless a `scale` says otherwise (FanControls
  * puts a fan's 0–100% on it). Pass `control` and the arc becomes draggable —
  * tap or drag anywhere along it, committing on pointerup. `footer` sits along
  * the bottom of the face, under the readout, where the arc leaves the disc

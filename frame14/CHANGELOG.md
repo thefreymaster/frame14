@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.187.2
+
+- Changed: a thermostat's target temperature now goes down to 50°, where it stopped at 60°. The dial's arc runs from 50° to 85°, and the − button lowers the target a degree at a time to 50°.
+
 ## 0.187.1
 
 - Fixed: opening the app no longer shows the page popping in. When the app opens on the screen it was left on — or on a quick launch with no logo — the page now takes that screen's place whole and still, where it used to appear blank and fade and grow into place over a third of a second. On a slow connection, where the screen it was left on stays up a while, the page now replaces it the same way, with placeholders where its data hasn't come yet, rather than the logo flashing up and the cards rising into place. Moving to another page still eases in as before.

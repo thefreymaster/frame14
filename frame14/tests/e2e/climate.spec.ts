@@ -39,13 +39,14 @@ test.describe("the Climate page", () => {
     const dialog = page.getByRole("dialog");
     const marker = dialog.locator("[data-dial-marker]");
     await expect.poll(() => dialReading(dialog)).toBe("70°");
-    // 70° of 60–85° on the 120° arc from −150°.
+    const degrees = async () => Number(/^rotate\((.+)deg\)$/.exec(await marker.evaluate((el) => el.style.transform))?.[1]);
+    // 70° of 50–85° on the 120° arc from −150°.
     await expect(marker).toHaveCSS("transform", /^matrix/);
-    expect(await marker.evaluate((el) => el.style.transform)).toBe("rotate(-102deg)");
+    expect(await degrees()).toBeCloseTo(-150 + (20 / 35) * 120);
     await dialog.getByRole("button", { name: "Raise the target temperature" }).click();
     // Turning, not jumped: a transform transition runs to 71°'s angle.
     expect(await marker.evaluate((el) => el.getAnimations().map((a) => (a as CSSTransition).transitionProperty))).toContain("transform");
-    expect(await marker.evaluate((el) => el.style.transform)).toBe("rotate(-97.2deg)");
+    expect(await degrees()).toBeCloseTo(-78);
     await expect.poll(() => marker.evaluate((el) => el.getAnimations().length)).toBe(0);
     await expect.poll(() => dialReading(dialog)).toBe("71°");
   });

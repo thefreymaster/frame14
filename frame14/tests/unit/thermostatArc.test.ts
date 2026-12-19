@@ -13,13 +13,17 @@ import {
 } from "../../src/lib/thermostatArc";
 
 describe("the arc's scale", () => {
-  it("is the thermostat's 60–85°, a degree a step, by default", () => {
+  it("is the thermostat's 50–85°, a degree a step, by default (50 since 0.187.2)", () => {
+    expect(ARC_MIN_TEMP).toBe(50);
+    expect(ARC_MAX_TEMP).toBe(85);
     expect(tToValue(0)).toBe(ARC_MIN_TEMP);
     expect(tToValue(1)).toBe(ARC_MAX_TEMP);
-    expect(tToValue(0.5)).toBe(73); // 72.5 rounds up
-    expect(valueToT(60)).toBe(0);
+    expect(tToValue(0.5)).toBe(68); // 67.5 rounds up
+    expect(valueToT(50)).toBe(0);
+    expect(valueToT(55)).toBeCloseTo(5 / 35);
     expect(valueToT(85)).toBe(1);
-    expect(buildTicks(70)).toHaveLength(26);
+    expect(buildTicks(70)).toHaveLength(36);
+    expect(buildTicks(70)[0].value).toBe(50);
     expect(buildTicks(70).filter((t) => t.active).map((t) => t.value)).toEqual([70]);
   });
 
@@ -54,7 +58,7 @@ describe("the arc's scale", () => {
 
 describe("the marked tick (0.149.0)", () => {
   it("is turned to its value along the 120° arc, −150° to −30°", () => {
-    expect(valueToDegrees(60)).toBeCloseTo(-150);
+    expect(valueToDegrees(50)).toBeCloseTo(-150);
     expect(valueToDegrees(85)).toBeCloseTo(-30);
     expect(valueToDegrees(50, FAN_SCALE)).toBeCloseTo(-90);
   });

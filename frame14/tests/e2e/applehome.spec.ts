@@ -67,6 +67,44 @@ const drawn = (el: Locator) =>
 
 const rem = (page: Page) => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
 
+/** The theme's `sm` corner, in px. */
+const smOf = (page: Page) =>
+  page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    return parseFloat(root.getPropertyValue("--chakra-radii-sm")) * parseFloat(root.fontSize);
+  });
+
+/**
+ * How wide a tile's ring is as drawn: its border, and the widest inset
+ * shadow with no offset or blur in a colour that shows.
+ */
+function ringWidth(look: { shadow: string; edge: string }): number {
+  let widest = 0;
+  for (const layer of look.shadow.split(/,(?![^(]*\))/)) {
+    if (!layer.includes("inset")) continue;
+    const colour = /^(rgba?\([^)]*\)|color\([^)]*\))/.exec(layer.trim())?.[1] ?? "";
+    if (colour && parse(colour)[3] === 0) continue;
+    const [x, y, blur, spread] = (layer.match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+    if (!x && !y && !blur) widest = Math.max(widest, spread ?? 0);
+  }
+  return parseFloat(look.edge) + widest;
+}
+
+/** A tile's corner, and the one concentric with the card it lies in: the card's less the gap at its nearer side, never under `sm`. */
+const cornerInCard = (tile: Locator, sm: number) =>
+  tile.evaluate((node, sm) => {
+    // The tile is a Card too: its card is the next one out.
+    const card = node.parentElement!.closest(".chakra-card__root")!;
+    const t = node.getBoundingClientRect();
+    const c = card.getBoundingClientRect();
+    const gap = Math.min(t.left - c.left, c.right - t.right);
+    const outer = parseFloat(getComputedStyle(card).borderTopLeftRadius);
+    return {
+      corner: parseFloat(getComputedStyle(node).borderTopLeftRadius),
+      concentric: Math.max(sm, outer - gap),
+    };
+  }, sm);
+
 const WHITE = [255, 255, 255, 1];
 // gray.900 and gray.50: the words on a lit tile here, and the page's own by night.
 const DARK_INK = [24, 24, 27, 1];
@@ -272,24 +310,50 @@ test.describe("the Apple Home theme", () => {
     expect(room).toBeCloseTo(floating.bottom + floating.height, 0);
   });
 
-  test("draws a thermostat that is on as a white tile inside its ring, its words dark", async ({ page }) => {
+  test("draws a thermostat or fan that is on as a white tile with no ring, its words dark, its corner concentric with its card", async ({ page, isMobile }) => {
     await page.goto("/climate");
     const heating = page.getByRole("button", { name: /^1st Floor: / });
     const off = page.getByRole("button", { name: /^2nd Floor: 68°, Off/ });
+    const fan = page.locator('[data-card="fan"] button[aria-label^="Living Room Ceiling Fan: "]');
 
     await wear(page, "gray");
     await expect(heating).toBeVisible();
     expect(near((await drawn(heating)).ink, LIGHT_INK)).toBe(true);
+    // Every other palette keeps the ring (0.188.5 took it from Apple Home's
+    // alone), on a corner at `sm` and the ring's width rounder.
+    await expect.poll(async () => ringWidth(await drawn(heating))).toBeGreaterThan(3);
+    const graySm = await smOf(page);
+    expect((await drawn(heating)).corner).toBeCloseTo(graySm + 0.25 * (await rem(page)), 0);
 
     await wear(page, "apple");
     await expect(heating).toBeVisible();
-    // The ring fades in with the face: wait for the white.
+    // The face turns white with a transition: wait for it.
     await expect.poll(async () => near((await drawn(heating)).face, WHITE)).toBe(true);
     await expect.poll(async () => near((await drawn(heating)).ink, DARK_INK)).toBe(true);
-    expect((await drawn(heating)).shadow).toContain("inset");
+    // No ring (0.188.5, the user: "remove the borders for the thermostat and
+    // fan cards when in Apple home theme"): the white says it's on.
+    await expect.poll(async () => ringWidth(await drawn(heating))).toBe(0);
     const glass = await drawn(off);
     expect(near(glass.face, [255, 255, 255, 0.08]), glass.face).toBe(true);
     expect(glass.edge).toBe("0px");
+    // Concentric with the card, as an offset shell is ("like a 3d print"):
+    // the card's corner less the gap, never under `sm` — rounder than `sm`
+    // on a phone, whose card has less padding; on and off alike.
+    const sm = await smOf(page);
+    for (const tile of [heating, off]) {
+      const { corner, concentric } = await cornerInCard(tile, sm);
+      expect(corner, await tile.getAttribute("aria-label") ?? "").toBeCloseTo(concentric, 0);
+      if (isMobile) expect(corner).toBeGreaterThan(sm + 2);
+    }
+
+    // A fan that's on, the same (Home's Fans card: no fans page).
+    await page.goto("/home");
+    await appUp(page);
+    await expect(fan).toHaveCount(1);
+    await expect.poll(async () => near((await drawn(fan)).face, WHITE)).toBe(true);
+    await expect.poll(async () => ringWidth(await drawn(fan))).toBe(0);
+    const { corner, concentric } = await cornerInCard(fan, sm);
+    expect(corner).toBeCloseTo(concentric, 0);
   });
 
   test("ends a card the board cuts short in its foot, with nothing under it showing through the glass", async ({ page, isMobile }) => {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.188.5
+
+- Changed: in the Apple Home theme, a thermostat or fan that is on is a white tile with no coloured ring around it, as the Home app draws it; its mode still shows in its icon and status line. Every other theme keeps the ring.
+- Fixed: in the Apple Home theme on a phone, the thermostat and fan tiles' corners now follow the card's corner around them, with the same gap all the way round, where they were a little less round.
+
 ## 0.188.4
 
 - Changed: in the Apple Home theme's dark mode, a thermostat or fan that is on is a white tile with dark words again, as it was before 0.188.3.

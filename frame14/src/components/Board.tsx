@@ -12,7 +12,7 @@ import { IoClose } from "react-icons/io5";
 import { LuChevronDown } from "react-icons/lu";
 import { BoardFrame } from "../lib/boardFrame";
 import * as Modal from "./Modal";
-import { DARK_RAISED, SURFACE_SHADOW } from "../lib/floatingSurface";
+import { CARD_TILE_CORNER, DARK_RAISED, SURFACE_SHADOW } from "../lib/floatingSurface";
 import { pressable } from "../lib/press";
 import { SectionTitle } from "./SectionTitle/SectionTitle";
 import { Well } from "./Well";
@@ -70,7 +70,9 @@ function writeOpen(key: string | undefined, open: boolean) {
  * shared with the floating side rail); tiles inside a card use the smaller
  * `sm`, so none is rounder than its card: concentric with it, as an inset
  * outline is — the card's radius less the gap, which here is always `sm`
- * (0.145.4; corners.spec checks every page).
+ * (0.145.4; corners.spec checks every page). A thermostat's or fan's tile
+ * takes the card's `--tile-corner` instead (0.188.5): concentric to the
+ * pixel, which is rounder than `sm` only in Apple Home on a phone.
  *
  * Its 1px edge is the theme's `border.surface` (gray.700 in dark mode), the
  * same as the floating navs'.
@@ -219,6 +221,10 @@ export const Board = ({
       css={{
         _dark: bg ? undefined : DARK_RAISED,
         "--card-padding": { mdDown: "spacing.3" },
+        // The corner a thermostat's or fan's tile takes to lie concentric
+        // in this card (lib/floatingSurface's CARD_TILE_CORNER): worked out
+        // here, where the padding is the card's.
+        "--tile-corner": CARD_TILE_CORNER,
         // One big button goes in as one (lib/press), a little: it is large.
         ...(clickable && pressable("card", { shade: false })),
       }}

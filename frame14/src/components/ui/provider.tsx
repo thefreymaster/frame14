@@ -590,6 +590,18 @@ const system = createSystem(
               ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "0px"])),
             },
           },
+          // The ring a thermostat or fan wears while it is on (lib/hvac's
+          // tileRing, TILE_RING_WIDTH) — none where the tiles are glass
+          // (Apple Home, 0.188.5, the user: "remove the borders for the
+          // thermostat and fan cards when in Apple home theme"): a tile that
+          // is on is white there, as the Home app's, and says so by that,
+          // its mode's colour left to its icon and its words.
+          ring: {
+            value: {
+              base: "0.25rem",
+              ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "0px"])),
+            },
+          },
         },
       },
       recipes: {

@@ -30,7 +30,9 @@ import { pressable } from "../lib/press";
  * corners are `sm`, concentric with the fans card around it (0.145.4; the
  * card's own `surface` until then), as every tile in a card — the ring's width
  * rounder while it's on, so the ring's inner edge is `sm` (0.149.0, lib/hvac's
- * tileRing).
+ * tileRing). In Apple Home (0.188.5) there is no ring — a fan that's on is a
+ * white tile — and the corner is the card's concentric one, as a
+ * thermostat's.
  */
 function FanTile({ fan, onTap }: { fan: HomeFan; onTap: () => void }) {
   const on = fan.state === "on";

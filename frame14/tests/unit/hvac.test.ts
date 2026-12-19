@@ -17,7 +17,7 @@ import {
   TILE_RING_WIDTH,
   tileRing,
 } from "../../src/lib/hvac";
-import { TILE_HELD } from "../../src/lib/floatingSurface";
+import { CARD_TILE_CORNER, TILE_CORNER, TILE_HELD } from "../../src/lib/floatingSurface";
 
 const unit = (over: Partial<HomeClimate> = {}): HomeClimate => ({
   entity_id: "climate.test",
@@ -272,14 +272,30 @@ describe("tileRing", () => {
     const ring = tileRing(true, "red");
     expect(ring.borderColor).toBe("red");
     expect(layers(ring.boxShadow)[0]).toBe(`inset 0 0 0 ${rim} red`);
-    expect(ring.borderRadius).toBe(`calc(var(--chakra-radii-sm) + ${TILE_RING_WIDTH})`);
+    expect(ring.borderRadius).toBe(`calc(${TILE_CORNER} + ${TILE_RING_WIDTH})`);
+  });
+
+  it("is as wide as the theme's `ring` border width, which is none in Apple Home (0.188.5)", () => {
+    // The token's value per palette is provider.tsx's; applehome.spec reads
+    // the tile drawn with no ring, and Gray's with one.
+    expect(TILE_RING_WIDTH).toBe("var(--chakra-border-widths-ring)");
+  });
+
+  it("takes the corner concentric with its card (0.188.5): the card's, less its outline and padding, never under `sm`", () => {
+    // Board works it out where `--card-padding` is the card's, not the tile's
+    // own (a tile is a Card too), and the tile reads it, `sm` outside a card.
+    expect(CARD_TILE_CORNER).toBe(
+      "max(var(--chakra-radii-sm), calc(var(--chakra-radii-surface) - 1px - var(--card-padding)))",
+    );
+    expect(TILE_CORNER).toBe("var(--tile-corner, var(--chakra-radii-sm))");
+    expect(tileRing(false, "red").borderRadius).toBe(TILE_CORNER);
   });
 
   it("off: the plain outline, with the ring still listed — no width, no colour — so one state fades into the other", () => {
     const on = layers(tileRing(true, "red").boxShadow);
     const off = layers(tileRing(false, "red").boxShadow);
     expect(tileRing(false, "red").borderColor).toBeUndefined();
-    expect(tileRing(false, "red").borderRadius).toBe("sm");
+    expect(tileRing(false, "red").borderRadius).toBe(TILE_CORNER);
     expect(off[0]).toBe("inset 0 0 0 0px transparent");
     // The same layers in the same order: a list of another shape would jump.
     expect(off).toHaveLength(on.length);
@@ -314,8 +330,13 @@ describe("tileRing", () => {
     const off = tileRing(false, "red");
     // Nothing on it at rest (no bevel, 0.171.2); the recess's shade while held.
     const face = "var(--tile-face, none)";
-    expect(on._before).toMatchObject({ inset: rim, borderRadius: "sm", boxShadow: face, zIndex: -1 });
-    expect(off._before).toMatchObject({ inset: "0px", boxShadow: face, zIndex: -1 });
+    expect(on._before).toMatchObject({ inset: rim, borderRadius: TILE_CORNER, boxShadow: face, zIndex: -1 });
+    expect(off._before).toMatchObject({
+      inset: "0px",
+      borderRadius: `calc(${TILE_CORNER} - var(--chakra-border-widths-edge))`,
+      boxShadow: face,
+      zIndex: -1,
+    });
     expect(on._before).not.toHaveProperty("bg");
     // A layer behind the content needs the tile to hold it.
     expect(on.isolation).toBe("isolate");

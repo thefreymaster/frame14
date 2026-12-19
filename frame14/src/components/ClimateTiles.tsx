@@ -45,7 +45,10 @@ export type ClimateTileSize = "md" | "lg" | "xl";
  * the gap between them, which is that much or more, floored at `sm` — like
  * every tile in a card; they were the card's own `surface` until then. A lit
  * tile's are the ring's width rounder, so the ring's inner edge is `sm`
- * (0.149.0, lib/hvac's tileRing).
+ * (0.149.0, lib/hvac's tileRing). In Apple Home (0.188.5) there is no ring
+ * — a unit that's on is a white tile — and the corner is the card's own
+ * concentric one (Board's `--tile-corner`), a little rounder than `sm` on a
+ * phone.
  */
 export function ClimateTile({
   unit,

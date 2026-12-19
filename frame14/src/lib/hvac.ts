@@ -8,6 +8,7 @@ import {
   TILE_EDGE,
   TILE_EDGE_WIDTH,
   TILE_FACE,
+  TILE_CORNER,
   TILE_RING_MS,
   tileFace,
 } from "./floatingSurface";
@@ -67,8 +68,12 @@ export function displayClimateName(name: string): string {
   return trimmed || name;
 }
 
-/** How wide the ring is that a thermostat or fan tile wears while it's on. */
-export const TILE_RING_WIDTH = "0.25rem";
+/**
+ * How wide the ring is that a thermostat or fan tile wears while it's on:
+ * the theme's `ring` border width, 0.25rem — and none in Apple Home
+ * (0.188.5), whose lit tile is white and needs no ring to say so.
+ */
+export const TILE_RING_WIDTH = "var(--chakra-border-widths-ring)";
 
 /**
  * A tile's ring while it's on (ClimateTiles, FanSection): the outline's
@@ -89,8 +94,16 @@ export const TILE_RING_WIDTH = "0.25rem";
  * shadows and one fades into the other.
  *
  * Where the theme draws a tile that is on as the Home app does (Apple Home,
- * 0.188.0) an on tile is white with dark words, its ring on that: LIT_FACE
- * and LIT_INK, a tile's own face and words in every other palette.
+ * 0.188.0) an on tile is white with dark words: LIT_FACE and LIT_INK, a
+ * tile's own face and words in every other palette — and since 0.188.5 with
+ * no ring there (the user: "remove the borders for the thermostat and fan
+ * cards when in Apple home theme"): TILE_RING_WIDTH is none, so the rim is
+ * nothing and the corner no rounder than an off tile's.
+ *
+ * The corner is TILE_CORNER, not `sm` (0.188.5): the one that lies
+ * concentric in the card around the tile (Board's `--tile-corner`, the
+ * card's corner less its gap, never under `sm`) — rounder than `sm` only in
+ * Apple Home on a phone, where the gap is narrower than elsewhere.
  *
  * The tile animates all of it: hand TILE_RING_TWEENS to its `pressable`.
  */
@@ -102,11 +115,9 @@ export function tileRing(on: boolean, ring: string) {
     borderWidth: TILE_EDGE,
     borderColor: on ? ring : undefined,
     boxShadow: `inset 0 0 0 ${rim} ${on ? ring : "transparent"}, ${TILE_DROP}`,
-    borderRadius: on
-      ? `calc(var(--chakra-radii-sm) + ${TILE_RING_WIDTH})`
-      : "sm",
+    borderRadius: on ? `calc(${TILE_CORNER} + ${TILE_RING_WIDTH})` : TILE_CORNER,
     isolation: "isolate",
-    _before: tileFace(rim, on ? "sm" : undefined),
+    _before: tileFace(rim, on ? TILE_CORNER : `calc(${TILE_CORNER} - ${TILE_EDGE_WIDTH})`),
   } as const;
 }
 

@@ -60,6 +60,23 @@ export const TILE_EDGE = "edge";
 export const TILE_EDGE_WIDTH = "var(--chakra-border-widths-edge)";
 
 /**
+ * The corner a tile takes to lie concentric in its card (0.188.5, the user:
+ * "like a 3d print where the outer is a higher number … the thermostat card
+ * should use a higher level"): the card's `surface` less its 1px outline
+ * (Chakra's outline Card) and its padding, so the gap is as wide round the
+ * corner as along the sides — never under `sm`. Worked out on the card
+ * (Board's `--tile-corner`), where `--card-padding` is the card's own: a
+ * tile that is a Card itself sets one of its own. In Apple Home on a phone
+ * that is 2rem less 1px and 0.75rem, 19px, where `sm` was 16; everywhere
+ * else it comes to the floor, `sm` — the other palettes' cards are less
+ * round than their padding, and Apple Home's above a phone (1.5rem) too.
+ */
+export const CARD_TILE_CORNER =
+  "max(var(--chakra-radii-sm), calc(var(--chakra-radii-surface) - 1px - var(--card-padding)))";
+/** A tile's corner where it takes its card's (lib/hvac's tileRing): `sm` outside a card. */
+export const TILE_CORNER = "var(--tile-corner, var(--chakra-radii-sm))";
+
+/**
  * A well pressed into its card, where the theme presses the cards in
  * (Embossed; 0.172.0, the user: "The forcast on the home page and both
  * forecasts on the weather route should be concave in embossed theme. The VM

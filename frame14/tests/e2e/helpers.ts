@@ -179,7 +179,8 @@ export type CornerFinding = {
 /**
  * Rounded boxes nested in rounded boxes whose corner is rounder than
  * concentric with the container's (0.145.4): an inset outline's radius is the
- * container's less the gap between them, never less than `sm` (the theme's
+ * container's less the gap between them — the nearer side's, where the two
+ * differ (0.188.5) — never less than `sm` (the theme's
  * own: a quarter rem, three in Apple Home's rounder corners) — plus the box's own ring, its border and an inset ring shadow, since a
  * ring keeps its width round the corner only with its inner edge that much
  * less round (0.149.0: a lit thermostat tile is `sm` + its 0.25rem ring). Pills and circles are left out, and so are corners too far from the
@@ -250,8 +251,12 @@ export function cornersRounderThanConcentric(page: Page): Promise<CornerFinding[
       ];
       gaps.forEach(([dx, dy], i) => {
         if (dx < -0.5 || dy < -0.5) return; // not inside there
-        const gap = Math.max(dx, dy);
-        if (gap > 2 * (ac[i] + ec[i])) return; // too far to read against it
+        if (Math.max(dx, dy) > 2 * (ac[i] + ec[i])) return; // too far to read against it
+        // As round as a box in that corner at the nearer side's gap would be
+        // concentric (0.188.5): a tile in a card's top row, a header above
+        // it, is as round as the card's tiles at its sides, the corner's
+        // other gap only taking it further inside the card's curve.
+        const gap = Math.min(dx, dy);
         const max = Math.max(ac[i] - gap, floor + ringOf(cs));
         if (ec[i] > max + 0.75) {
           out.push({

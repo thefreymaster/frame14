@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { socket } from "./socket";
-import { reloadFresh, watchShell } from "./shell";
+import { reloadFresh, watchShell, type ReloadReason } from "./shell";
 import { toaster } from "../components/ui/toaster";
 
 /**
@@ -32,10 +32,19 @@ const listeners = new Set<() => void>();
 /**
  * Load the page again — from the server (lib/shell's /fresh, 0.186.0): the
  * service worker answers an ordinary reload with the page it has kept, which
- * after an update is the old one.
+ * after an update is the old one. A tap's: never refused.
  */
 export function reloadApp() {
-  reloadFresh();
+  reloadFresh("tap");
+}
+
+/**
+ * The app reloading itself — for a new version, the server's restart,
+ * another device's Refresh. False when it has done so MAX_STEPS times in a
+ * row already (lib/shell, 0.187.3): the page stays as it is.
+ */
+export function autoReload(why: Exclude<ReloadReason, "tap">): boolean {
+  return reloadFresh(why);
 }
 
 const outdated = (version: string) =>
@@ -61,8 +70,8 @@ function autoRefresh(version: string): boolean {
   } catch {
     return false; // Without the guard, don't risk the loop.
   }
-  reloadApp();
-  return true;
+  // Refused after too many in a row (lib/shell): the toast asks instead.
+  return autoReload("version");
 }
 
 async function check() {

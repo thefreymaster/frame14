@@ -10,7 +10,7 @@ test.skip(({ isMobile }) => isMobile, "the worker is the same for every device")
 /** The page as the worker has kept it, and the build's files with it. */
 const keptPaths = (page: Page) =>
   page.evaluate(async () => {
-    const cache = await caches.open("frame14-v5");
+    const cache = await caches.open("frame14-v6");
     return (await cache.keys()).map((request) => new URL(request.url).pathname);
   });
 

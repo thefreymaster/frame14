@@ -25,18 +25,55 @@
  *   gone, the app can't run to put it right: index.html's own listener (the
  *   entry) and `retryFromServer` (the app's chunk, asked for by the entry)
  *   go to /fresh, once — `appLoaded` lets a later failure try again.
+ * - **No more than MAX_STEPS in a row** (0.187.3). Each reason above has its
+ *   own once-only guard in session storage, and on 2026-12-18 they didn't
+ *   hold: after an update an iPhone reloaded itself through /fresh/home and a
+ *   Mac through /fresh/lights for minutes on end, dozens of times a second
+ *   (Cloudflare's log), the iPhone stuck on the logo. A session-storage write
+ *   just before a navigation can be lost to a browser's process swap, and a
+ *   browser's stored copy of the page answered /fresh with the old build. So
+ *   the app's own reload carries its count in the address itself — `step`,
+ *   with `why` for the server's log (routes/page.js) — and lib/startPath reads
+ *   it back: an automatic reload past MAX_STEPS in a row is refused, and the
+ *   page stays as it is (an old build's shows its "New version" toast). A
+ *   page that has been up for RUN_MS starts a new run. A tap is never refused.
  *
  * Without a service worker (the frame's http address, a first visit) there is
  * nothing kept and nothing to check: /fresh is then an ordinary reload.
  */
 
+import { arrival, type Arrival } from "./startPath";
+
 export type ShellState = "current" | "updated" | "signin" | "offline";
 
-/** This page's address under /fresh. */
+/**
+ * Why the app reloads itself, for the server's log: a version newer than this
+ * page's, a session run out, a script that couldn't be had, the server
+ * restarted, another device's Refresh, or a tap.
+ */
+export type ReloadReason =
+  | "version"
+  | "signin"
+  | "chunk"
+  | "restart"
+  | "refresh"
+  | "tap";
+
+/** How many of the app's own reloads in a row before it stops reloading itself. */
+export const MAX_STEPS = 3;
+/** A page up this long starts a new run: its own reload is step 1. */
+export const RUN_MS = 60_000;
+
+/** This page's address under /fresh, with the step and the reason when given. */
 export function freshUrl(
   at: Pick<Location, "pathname" | "search" | "hash"> = window.location,
+  { step, why }: { step?: number; why?: string } = {},
 ): string {
-  return `/fresh${at.pathname === "/" ? "" : at.pathname}${at.search}${at.hash}`;
+  const params = new URLSearchParams(at.search);
+  if (step) params.set("step", String(step));
+  if (why) params.set("why", why);
+  const search = params.toString();
+  return `/fresh${at.pathname === "/" ? "" : at.pathname}${search ? `?${search}` : ""}${at.hash}`;
 }
 
 /** The navigation itself, apart so a test can stand in for it. */
@@ -46,9 +83,38 @@ export const leave = {
   },
 };
 
-/** Load this page again, from the server. */
-export function reloadFresh() {
-  leave.to(freshUrl());
+/**
+ * How long this page has been up, by the wall's clock: performance.now() stands
+ * still while a phone sleeps, and a page left in the background for hours
+ * would still be a moment old.
+ */
+function pageAge(): number {
+  return Date.now() - performance.timeOrigin;
+}
+
+/** The step this page's next reload of itself is: one on from how it was reached, unless it has been up a while. */
+export function nextStep(from: Arrival = arrival, upFor = pageAge()): number {
+  return upFor < RUN_MS ? from.step + 1 : 1;
+}
+
+/**
+ * Load this page again, from the server. Says whether it went: an automatic
+ * reload (any reason but a tap) is refused past MAX_STEPS in a row.
+ */
+export function reloadFresh(
+  why: ReloadReason = "tap",
+  from: Arrival = arrival,
+  upFor = pageAge(),
+): boolean {
+  const step = nextStep(from, upFor);
+  if (why !== "tap" && step > MAX_STEPS) {
+    console.warn(
+      `[shell] not reloading for ${why}: this page came after ${from.step} reloads of the app's own in a row`,
+    );
+    return false;
+  }
+  leave.to(freshUrl(window.location, { step, why }));
+  return true;
 }
 
 const SIGNIN_KEY = "shell-signin-at";
@@ -70,8 +136,7 @@ export function retryFromServer(): boolean {
   } catch {
     return false; // Without the guard, don't risk the loop.
   }
-  reloadFresh();
-  return true;
+  return reloadFresh("chunk");
 }
 
 /** The app is running: a script that fails later may be tried for again. */
@@ -92,8 +157,7 @@ function signIn(now = Date.now()): boolean {
   } catch {
     return false; // Without the guard, don't risk the loop.
   }
-  reloadFresh();
-  return true;
+  return reloadFresh("signin");
 }
 
 type Asked = {

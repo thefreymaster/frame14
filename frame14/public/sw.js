@@ -28,7 +28,12 @@
 //
 // A dev server's page names no hashed files and is never kept: there the
 // page is the server's each time, as it always was.
-const CACHE = "frame14-v5";
+//
+// v6 (0.187.3): a clean cache. Until then the server answered a bundle file
+// it didn't have with the page — 200, text/html — and a worker could keep that
+// under the script's name, where the browser never runs it. The server says
+// 404 now, and nothing that is HTML is kept as a file (`isFile`).
+const CACHE = "frame14-v6";
 const ASSET = /^\/assets\/[^?]+$/;
 // What the page is kept under: the start URL, and the page it opens on.
 const SHELL = "/";
@@ -39,6 +44,13 @@ const FRESH = /^\/fresh(\/|$)/;
 const ICON = "/favicon-96x96.png";
 // A check this recent is the answer to the next one asked for.
 const CHECK_KEPT_MS = 10_000;
+
+/** A bundle file as the server sends one: never a page in its place. */
+function isFile(res) {
+  return (
+    res.ok && !/text\/html/i.test(res.headers?.get?.("content-type") ?? "")
+  );
+}
 
 /** The hashed files a page names. */
 function assetsOf(html) {
@@ -68,7 +80,15 @@ async function keep(cache, res) {
   const files = assetsOf(html);
   if (files.length === 0) return false;
   await Promise.all(
-    files.map(async (file) => (await cache.match(file)) ?? cache.add(file)),
+    files.map(async (file) => {
+      const held = await cache.match(file);
+      if (held && isFile(held)) return;
+      const got = await fetch(file);
+      // One the server can't send as a file (gone, refused, a page in its
+      // place) and the page isn't kept: it would name a file it can't run.
+      if (!isFile(got)) throw new TypeError(`${file}: ${got.status}`);
+      await cache.put(file, got);
+    }),
   );
   for (const key of SHELL_KEYS) await cache.put(key, res.clone());
   await prune(cache, html);
@@ -231,9 +251,9 @@ self.addEventListener("fetch", (e) => {
       (async () => {
         const cache = await caches.open(CACHE);
         const hit = await cache.match(e.request);
-        if (hit) return hit;
+        if (hit && isFile(hit)) return hit;
         const res = await fetch(e.request);
-        if (res.ok) e.waitUntil(cache.put(e.request, res.clone()));
+        if (isFile(res)) e.waitUntil(cache.put(e.request, res.clone()));
         return res;
       })(),
     );

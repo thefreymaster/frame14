@@ -69,6 +69,7 @@ import seenRouter from "./routes/seen.js";
 import accountRouter from "./routes/account.js";
 import stocksRouter from "./routes/stocks.js";
 import callRouter from "./routes/call.js";
+import pageRouter from "./routes/page.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -356,10 +357,13 @@ app.use(
 app.use(express.json());
 app.use(
   express.static(clientBuildDir, {
+    // "/" is the page like any other address: routes/page.js's, sent
+    // no-store (0.187.3), not index.html as a static file with an ETag.
+    index: false,
     setHeaders(res, filePath) {
       // Vite names the bundle's files by content, so a browser can keep one
-      // for good; everything else (index.html, sw.js, the icons) is checked
-      // with the server each time, which the ETag makes a 304.
+      // for good; everything else (sw.js, the manifest, the icons) is
+      // checked with the server each time, which the ETag makes a 304.
       res.setHeader(
         "Cache-Control",
         /[\\/]assets[\\/]/.test(filePath)
@@ -400,12 +404,10 @@ app.use("/api/stocks", stocksRouter);
 app.use("/api/call", callRouter);
 app.use("/api/home", homeRouter);
 
-// SPA fallback
-app.get("/{*path}", (_req, res) => {
-  res.sendFile(path.join(clientBuildDir, "index.html"), {
-    headers: { "Cache-Control": "no-cache" },
-  });
-});
+// The page, for every other address (routes/page.js): never stored by the
+// browser, a 404 for a bundle file that isn't there, a line in the log for
+// each load the app asks for under /fresh.
+app.use(pageRouter({ buildDir: clientBuildDir }));
 
 // Global Express error handler
 app.use((err, _req, res, _next) => {

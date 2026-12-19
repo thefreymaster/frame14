@@ -1,11 +1,15 @@
+import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   appLoaded,
   checkShell,
   freshUrl,
   leave,
+  MAX_STEPS,
+  nextStep,
   reloadFresh,
   retryFromServer,
+  RUN_MS,
   SIGNIN_AGAIN_MS,
   watchShell,
   type ShellState,
@@ -44,8 +48,59 @@ describe("the page's own copy (0.186.0)", () => {
   it("reloads through /fresh, which the service worker passes to the server", () => {
     window.history.replaceState(null, "", "/climate");
     reloadFresh();
-    expect(went).toHaveBeenCalledWith("/fresh/climate");
+    expect(went).toHaveBeenCalledWith("/fresh/climate?step=1&why=tap");
     window.history.replaceState(null, "", "/");
+  });
+
+  // 0.187.3: the session-storage guards didn't hold on two devices after an
+  // update, and each reloaded itself through /fresh dozens of times a second.
+  it("says in the address how many of its own reloads in a row this is, and why", () => {
+    expect(freshUrl({ pathname: "/lights", search: "?a=1", hash: "#x" }, { step: 2, why: "version" })).toBe(
+      "/fresh/lights?a=1&step=2&why=version#x",
+    );
+    window.history.replaceState(null, "", "/lights");
+    expect(reloadFresh("version", { step: 1, why: "version" }, 500)).toBe(true);
+    expect(went).toHaveBeenLastCalledWith("/fresh/lights?step=2&why=version");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it(`stops reloading itself after ${MAX_STEPS} in a row, whatever the reason, and leaves the page as it is`, () => {
+    window.history.replaceState(null, "", "/home");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (const why of ["version", "signin", "chunk", "restart", "refresh"] as const) {
+        expect(reloadFresh(why, { step: MAX_STEPS, why: "version" }, 200)).toBe(false);
+      }
+      expect(went).not.toHaveBeenCalled();
+      // The step before the last is still let through.
+      expect(reloadFresh("version", { step: MAX_STEPS - 1, why: "version" }, 200)).toBe(true);
+      expect(went).toHaveBeenCalledWith(`/fresh/home?step=${MAX_STEPS}&why=version`);
+    } finally {
+      warn.mockRestore();
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
+  it("always reloads for a tap", () => {
+    window.history.replaceState(null, "", "/home");
+    expect(reloadFresh("tap", { step: MAX_STEPS + 4, why: "version" }, 200)).toBe(true);
+    expect(went).toHaveBeenCalledWith(`/fresh/home?step=${MAX_STEPS + 5}&why=tap`);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("starts a new run from a page that has been up a while", () => {
+    expect(nextStep({ step: 3, why: "version" }, RUN_MS - 1)).toBe(4);
+    expect(nextStep({ step: 3, why: "version" }, RUN_MS)).toBe(1);
+    expect(nextStep({ step: 0, why: null }, 10)).toBe(1);
+    window.history.replaceState(null, "", "/home");
+    expect(reloadFresh("version", { step: MAX_STEPS, why: "version" }, RUN_MS + 5000)).toBe(true);
+    expect(went).toHaveBeenCalledWith("/fresh/home?step=1&why=version");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("holds index.html's own listener to the same number of reloads in a row", () => {
+    const html = fs.readFileSync("index.html", "utf8");
+    expect(html).toContain(`var MAX_STEPS = ${MAX_STEPS};`);
   });
 
   it("asks the worker whether its page is the server's, and leaves a current one alone", async () => {
@@ -70,7 +125,7 @@ describe("the page's own copy (0.186.0)", () => {
     vi.setSystemTime(new Date("2026-12-14T12:00:00Z"));
     await checkShell(() => {}, worker("signin"));
     expect(went).toHaveBeenCalledTimes(1);
-    expect(went).toHaveBeenCalledWith("/fresh/home");
+    expect(went).toHaveBeenCalledWith("/fresh/home?step=1&why=signin");
     // Still refused a moment later (a sign-in that failed): not again yet.
     vi.setSystemTime(Date.now() + SIGNIN_AGAIN_MS - 1000);
     await checkShell(() => {}, worker("signin"));
@@ -92,7 +147,7 @@ describe("the page's own copy (0.186.0)", () => {
   it("goes to the server once for a script that couldn't be had, and again only after the app has run", () => {
     window.history.replaceState(null, "", "/lights");
     expect(retryFromServer()).toBe(true);
-    expect(went).toHaveBeenCalledWith("/fresh/lights");
+    expect(went).toHaveBeenCalledWith("/fresh/lights?step=1&why=chunk");
     // The server's page failed the same way: it stops there.
     expect(retryFromServer()).toBe(false);
     expect(went).toHaveBeenCalledTimes(1);

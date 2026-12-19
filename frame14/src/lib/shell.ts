@@ -25,18 +25,19 @@
  *   gone, the app can't run to put it right: index.html's own listener (the
  *   entry) and `retryFromServer` (the app's chunk, asked for by the entry)
  *   go to /fresh, once — `appLoaded` lets a later failure try again.
- * - **No more than MAX_STEPS in a row** (0.187.3). Each reason above has its
- *   own once-only guard in session storage, and on 2026-12-18 they didn't
- *   hold: after an update an iPhone reloaded itself through /fresh/home and a
- *   Mac through /fresh/lights for minutes on end, dozens of times a second
- *   (Cloudflare's log), the iPhone stuck on the logo. A session-storage write
- *   just before a navigation can be lost to a browser's process swap, and a
- *   browser's stored copy of the page answered /fresh with the old build. So
- *   the app's own reload carries its count in the address itself — `step`,
- *   with `why` for the server's log (routes/page.js) — and lib/startPath reads
- *   it back: an automatic reload past MAX_STEPS in a row is refused, and the
- *   page stays as it is (an old build's shows its "New version" toast). A
- *   page that has been up for RUN_MS starts a new run. A tap is never refused.
+ * - **No more than MAX_STEPS in a row** (0.187.3). On 2026-12-18, after an
+ *   update, an iPhone reloaded itself through /fresh/home and a Mac through
+ *   /fresh/lights for minutes on end, a dozen times a second (Cloudflare's
+ *   log), the iPhone stuck on the logo. The cause, found in 0.188.1, was
+ *   index.html's listener answering for a third party's script — Cloudflare's
+ *   Web Analytics beacon, refused by the house's DNS — its `shell-retried`
+ *   guard cleared by `appLoaded` each time the app had mounted; it answers for
+ *   the app's own script alone now. The count in the address stays as the
+ *   backstop: the app's own reload carries it — `step`, with `why` for the
+ *   server's log (routes/page.js) — and lib/startPath reads it back: an
+ *   automatic reload past MAX_STEPS in a row is refused, and the page stays
+ *   as it is (an old build's shows its "New version" toast). A page that has
+ *   been up for RUN_MS starts a new run. A tap is never refused.
  *
  * Without a service worker (the frame's http address, a first visit) there is
  * nothing kept and nothing to check: /fresh is then an ordinary reload.

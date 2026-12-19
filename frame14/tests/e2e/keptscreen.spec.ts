@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page, type Route } from "@playwright/test";
 import sharp from "sharp";
-import { quietHouse, resetStub, settled, stub } from "./helpers";
+import { appUp, quietHouse, resetStub, settled, stub } from "./helpers";
 import { STUB_URL } from "./ports";
 
 // The screen the app was left on, shown by the next launch before any of the
@@ -380,6 +380,79 @@ test("an app whose own chunk can't be had goes to the server for the page, once"
   await page.waitForTimeout(700);
   expect(visited.filter((path) => path === "/fresh/lights")).toHaveLength(1);
   expect(pathOf(page)).toBe("/lights");
+});
+
+// Behind Cloudflare a navigation's page carries Cloudflare's Web Analytics
+// beacon, a module script put in before </body>, and the house's DNS refuses
+// it. index.html's listener once took that for the app's own script and went
+// to /fresh, again and again (0.188.1). The tag as Cloudflare writes it, put
+// in here as Cloudflare does — to the documents alone.
+const BEACON = "https://static.cloudflareinsights.com/beacon.min.js/vtest";
+
+/** Every document with the beacon in it; its request held until `fail` is called, then refused. */
+async function withBeacon(page: Page) {
+  await page.route("**/*", async (route) => {
+    if (route.request().resourceType() !== "document") return route.fallback();
+    const response = await route.fetch();
+    // Before the last </body>, as Cloudflare puts it.
+    const html = await response.text();
+    const end = html.lastIndexOf("</body>");
+    const body = `${html.slice(0, end)}<script type="module" src="${BEACON}" crossorigin="anonymous"></script>${html.slice(end)}`;
+    return route.fulfill({ response, body });
+  });
+  let fail = () => {};
+  const failing = new Promise<void>((resolve) => (fail = resolve));
+  await page.route("https://static.cloudflareinsights.com/**", async (route) => {
+    await failing;
+    await route.abort("connectionrefused");
+  });
+  const fresh: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && new URL(request.url()).pathname.startsWith("/fresh")) fresh.push(request.url());
+  });
+  // Registered ahead of the page's own listener, so the page's has run by
+  // the task after: what it did to its guard is read there.
+  await page.addInitScript((src) => {
+    addEventListener(
+      "error",
+      (e) => {
+        if ((e.target as HTMLScriptElement | null)?.src !== src) return;
+        setTimeout(() => {
+          const w = window as { beaconFailed?: boolean; retriedAfter?: string | null };
+          w.retriedAfter = sessionStorage.getItem("shell-retried");
+          w.beaconFailed = true;
+        });
+      },
+      true,
+    );
+  }, BEACON);
+  return { fail, fresh };
+}
+
+async function reloadedNothing(page: Page, fresh: string[]) {
+  await page.waitForFunction(() => (window as { beaconFailed?: boolean }).beaconFailed === true);
+  // The page's listener marks its try before it navigates: nothing marked, nothing tried.
+  expect(await page.evaluate(() => (window as { retriedAfter?: string | null }).retriedAfter)).toBeNull();
+  expect(fresh).toEqual([]);
+  expect(pathOf(page)).toBe("/home");
+  await appUp(page);
+}
+
+test("someone else's module script failing after the app is up — Cloudflare's Web Analytics beacon on a network that blocks it — reloads nothing", async ({ page }) => {
+  const { fail, fresh } = await withBeacon(page);
+  // Not `load`, which waits for the beacon.
+  await page.goto("/home", { waitUntil: "commit" });
+  await appUp(page);
+  fail();
+  await reloadedNothing(page, fresh);
+});
+
+test("someone else's module script failing at once reloads nothing either", async ({ page }) => {
+  const { fail, fresh } = await withBeacon(page);
+  fail();
+  await page.goto("/home", { waitUntil: "commit" });
+  await appUp(page);
+  await reloadedNothing(page, fresh);
 });
 
 

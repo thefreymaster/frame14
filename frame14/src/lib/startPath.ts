@@ -13,9 +13,10 @@
  * - **A /fresh address's `step` and `why` are read and taken off** (0.187.3):
  *   the app's own reload says in the address how many it has made running and
  *   why (lib/shell's `reloadFresh`), so that the count survives the
- *   navigation — the session storage the per-reason guards keep didn't always
- *   (an iPhone and a Mac reloaded themselves thousands of times after an
- *   update). `arrival` is what this page was reached with.
+ *   navigation — the backstop against a reload loop (an iPhone and a Mac
+ *   reloaded themselves thousands of times after an update: index.html's
+ *   listener answering for a third party's script, 0.188.1). `arrival` is
+ *   what this page was reached with.
  *
  * The router keeps its own redirect, for a "/" met any other way.
  */

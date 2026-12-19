@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.188.1
+
+- Fixed: the app no longer reloads itself over and over after an update, or once more as an iPhone's Home Screen app opens, on a network that blocks Cloudflare's Web Analytics script — an ad-blocking DNS such as AdGuard. Behind Cloudflare every page carries that script, and when it couldn't be loaded the app took the failure for its own script's and asked the server for the page again; on a quick device it did so again and again, the logo jumping for minutes. It now answers only for its own script. This is what 0.187.3 set out to fix and did not.
+
 ## 0.188.0
 
 - Added: an **Apple Home** colour theme, in Settings › Display › Colors (the frames') and Settings › Device › Appearance (a phone's or laptop's own). It draws the dashboard the way Apple's Home app does. The page is a wallpaper, a warm wash with soft glows of amber, rose and blue: pastel by day, dimmed by night. The cards are frosted glass over it, with the wallpaper showing through and no shadow under them. The tiles are glass too, each icon in a round well with its bulb in yellow and its name in bold. A tile that is on turns white with dark words, as the Home app's do: a lit light's well takes the light's colour with the bulb in white, and a running thermostat or fan keeps its coloured ring. Scenes are capsules. The header's buttons sit together in one glass capsule, like the Home app's at its top right. The navigation is a floating glass capsule, on an iPhone too, where it otherwise sits flat along the bottom of the screen; its other tabs are white, and the page on screen is marked in the Home app's orange on a pill. Grey buttons, wells and badges are iOS's see-through grey, with no outline. The menus are almost solid glass, so the page doesn't show through them. The corners are rounder, a tile's following its card's curve. The other themes look as they did.

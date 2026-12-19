@@ -9,12 +9,11 @@ import { clientOf } from "./screen.js";
  *
  * - **Sent `no-store`, with no validators.** The service worker keeps the page
  *   it serves launches with (public/sw.js); a browser's own HTTP cache has no
- *   business keeping another copy. It did: a reload through /fresh — the app's
- *   way of asking the server for its page — was answered 304 from the
- *   browser's copy, and after an update on 2026-12-18 an iPhone and a Mac went
- *   on getting the old build there, which reloaded itself again for the new
- *   one, dozens of times a second (Cloudflare's log: thousands of /fresh loads,
- *   every one a 304). With nothing stored there is nothing to revalidate.
+ *   business keeping another copy, and a reload through /fresh — the app's
+ *   way of asking the server for its page — is never answered 304 from one.
+ *   (The reload loop of 2026-12-18 this was first written for was index.html's
+ *   listener answering for Cloudflare's Web Analytics beacon, 0.188.1; the
+ *   304s seen then were the browser's copy of the current page.)
  * - **A file under /assets that isn't there is a 404**, not the page. A page
  *   kept from an older build asks for its own files; answered with this page,
  *   200 and text/html, the worker cached HTML under a script's name and the

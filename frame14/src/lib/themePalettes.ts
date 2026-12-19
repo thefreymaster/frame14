@@ -167,6 +167,13 @@ export interface GlassMaterials {
   fill: ByMode;
   /** What floats over the page, a menu (`bg.float`): glass nearly opaque. */
   float: ByMode;
+  /**
+   * The round well a tile's icon sits in (`lit.well`), a step off the
+   * tile — darker by night, lighter by day — as the Home app's are.
+   */
+  well: ByMode;
+  /** The Home app's orange, opaque: the selected tab (`nav.selected`). */
+  accent: ByMode;
 }
 
 /**
@@ -297,13 +304,35 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
       tile: { light: "#76768029", dark: "#ffffff14" },
       fill: { light: "#7676801f", dark: "#7676803d" },
       float: { light: "#f9f9f9f5", dark: "#2c2c2ef5" },
+      well: { light: "#ffffffb3", dark: "#00000047" },
+      // iOS's systemOrange by night; by day deeper than its #ff9500 (2:1 on
+      // the white glass), so a selected tab's word reads on its pill (3:1).
+      accent: { light: "#ad5c00", dark: "#ff9f0a" },
     },
-    // Rounder, as iOS's are: a card's is its tile's plus the card's padding
+    // Rounder, as iOS 26's are — a tile's corner a quarter of its height, a
+    // button's a capsule: a card's is its tile's plus the card's padding
     // (1rem), so the two stay concentric — and on a phone, whose cards'
     // padding is 0.75rem, a tile is a little less round than its card.
-    corners: { sm: "0.75rem", surface: "1.75rem" },
+    corners: { sm: "1rem", surface: "2rem" },
   },
 };
+
+/** The palettes whose cards are glass over a wallpaper (Apple Home). */
+export const GLASS_PALETTES: readonly ThemePalette[] = THEME_PALETTES.filter(
+  (p) => PALETTES[p].glass,
+);
+
+/**
+ * A style worn only where the palette is glass (Apple Home), under each
+ * glass palette's condition (`_apple`): for what a component draws as the
+ * Home app does there and as it always has everywhere else — a tile's icon
+ * in its round well, a scene's capsule — where the value depends on the
+ * element itself (a light's own colour), which a token can't hold (a
+ * token's value is resolved at the root). The component names no palette.
+ */
+export function onGlass<T>(style: T): Record<string, T> {
+  return Object.fromEntries(GLASS_PALETTES.map((p) => [`_${p}`, style]));
+}
 
 export function isThemePalette(value: unknown): value is ThemePalette {
   return (

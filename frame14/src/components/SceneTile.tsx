@@ -4,7 +4,13 @@ import { MdCheck, MdOutlinePlayCircle } from "react-icons/md";
 import { toaster } from "./ui/toaster";
 import { useEntity } from "../hooks/useEntity";
 import { runScene } from "../lib/callService";
-import { TILE_HELD, TILE_RAISED } from "../lib/floatingSurface";
+import {
+  TILE_CAPSULE,
+  TILE_HELD,
+  TILE_NAME,
+  TILE_RAISED,
+} from "../lib/floatingSurface";
+import { onGlass } from "../lib/themePalettes";
 import { mdiIconName } from "../lib/lightModel";
 import { pressable } from "../lib/press";
 import { sceneAvailable, sceneName, type SceneAttrs } from "../lib/scenes";
@@ -69,13 +75,15 @@ export function SceneTile({ entityId }: { entityId: string }) {
       borderRadius="sm"
       minW="0"
       // Standing up out of its card where the theme presses the cards in
-      // (Embossed), as a light's tile does.
+      // (Embossed), as a light's tile does — and a capsule where tiles are
+      // the Home app's (Apple Home), as its scenes are.
       {...TILE_RAISED}
       cursor="pointer"
       focusVisibleRing="outside"
       css={{
         ...pressable("tile", { held: TILE_HELD }),
         touchAction: "manipulation",
+        ...TILE_CAPSULE,
       }}
     >
       <button
@@ -93,6 +101,8 @@ export function SceneTile({ entityId }: { entityId: string }) {
             justifyContent="center"
             color={phase === "done" ? "fg.success" : "fg.muted"}
             transition="color 300ms ease"
+            // The Home app's scenes wear their glyph in the words' colour.
+            css={phase === "done" ? undefined : onGlass({ color: "fg" })}
           >
             {phase === "running" ? (
               <Spinner size="sm" borderWidth="2px" />
@@ -118,6 +128,7 @@ export function SceneTile({ entityId }: { entityId: string }) {
             lineClamp="3"
             overflowWrap="anywhere"
             textAlign="start"
+            css={TILE_NAME}
           >
             {label}
           </Text>

@@ -82,12 +82,16 @@ test.describe("the Apple Home theme", () => {
     const card = page.locator(".home-card .chakra-card__root").first();
     const nav = page.locator(`[data-nav="${isMobile ? "bar" : "rail"}"]`);
     const wallpaper = page.locator("[data-wallpaper]");
-    const headerButton = page.locator("[data-header-buttons] button").last();
+    const headerButtons = page.locator("[data-header-buttons]");
+    const headerButton = headerButtons.locator("button").last();
 
-    // Gray: a card of its own colour casting a shade, and no wallpaper.
+    // Gray: a card of its own colour casting a shade, and no wallpaper; the
+    // header's buttons each a face of its own, in no capsule.
     await wear(page, "gray");
     await expect(card).toBeVisible();
     await expect(wallpaper).toHaveCount(0);
+    expect((await drawn(headerButtons)).face).toBe("rgba(0, 0, 0, 0)");
+    expect(near((await drawn(headerButton)).face, [24, 24, 27, 1]), (await drawn(headerButton)).face).toBe(true);
     expect(near((await drawn(card)).face, [28, 28, 30, 1])).toBe(true);
     expect((await drawn(card)).shadow).not.toBe("none");
     expect((await drawn(card)).corner).toBeCloseTo(0.75 * (await rem(page)), 1);
@@ -113,13 +117,17 @@ test.describe("the Apple Home theme", () => {
     expect(near(glass.face, [28, 28, 30, 0.65]), glass.face).toBe(true);
     expect(glass.shadow).toBe("none");
     expect(near(glass.edgeColour, [255, 255, 255, 0.1]), glass.edgeColour).toBe(true);
-    expect(glass.corner).toBeCloseTo(1.75 * (await rem(page)), 1);
+    expect(glass.corner).toBeCloseTo(2 * (await rem(page)), 1);
     // The nav the same glass, frosted, and no shade.
     const bar = await drawn(nav);
     expect(bar.shadow).toBe("none");
     expect(parse(bar.face)[3]).toBeLessThan(0.65);
-    // The header's buttons are iOS's translucent fill.
-    expect(near((await drawn(headerButton)).face, [118, 118, 128, 0.24]), (await drawn(headerButton)).face).toBe(true);
+    // The header's buttons are one glass capsule, as the Home app's cluster
+    // at its top right, each button clear inside it.
+    const cluster = await drawn(headerButtons);
+    expect(near(cluster.face, [28, 28, 30, 0.65]), cluster.face).toBe(true);
+    expect(cluster.corner).toBeGreaterThanOrEqual((await headerButtons.evaluate((el) => el.getBoundingClientRect().height)) / 2 - 0.5);
+    expect((await drawn(headerButton)).face).toBe("rgba(0, 0, 0, 0)");
 
     // A menu over the page hides it: nearly opaque.
     await page.locator("[data-header-status] button").last().click();
@@ -137,17 +145,23 @@ test.describe("the Apple Home theme", () => {
     expect((await drawn(card)).shadow).toBe("none");
   });
 
-  test("draws a light that is on as a white tile with dark words, and one that is off as glass with no outline", async ({ page }) => {
+  test("draws a light that is on as a white tile with dark words, and one that is off as glass with no outline, each icon in a round well", async ({ page }) => {
     await page.goto("/lights");
     const on = page.locator('[data-light-entry][aria-pressed="true"]').first();
     const off = lightTile(page, "Floor Lamp");
     const name = (tile: Locator) => tile.locator("p").first();
+    const icon = (tile: Locator) => tile.locator("[data-tile-icon]");
+    const size = (el: Locator) => el.evaluate((node) => node.getBoundingClientRect().width);
 
-    // Gray: the lit tile's words are the page's own.
+    // Gray: the lit tile's words are the page's own, and its bulb stands
+    // alone, in no well (0.139: "it makes it feel like it itself is a button").
     await wear(page, "gray");
     await expect(on).toBeVisible();
     expect(near((await drawn(name(on))).ink, LIGHT_INK)).toBe(true);
     expect((await drawn(off)).edge).toBe("1px");
+    expect((await drawn(icon(off))).face).toBe("rgba(0, 0, 0, 0)");
+    expect((await drawn(icon(on))).face).toBe("rgba(0, 0, 0, 0)");
+    expect(await size(icon(off))).toBeCloseTo(1.75 * (await rem(page)), 0);
 
     await wear(page, "apple");
     await expect(on).toBeVisible();
@@ -164,7 +178,97 @@ test.describe("the Apple Home theme", () => {
     expect(glass.edge).toBe("0px");
     expect(near((await drawn(name(off))).ink, LIGHT_INK)).toBe(true);
     // Concentric with its card: Apple Home's `sm`.
-    expect(glass.corner).toBeCloseTo(0.75 * (await rem(page)), 1);
+    expect(glass.corner).toBeCloseTo(1 * (await rem(page)), 1);
+    // Its names bolder, as the Home app's.
+    expect(await name(off).evaluate((el) => getComputedStyle(el).fontWeight)).toBe("600");
+    // Each icon in a round well, as the Home app's: off, the bulb yellow in
+    // a well darker than the tile; on, the bulb white in a well of the
+    // light's own colour.
+    const wellOff = await drawn(icon(off));
+    expect(await size(icon(off))).toBeCloseTo(2.5 * (await rem(page)), 0);
+    expect(wellOff.corner).toBeGreaterThanOrEqual((await size(icon(off))) / 2);
+    expect(near(wellOff.face, [0, 0, 0, 0.28]), wellOff.face).toBe(true);
+    expect(near(wellOff.ink, [250, 204, 21, 1]), wellOff.ink).toBe(true);
+    await expect.poll(async () => near((await drawn(icon(on))).ink, WHITE)).toBe(true);
+    const wellOn = parse((await drawn(icon(on))).face);
+    expect(wellOn[3]).toBe(1);
+    // The light's colour, not white: a hue of its own.
+    expect(Math.max(...wellOn.slice(0, 3)) - Math.min(...wellOn.slice(0, 3))).toBeGreaterThan(40);
+  });
+
+  test("draws a scene's tile as a capsule, its glyph white", async ({ page }) => {
+    await page.goto("/lights");
+    const scene = page.locator("[data-scene-entry]").first();
+    const shape = () =>
+      scene.evaluate((el) => ({ corner: parseFloat(getComputedStyle(el).borderTopLeftRadius), height: el.getBoundingClientRect().height }));
+
+    await wear(page, "gray");
+    await expect(scene).toBeVisible();
+    expect((await shape()).corner).toBeCloseTo(0.25 * (await rem(page)), 1);
+
+    await wear(page, "apple");
+    await expect(scene).toBeVisible();
+    const { corner, height } = await shape();
+    expect(corner).toBeGreaterThanOrEqual(height / 2);
+    // Its glyph the words' own white, where Gray's is grey.
+    const glyph = scene.locator(":scope > div > div").first();
+    expect(near((await drawn(glyph)).ink, LIGHT_INK), (await drawn(glyph)).ink).toBe(true);
+  });
+
+  test("marks the page on screen in the navigation with the Home app's orange on a pill, the others white", async ({ page, isMobile }) => {
+    await page.goto("/lights");
+    const nav = page.locator(`[data-nav="${isMobile ? "bar" : "rail"}"]`);
+    const selected = nav.locator('[role="tab"][aria-selected="true"]');
+    const other = nav.locator('[role="tab"][aria-selected="false"]').first();
+
+    // Gray: no fill, the page's words against the others' muted grey.
+    await wear(page, "gray");
+    await expect(selected).toHaveCount(1);
+    expect((await drawn(selected)).face).toBe("rgba(0, 0, 0, 0)");
+    expect(near((await drawn(selected)).ink, LIGHT_INK)).toBe(true);
+    expect(near((await drawn(other)).ink, [161, 161, 170, 1]), (await drawn(other)).ink).toBe(true);
+
+    await wear(page, "apple");
+    await expect(selected).toHaveCount(1);
+    expect(near((await drawn(selected)).ink, [255, 159, 10, 1]), (await drawn(selected)).ink).toBe(true);
+    expect(near((await drawn(selected)).face, [118, 118, 128, 0.24]), (await drawn(selected)).face).toBe(true);
+    expect(near((await drawn(other)).ink, LIGHT_INK), (await drawn(other)).ink).toBe(true);
+    // By day the orange deepens, to read on its pill.
+    await wear(page, "apple", "bright");
+    expect(near((await drawn(selected)).ink, [173, 92, 0, 1]), (await drawn(selected)).ink).toBe(true);
+  });
+
+  test("floats the bar as a capsule above an iPhone's home indicator, where it docks flush in Gray", async ({ page, context, isMobile }) => {
+    test.skip(!isMobile, "the bar is portrait's; a desktop has the rail");
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 47, bottom: 34, left: 0, right: 0 } });
+    await page.goto("/home");
+    const bar = page.locator('[data-nav="bar"]');
+    const shape = () =>
+      bar.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          left: Math.round(r.left),
+          right: Math.round(innerWidth - r.right),
+          bottom: Math.round(innerHeight - r.bottom),
+          corner: parseFloat(getComputedStyle(el).borderBottomLeftRadius),
+          height: r.height,
+        };
+      });
+
+    await wear(page, "gray");
+    await expect.poll(async () => (await shape()).left).toBe(0);
+    expect(await shape()).toMatchObject({ right: 0, bottom: 0, corner: 0 });
+
+    await wear(page, "apple");
+    // A gap in from the sides and the foot, and fully round.
+    await expect.poll(async () => (await shape()).left).toBe(16);
+    const floating = await shape();
+    expect(floating).toMatchObject({ right: 16, bottom: 16 });
+    expect(floating.corner).toBeGreaterThanOrEqual(floating.height / 2);
+    // The page leaves it its room: the scroll's foot above the bar's top.
+    const room = await page.locator("[data-page-room]").evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+    expect(room).toBeCloseTo(floating.bottom + floating.height, 0);
   });
 
   test("draws a thermostat that is on as a white tile inside its ring, its words dark", async ({ page }) => {

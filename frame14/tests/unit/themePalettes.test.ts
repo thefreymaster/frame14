@@ -7,11 +7,14 @@ import {
   PALETTES,
   LIGHT_CARD,
   THEME_PALETTES,
+  GLASS_PALETTES,
   isThemePalette,
+  onGlass,
   paletteOf,
   wallpaperImage,
   type PaletteColors,
 } from "../../src/lib/themePalettes";
+import { NAV_SURFACE_TINT } from "../../src/lib/floatingSurface";
 
 const channels = (hex: string) =>
   [1, 3, 5].map((i) => {
@@ -258,7 +261,7 @@ describe("the palettes", () => {
     });
 
     it("draws with glass: every material translucent, by day and by night, the wallpaper's wash opaque under its glows", () => {
-      for (const material of ["card", "edge", "tile", "fill", "float"] as const) {
+      for (const material of ["card", "edge", "tile", "fill", "float", "well"] as const) {
         for (const mode of ["light", "dark"] as const) {
           const colour = glass[material][mode];
           expect(colour, `${material} ${mode}`).toMatch(/^#[0-9a-f]{8}$/i);
@@ -297,6 +300,41 @@ describe("the palettes", () => {
       expect(least(ink, points("light")), "text on the wallpaper by day").toBeGreaterThan(10);
       expect(least(scale["400"], points("dark")), "muted text on the wallpaper by night").toBeGreaterThan(4);
       expect(least(scale["600"], points("light")), "muted text on the wallpaper by day").toBeGreaterThan(4.5);
+    });
+
+    it("has the Home app's orange for the selected tab: opaque, and readable on its pill over the nav's glass", () => {
+      // The nav is the cards' glass at NAV_SURFACE_TINT, the pill iOS's fill on it.
+      const pills = (mode: "light" | "dark") => {
+        const card = glass.card[mode];
+        const alpha = Math.round(parseInt(card.slice(7), 16) * (NAV_SURFACE_TINT / 100));
+        const nav = card.slice(0, 7) + alpha.toString(16).padStart(2, "0");
+        return points(mode).map((p) => over(glass.fill[mode], over(nav, p)));
+      };
+      for (const mode of ["light", "dark"] as const) expect(glass.accent[mode]).toMatch(/^#[0-9a-f]{6}$/i);
+      // An orange: red over green over blue.
+      for (const mode of ["light", "dark"] as const) {
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(glass.accent[mode].slice(i, i + 2), 16));
+        expect(r).toBeGreaterThan(g);
+        expect(g).toBeGreaterThan(b);
+      }
+      expect(least(glass.accent.dark, pills("dark")), "by night").toBeGreaterThan(4.5);
+      expect(least(glass.accent.light, pills("light")), "by day").toBeGreaterThan(3);
+    });
+
+    it("sets a tile's icon in a well a step off the tile, the bulb's yellow clear in it by night", () => {
+      for (const mode of ["light", "dark"] as const) {
+        const tiles = onCard(mode).map((c) => over(glass.tile[mode], c));
+        const wells = tiles.map((t) => over(glass.well[mode], t));
+        expect(Math.min(...tiles.map((t, i) => contrast(t, wells[i]))), mode).toBeGreaterThan(1.1);
+      }
+      // Chakra's yellow.400, the glyph of a light that is off.
+      const wells = onCard("dark").map((c) => over(glass.well.dark, over(glass.tile.dark, c)));
+      expect(least("#facc15", wells)).toBeGreaterThan(4.5);
+    });
+
+    it("styles a component only where the palette is glass, by its condition: no palette named in the component", () => {
+      expect(GLASS_PALETTES).toEqual(["apple"]);
+      expect(onGlass({ rounded: "full" })).toEqual({ _apple: { rounded: "full" } });
     });
 
     it("sets a tile off its card, and a tile that is on — white — off both", () => {

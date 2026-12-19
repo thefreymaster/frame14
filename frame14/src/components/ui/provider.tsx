@@ -20,6 +20,7 @@ import {
   PALETTE_STEPS,
   PALETTES,
   THEME_PALETTES,
+  GLASS_PALETTES,
   wallpaperImage,
   type GlassMaterials,
   type PaletteColors,
@@ -36,7 +37,7 @@ const OUTLINED = THEME_PALETTES.filter((p) => PALETTES[p].outlined);
 const EMBOSSED = THEME_PALETTES.filter((p) => PALETTES[p].embossed);
 // The palettes whose cards are glass over a wallpaper (Apple Home), and
 // those with corners of their own (Apple Home's rounder ones).
-const GLASS = THEME_PALETTES.filter((p) => PALETTES[p].glass);
+const GLASS = GLASS_PALETTES;
 const ROUNDED = THEME_PALETTES.filter((p) => PALETTES[p].corners);
 
 // A glass palette's materials differ by mode, and a palette's token value
@@ -84,6 +85,25 @@ function glassOnly(value: string, otherwise: string) {
     },
   };
 }
+
+// The rows a /home card is cut above, to fit the screen (hooks/usePackedGrid
+// makes them inert): unseen under the card's foot (index.css), which is the
+// card's colour — but clear where the cards are glass (`bg.cover`), so there
+// they are hidden. Elsewhere they stay as they were, clipped and covered.
+const CUT_ROWS_HIDDEN = Object.fromEntries(
+  GLASS.map((p) => [
+    `[data-palette=${p}] .home-card[data-fit-cut] [data-fit-row][inert]`,
+    { visibility: "hidden" },
+  ]),
+);
+
+// Where the navigation bar floats as a capsule even on an iPhone (Apple
+// Home, as iOS 26's tab bar does) rather than docking flush with the
+// screen's foot: lib/navMetrics' ROUNDED_SCREEN reads `--nav-docks`, 1
+// unless a glass palette says 0.
+const BAR_FLOATS = Object.fromEntries(
+  GLASS.map((p) => [`[data-palette=${p}]`, { "--nav-docks": "0" }]),
+);
 
 /** A corner: the theme's own, and a palette's where it has its own. */
 function corner(
@@ -258,6 +278,7 @@ function paletteToken(pick: (colors: PaletteColors) => string) {
 const system = createSystem(
   defaultConfig,
   defineConfig({
+    globalCss: { ...CUT_ROWS_HIDDEN, ...BAR_FLOATS },
     conditions: {
       phone: PHONE_MEDIA,
       ...Object.fromEntries(TINTS.map((p) => [p, `[data-palette=${p}] &`])),
@@ -312,6 +333,20 @@ const system = createSystem(
             mix: glassOnly("{colors.white}", "{colors.emboss.face}"),
             fg: glassOnly("{colors.gray.900}", "{colors.fg}"),
             muted: glassOnly("{colors.gray.600}", "{colors.fg.muted}"),
+            // The round well a tile's icon sits in where tiles are the Home
+            // app's (lib/floatingSurface's iconWell): clear elsewhere, where
+            // there is no well.
+            well: glassy("well", { base: "transparent" }),
+          },
+          // The navigation's entries (LandscapeNav's entryCss): the others'
+          // words muted and the selected one's the page's own, with no fill
+          // (the rule since 0.55) — and where the palette is the Home app's,
+          // the others' white and the selected one in its orange on a pill
+          // of iOS's fill, as its tab bar's.
+          nav: {
+            idle: glassOnly("{colors.fg}", "{colors.fg.muted}"),
+            selected: glassy("accent", { base: "{colors.fg}" }),
+            chosen: glassy("fill", { base: "transparent" }),
           },
           // A recess's shade and the light on its lip (EMBOSSED_SHADOW): black
           // and white at what each mode can show — a white card takes little

@@ -1,6 +1,8 @@
 // The navs' floating surface (frosted, NAV_SURFACE), its entries' corners,
 // and the dark-mode shades for anything sitting on the cards' `bg.surface`.
 
+import { onGlass } from "./themePalettes";
+
 /** Space between a floating surface's edge and its entries. */
 export const NAV_PAD = "0.375rem";
 
@@ -148,6 +150,40 @@ export const LIT_INK = {
   "--chakra-colors-fg": "colors.lit.fg",
   "--chakra-colors-fg-muted": "colors.lit.muted",
 } as const;
+
+/**
+ * A tile's icon where tiles are drawn as the Home app's (Apple Home, 0.188.0,
+ * the user's screenshot of it): in a round well a step off the tile
+ * (`lit.well`), its glyph in the colour of its kind (`kind`: a light's
+ * yellow) — and, when the thing is on, the well in its own colour (`on`)
+ * with the glyph white. For the icon's own box, whose child (the glyph, or a
+ * spinner) it sizes; nothing at all in any other palette, where the glyph
+ * stands alone (no badge round a light's bulb: 0.139).
+ */
+export function iconWell(on: string | null, kind: string) {
+  return onGlass({
+    boxSize: "10",
+    rounded: "full",
+    bg: on ?? "lit.well",
+    color: on ? "white" : kind,
+    "& > *": { boxSize: "6" },
+  });
+}
+
+/**
+ * A tile's name where tiles are drawn as the Home app's: bolder, as its
+ * accessories' names are. The tile's own weight elsewhere.
+ */
+export const TILE_NAME = onGlass({ fontWeight: "semibold" });
+
+/**
+ * A tile that is a capsule where tiles are drawn as the Home app's (a
+ * scene's, as its scenes' are), the layer it is pushed in on with it.
+ */
+export const TILE_CAPSULE = onGlass({
+  borderRadius: "full",
+  _before: { borderRadius: "full" },
+});
 
 /** The whole of a raised tile with no ring (a light's, a scene's), to spread on it. */
 export const TILE_RAISED = {

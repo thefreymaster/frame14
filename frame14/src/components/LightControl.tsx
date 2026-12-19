@@ -14,9 +14,11 @@ import { useLightToggle } from "../hooks/useLightToggle";
 import { useLongPress } from "../hooks/useLongPress";
 import { callLightService } from "../lib/callService";
 import {
+  iconWell,
   LIT_INK,
   LIT_MIX,
   TILE_HELD,
+  TILE_NAME,
   TILE_RAISED,
 } from "../lib/floatingSurface";
 import {
@@ -278,15 +280,20 @@ export function LightControl({
         )}
         <HStack position="relative" align="center" gap="3" p="3">
           {/* The bulb, in the light's colour while on — no badge around it,
-              so it doesn't read as a button inside the tile. */}
+              so it doesn't read as a button inside the tile. Where tiles are
+              the Home app's (Apple Home) it sits in a round well as its do:
+              yellow in a well a step off the tile, and on, white in a well
+              of the light's colour (iconWell). */}
           <Box
+            data-tile-icon=""
             flexShrink={0}
             display="flex"
             boxSize="7"
             alignItems="center"
             justifyContent="center"
             color={color ? rgba(color, 1) : "fg.muted"}
-            transition="color 300ms ease"
+            transition="color 300ms ease, background-color 300ms ease"
+            css={iconWell(color ? rgba(color, 1) : null, "yellow.400")}
           >
             {pending ? (
               <Spinner size="sm" borderWidth="2px" />
@@ -310,6 +317,7 @@ export function LightControl({
               lineClamp="3"
               overflowWrap="anywhere"
               textAlign="start"
+              css={TILE_NAME}
             >
               {label}
             </Text>

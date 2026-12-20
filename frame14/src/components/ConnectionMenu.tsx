@@ -10,6 +10,7 @@ import {
   type ConnectionStatus,
 } from "../lib/connection";
 import { fmtClock } from "../lib/format";
+import { useAdvanced } from "../lib/deviceMode";
 import { socket } from "../lib/socket";
 import { ConnectionIcon } from "./ConnectionIcon";
 import { HeaderMenu } from "./HeaderMenu";
@@ -70,14 +71,19 @@ function useLatency(active: boolean): number | null {
  * itself, so the menu still says something while disconnected. It ends in a
  * Reload button, whatever the status: the page loads afresh, from the
  * service worker's copy if the server is out of reach.
+ *
+ * Without Settings' Advanced switch (0.189.0, the user: "Hide everything in
+ * the connection dialog except the connected") the menu says the status
+ * alone, and asks the server nothing.
  */
 export function ConnectionMenu() {
   const { status } = useSocket();
   const since = useConnectionSince();
   const [open, setOpen] = useState(false);
-  const info = useConnectionInfo(open).data;
+  const advanced = useAdvanced();
+  const info = useConnectionInfo(open && advanced).data;
   const connected = status === "connected";
-  const latency = useLatency(open && connected);
+  const latency = useLatency(open && connected && advanced);
   const label = connectionLabel(status);
 
   const transportName = socket.io.engine?.transport?.name;
@@ -127,21 +133,36 @@ export function ConnectionMenu() {
             </Status>
           }
         />
-        <DataListItem label="Since" value={fmtClock(new Date(since))} />
-        <DataListItem
-          label="Round trip"
-          value={latency == null ? "—" : `${Math.round(latency)} ms`}
-        />
-        <DataListItem label="Transport" value={transport} />
-        <DataListItem label="This device" value={info?.client.address ?? "—"} />
-        <DataListItem label="Server" value={server} />
-        <DataListItem label="Home Assistant" value={ha} />
-        <DataListItem label="Version" value={version} />
+        {advanced && (
+          <>
+            <DataListItem label="Since" value={fmtClock(new Date(since))} />
+            <DataListItem
+              label="Round trip"
+              value={latency == null ? "—" : `${Math.round(latency)} ms`}
+            />
+            <DataListItem label="Transport" value={transport} />
+            <DataListItem
+              label="This device"
+              value={info?.client.address ?? "—"}
+            />
+            <DataListItem label="Server" value={server} />
+            <DataListItem label="Home Assistant" value={ha} />
+            <DataListItem label="Version" value={version} />
+          </>
+        )}
       </DataListRoot>
-      <Button size="sm" variant="outline" width="full" mt="3" onClick={reloadApp}>
-        <IoRefreshOutline />
-        Reload
-      </Button>
+      {advanced && (
+        <Button
+          size="sm"
+          variant="outline"
+          width="full"
+          mt="3"
+          onClick={reloadApp}
+        >
+          <IoRefreshOutline />
+          Reload
+        </Button>
+      )}
     </HeaderMenu>
   );
 }

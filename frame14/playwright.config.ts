@@ -98,11 +98,12 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   use: {
     baseURL: APP_URL,
-    // Settings' cards start out folded (0.173.0) and a device that has
-    // picked no colours wears Embossed (0.176.0); the suite's browsers are
-    // devices that have opened the cards and picked Gray, as they all were
-    // until then. A test of a default uses FRESH_DEVICE
-    // (tests/e2e/settingsCards.ts).
+    // Settings' cards start out folded (0.173.0), a device that has picked
+    // no colours wears Apple Home (0.189.0; Embossed from 0.176.0) and a new
+    // device is a remote with Settings' Advanced switch off (0.189.0); the
+    // suite's browsers are devices that have opened the cards, picked Gray
+    // and turned Advanced on, as they all were until then. A test of a
+    // default uses FRESH_DEVICE (tests/e2e/settingsCards.ts).
     storageState: SUITE_DEVICE,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

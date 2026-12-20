@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { resetStub, splashGone, stub } from "./helpers";
 import { APP_URL } from "./ports";
-import { FRESH_DEVICE } from "./settingsCards";
+import { FRESH_ADVANCED_DEVICE, FRESH_DEVICE } from "./settingsCards";
 
 test.describe("the Settings page", () => {
   test.describe("with a newer version in the store", () => {
@@ -73,8 +73,8 @@ test.describe("the Settings page", () => {
     await page.goto("/control/display");
     const html = page.locator("html");
     const display = page.locator(".chakra-card__root", { has: page.getByRole("heading", { name: "Display" }) });
-    const theme = display.getByRole("radiogroup", { name: "Theme" });
-    const colors = display.getByRole("radiogroup", { name: "Colors" });
+    const theme = display.getByRole("radiogroup", { name: "Appearance" });
+    const colors = display.getByRole("radiogroup", { name: "Theme" });
     const pageColour = () =>
       page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--chakra-colors-bg").trim());
     // A frame (the desktop project) and another: a fresh context, nothing
@@ -132,8 +132,8 @@ test.describe("the Settings page", () => {
     const board = page.locator(".chakra-card__root", {
       has: page.getByRole("heading", { name: isMobile ? "Appearance" : "Display", exact: true }),
     });
-    const theme = board.getByRole("radiogroup", { name: "Theme" });
-    const colors = board.getByRole("radiogroup", { name: "Colors" });
+    const theme = board.getByRole("radiogroup", { name: "Appearance" });
+    const colors = board.getByRole("radiogroup", { name: "Theme" });
     // The nav this screen shows: a phone's portrait bar, a desktop's rail.
     const nav = page.locator(`[data-nav="${isMobile ? "bar" : "rail"}"]`);
     // The page as painted: Chakra puts `bg` on <html> (body is transparent).
@@ -191,8 +191,8 @@ test.describe("the Settings page", () => {
     const board = page.locator(".chakra-card__root", {
       has: page.getByRole("heading", { name: isMobile ? "Appearance" : "Display", exact: true }),
     });
-    const theme = board.getByRole("radiogroup", { name: "Theme" });
-    const colors = board.getByRole("radiogroup", { name: "Colors" });
+    const theme = board.getByRole("radiogroup", { name: "Appearance" });
+    const colors = board.getByRole("radiogroup", { name: "Theme" });
     const nav = page.locator(`[data-nav="${isMobile ? "bar" : "rail"}"]`);
     const pageColour = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
     // A shadow's layers: how many are drawn inside the box, and, of those
@@ -207,7 +207,7 @@ test.describe("the Settings page", () => {
         const blur = (l: string) => parseFloat(l.replace(/^[a-z-]+\([^)]*\)\s*/, "").split(/\s+/)[2]);
         return { inset: layers.filter((l) => l.includes("inset")).length, shade: cast.filter((l) => blur(l) > 0).length, hairline: cast.filter((l) => blur(l) === 0).length };
       });
-    // How far the Colors control's right edge is past the inside of its card.
+    // How far the Theme (palette) control's right edge is past the inside of its card.
     const overflow = () =>
       colors.evaluate((group) => {
         const body = group.closest(".chakra-card__body") as HTMLElement;
@@ -296,10 +296,10 @@ test.describe("the Settings page", () => {
     const outer = await board.evaluate((node) => getComputedStyle(node).borderTopLeftRadius);
     expect(parseFloat(outer)).toBeCloseTo(0.75 * rem, 1);
     // A segmented control: its track, and the indicator that sits flush in it.
-    const theme = board.getByRole("radiogroup", { name: "Theme" });
+    const theme = board.getByRole("radiogroup", { name: "Appearance" });
     await expect(theme).toHaveCSS("border-radius", inner);
     await expect(theme.locator('[data-part="indicator"]')).toHaveCSS("border-radius", inner);
-    await expect(board.getByRole("radiogroup", { name: "Colors" })).toHaveCSS("border-radius", inner);
+    await expect(board.getByRole("radiogroup", { name: "Theme" })).toHaveCSS("border-radius", inner);
     // The page header's own, Device mode.
     await expect(page.getByRole("radiogroup", { name: "Device mode" })).toHaveCSS("border-radius", inner);
     // Buttons: every one on the page — text buttons and icon buttons, the
@@ -336,7 +336,7 @@ test.describe("the Settings page", () => {
     await expect(html).toHaveAttribute("data-theme-mode", "bright");
     await expect(appearance.getByText("device · bright")).toBeVisible();
     // Its colors: worn here, kept through a reload, and the frames' untouched.
-    await appearance.getByRole("radiogroup", { name: "Colors" }).getByText("Embossed", { exact: true }).click();
+    await appearance.getByRole("radiogroup", { name: "Theme" }).getByText("Embossed", { exact: true }).click();
     await expect(html).toHaveAttribute("data-palette", "embossed");
     await page.reload();
     await expect(html).toHaveAttribute("data-palette", "embossed");
@@ -438,39 +438,131 @@ test.describe("the Settings page", () => {
     }
   });
 
-  // 0.173.0, the user, of both tabs with every card folded by hand: "All
-  // settings should be collapsed by default".
-  test.describe("on a device that has opened none of them", () => {
+  // A device opening Frame14 for the first time.
+  test.describe("on a new device", () => {
     test.use({ storageState: FRESH_DEVICE });
 
-    // 0.176.0, the user: "Make embossed theme the default theme going
-    // forward". A device that has kept nothing: a remote wears Embossed,
-    // and says so on its Appearance card; a frame wears what the add-on has
-    // kept for the frames — Gray, in the suite (seed.mjs), as on any install
-    // that picked it before.
-    test("a remote that has picked no colours wears Embossed, and a frame what the add-on has kept (0.176.0)", async ({ page, isMobile }) => {
+    // 0.189.0, the user: "Make color theme default to Apple home theme"
+    // (Embossed from 0.176.0), and "Default to remote" without Advanced. A
+    // device that has kept nothing is a remote — a desktop too — that wears
+    // Apple Home and says so on its Appearance card, its palettes under
+    // Theme and its modes under Appearance ("Change the title of Colors …
+    // to Theme"); a device kept as a frame before (the kitchen tablet) is
+    // Advanced and still a frame, wearing what the add-on has kept for the
+    // frames — Gray, in the suite (seed.mjs), as on any install that picked
+    // one before.
+    test("is a remote that wears Apple Home, and one kept as a frame still wears what the add-on has kept (0.189.0)", async ({ page }) => {
       await page.goto("/control/device");
       await splashGone(page);
       const html = page.locator("html");
-      if (!isMobile) {
-        // A desktop is a frame by default: the frames' theme, the add-on's word.
-        await expect(html).toHaveAttribute("data-palette", "gray");
-        return;
-      }
-      await expect(html).toHaveAttribute("data-palette", "embossed");
+      expect(await page.evaluate(() => localStorage.getItem("device-mode"))).toBe("controller");
+      await expect(html).toHaveAttribute("data-palette", "apple");
       // Kept at once, so it is the device's own from here on.
-      expect(await page.evaluate(() => localStorage.getItem("local-theme-palette"))).toBe("embossed");
+      expect(await page.evaluate(() => localStorage.getItem("local-theme-palette"))).toBe("apple");
       const card = page.locator(".chakra-card__root", { has: page.getByRole("heading", { name: "Appearance", exact: true }) });
       await card.locator("button[data-stretched]").click();
-      const colors = card.getByRole("radiogroup", { name: "Colors" });
-      await expect(colors.getByRole("radio", { name: "Embossed" })).toBeChecked();
-      await expect(colors.getByRole("radio", { name: "Gray" })).not.toBeChecked();
+      await expect(card.getByText("Appearance", { exact: true }).last()).toBeVisible();
+      await expect(card.getByRole("radiogroup", { name: "Appearance" }).getByRole("radio", { name: "Device" })).toBeChecked();
+      const palettes = card.getByRole("radiogroup", { name: "Theme" });
+      await expect(palettes.getByRole("radio", { name: "Apple Home" })).toBeChecked();
+      await expect(palettes.getByRole("radio", { name: "Gray" })).not.toBeChecked();
+      await expect(card.getByText("Colors", { exact: true })).toHaveCount(0);
       // Gray is still there to be picked, and kept.
-      await colors.getByText("Gray", { exact: true }).click();
+      await palettes.getByText("Gray", { exact: true }).click();
       await expect(html).toHaveAttribute("data-palette", "gray");
       await page.reload();
       await expect(html).toHaveAttribute("data-palette", "gray");
+
+      // Kept as a frame, as the kitchen tablet is: Advanced, a frame still,
+      // in the frames' theme — the add-on's word.
+      await page.evaluate(() => {
+        localStorage.clear();
+        localStorage.setItem("device-mode", "frame");
+      });
+      await page.goto("/control/display");
+      await splashGone(page);
+      await expect(html).toHaveAttribute("data-palette", "gray");
+      await expect(page.getByRole("checkbox", { name: "Advanced" })).toBeChecked();
+      await expect(page.getByRole("tab", { name: "Display" })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("radiogroup", { name: "Device mode" }).getByRole("radio", { name: "Use as frame" })).toBeChecked();
+      expect(await page.evaluate(() => localStorage.getItem("device-mode"))).toBe("frame");
     });
+
+    // 0.189.0, the user: "Add a new feature of an advanced switch in
+    // settings. It should be off by default. When on do the following …" —
+    // they chose, asked, for everything listed to be hidden while it is off
+    // and back as it was once it is on.
+    test("Settings' Advanced switch is off, and everything it holds is hidden until it is turned on (0.189.0)", async ({ page }) => {
+      await page.goto("/control");
+      await splashGone(page);
+      const advanced = page.getByRole("checkbox", { name: "Advanced" });
+      const heading = (name: string) => page.getByRole("heading", { name, exact: true });
+      const header = page.locator("[data-header-buttons]");
+      // The page's own tabs: the nav is a tablist too.
+      const room = page.locator("[data-page-room]");
+
+      // Off: the Device tab's own cards alone, with no tab bar over them.
+      await expect(page).toHaveURL(/\/control\/device$/);
+      await expect(advanced).not.toBeChecked();
+      await expect(page.getByRole("radiogroup", { name: "Device mode" })).toHaveCount(0);
+      await expect(room.getByRole("tablist")).toHaveCount(0);
+      await expect(room.getByRole("tab")).toHaveCount(0);
+      for (const name of ["Appearance", "Notifications", "Voice"]) await expect(heading(name)).toBeVisible();
+      for (const name of ["Software", "Navigation", "Views", "Display", "Screen"]) await expect(heading(name)).toHaveCount(0);
+      // The Views and Display tabs' addresses land on the Device tab.
+      for (const tab of ["views", "display"]) {
+        await page.goto(`/control/${tab}`);
+        await expect(page).toHaveURL(/\/control\/device$/);
+      }
+      // The header: no chat, refresh or power button; the theme's switch stays.
+      await expect(header.locator("[data-header-theme]")).toBeVisible();
+      await expect(header.getByRole("button", { name: "Chat" })).toHaveCount(0);
+      await expect(header.getByRole("button", { name: "Refresh the frames" })).toHaveCount(0);
+      await expect(header.getByRole("button", { name: /screen (off|on)$/ })).toHaveCount(0);
+      // The connection menu: the status alone, no Reload.
+      await page.locator("[data-header-status]").getByRole("button", { name: "Connected" }).click();
+      // The header's menus are Popovers with no title part: found by Ark's attributes.
+      const menu = page.locator('[data-scope="popover"][data-part="content"][data-state="open"]');
+      await expect(menu.getByText("Status")).toBeVisible();
+      await expect(menu.getByText("Connected", { exact: true })).toBeVisible();
+      for (const label of ["Since", "Round trip", "Transport", "This device", "Server", "Home Assistant", "Version"]) {
+        await expect(menu.getByText(label, { exact: true }), label).toHaveCount(0);
+      }
+      await expect(menu.getByRole("button", { name: "Reload" })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+
+      // On: everything as it was, kept through a reload.
+      await page.getByText("Advanced", { exact: true }).click();
+      await expect(advanced).toBeChecked();
+      await expect(page.getByRole("radiogroup", { name: "Device mode" })).toBeVisible();
+      for (const name of ["Views", "Display", "Device"]) await expect(room.getByRole("tab", { name })).toBeVisible();
+      for (const name of ["Software", "Navigation"]) await expect(heading(name)).toBeVisible();
+      await expect(header.getByRole("button", { name: "Chat" })).toBeVisible();
+      await expect(header.getByRole("button", { name: "Refresh the frames" })).toBeVisible();
+      await expect(header.getByRole("button", { name: /frame's screen (off|on)$/ })).toBeVisible();
+      await page.reload();
+      await splashGone(page);
+      await expect(advanced).toBeChecked();
+      await page.locator("[data-header-status]").getByRole("button", { name: "Connected" }).click();
+      await expect(menu.getByText("Round trip")).toBeVisible();
+      await expect(menu.getByRole("button", { name: "Reload" })).toBeVisible();
+      await page.keyboard.press("Escape");
+
+      // Off again: hidden again, and still a remote.
+      await page.getByText("Advanced", { exact: true }).click();
+      await expect(advanced).not.toBeChecked();
+      await expect(room.getByRole("tab")).toHaveCount(0);
+      await expect(heading("Software")).toHaveCount(0);
+      await expect(header.getByRole("button", { name: "Chat" })).toHaveCount(0);
+      expect(await page.evaluate(() => localStorage.getItem("device-mode"))).toBe("controller");
+    });
+  });
+
+  // 0.173.0, the user, of both tabs with every card folded by hand: "All
+  // settings should be collapsed by default". With Advanced on, so both tabs
+  // are there (0.189.0).
+  test.describe("on a device that has opened none of them", () => {
+    test.use({ storageState: FRESH_ADVANCED_DEVICE });
 
     test("every card of the Display and Device tabs starts out folded, and one opened stays open (0.173.0)", async ({ page, isMobile }) => {
       const card = (title: string) => page.locator(".chakra-card__root", { has: page.getByRole("heading", { name: title, exact: true }) });

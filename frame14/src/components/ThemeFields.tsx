@@ -50,9 +50,12 @@ const PALETTE_CONTROL_CSS = {
 };
 
 /**
- * A theme's two controls: Theme (Auto · Device · Bright · Dark) over Colors
- * (Gray · Slate · Outlines · Embossed · Apple Home). The Display card's for the frames' theme and the
- * Appearance card's for this device's own (0.148.0); `helper` says whose.
+ * A theme's two controls: Appearance (Auto · Device · Bright · Dark) over
+ * Theme (Gray · Slate · Outlines · Embossed · Apple Home) — Theme and Colors
+ * until 0.189.0 (the user: "Change the title of Colors that changes the
+ * theme … to Theme", and Appearance for the row above, their pick). The
+ * Display card's for the frames' theme and the Appearance card's for this
+ * device's own (0.148.0); `helper` says whose.
  */
 export function ThemeFields({
   value,
@@ -68,22 +71,22 @@ export function ThemeFields({
   return (
     <Stack gap="5">
       <Field.Root>
-        <Field.Label>Theme</Field.Label>
+        <Field.Label>Appearance</Field.Label>
         <SegmentedControl
           items={THEME_MODES}
           value={value.preference}
-          aria-label="Theme"
+          aria-label="Appearance"
           onValueChange={(e) => {
             if (e.value) onPreference(e.value as ThemeModePreference);
           }}
         />
       </Field.Root>
       <Field.Root>
-        <Field.Label>Colors</Field.Label>
+        <Field.Label>Theme</Field.Label>
         <SegmentedControl
           items={PALETTE_ITEMS}
           value={value.palette}
-          aria-label="Colors"
+          aria-label="Theme"
           css={PALETTE_CONTROL_CSS}
           onValueChange={(e) => {
             if (isThemePalette(e.value)) onPalette(e.value);

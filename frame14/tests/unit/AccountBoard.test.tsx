@@ -58,6 +58,8 @@ const rows = () =>
 
 beforeEach(() => {
   openSettingsCard("account");
+  // Settings' Advanced switch on (0.189.0): everyone signed in, as it was.
+  localStorage.setItem("advanced-settings", "on");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-14T15:30:00Z"));
   mocks.account = true;
@@ -76,6 +78,18 @@ afterEach(() => {
 });
 
 describe("the Account card", () => {
+  // 0.189.0, the user: "account should only show the current logged in user"
+  // without Settings' Advanced switch.
+  it("says only who this device is signed in as without Advanced", async () => {
+    localStorage.removeItem("advanced-settings");
+    show();
+    expect(await screen.findByText("Account")).toBeInTheDocument();
+    expect(screen.getByText("evan@example.com", { selector: "span" }).parentElement).toHaveTextContent("Signed in as evan@example.com");
+    expect(screen.queryByRole("list", { name: "People signed in" })).toBeNull();
+    expect(screen.queryByText("People signed in")).toBeNull();
+    expect(screen.queryByText("liz@example.com")).toBeNull();
+  });
+
   it("says who Cloudflare Access signed this device in as, and lists everyone signed in", async () => {
     show();
     expect(await screen.findByText("Account")).toBeInTheDocument();

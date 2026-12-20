@@ -46,19 +46,26 @@
           e.preventDefault();
         });
         // lib/themeMode.ts's theme, read early — the frames' on a frame, this
-        // device's own on a remote (lib/deviceMode: the stored mode, else a
-        // phone or an Android user agent is a remote), the remote's falling
+        // device's own on a remote (lib/deviceMode: without Settings'
+        // Advanced switch a remote — a device kept as a frame is Advanced
+        // until it is turned off —, else the stored mode, else a phone or
+        // an Android user agent is a remote), the remote's falling
         // back to the frames' it had stored, then to Device — and its mode
         // (the daylight window for auto, the system's setting for device);
         // it takes over (and syncs with the server) once the bundle runs.
         var mode = "dark";
         // lib/themePalettes' DEFAULT_PALETTE, for a device that has kept
         // nothing (its test holds this copy to it).
-        var palette = "embossed";
+        var palette = "apple";
         try {
           var ls = localStorage;
           var deviceMode = ls.getItem("device-mode");
+          var keptAdvanced = ls.getItem("advanced-settings");
+          var advanced =
+            keptAdvanced === "on" ||
+            (keptAdvanced !== "off" && deviceMode === "frame");
           var remote =
+            !advanced ||
             deviceMode === "controller" ||
             (deviceMode !== "frame" && /Mobi|Android/i.test(navigator.userAgent));
           var pref = ls.getItem("theme-mode-preference");

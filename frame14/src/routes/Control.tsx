@@ -52,7 +52,12 @@ import { useSocket } from "../hooks/useSocket";
 import { connectionLabel } from "../lib/connection";
 import { reloadApp, useAppVersion } from "../lib/appVersion";
 import { socket } from "../lib/socket";
-import { getDeviceMode, setDeviceMode } from "../lib/deviceMode";
+import {
+  setAdvanced,
+  setDeviceMode,
+  useAdvanced,
+  useDeviceMode,
+} from "../lib/deviceMode";
 import { useThemeMode } from "../hooks/useThemeMode";
 import { useHalloween } from "../hooks/useHalloween";
 import { useFeatures } from "../hooks/useFeatures";
@@ -210,7 +215,11 @@ export function Control() {
   const { frames, setFramesPreference, setFramesPalette } = useThemeMode();
   const desktop = useDesktop();
   const [activeView, setActiveView] = useState<string | null>(null);
-  const [deviceMode, setDeviceModeState] = useState(getDeviceMode);
+  const deviceMode = useDeviceMode();
+  // Settings' Advanced switch (0.189.0, lib/deviceMode): off, this device is
+  // a remote with its own cards alone — no Frame / Remote switch, no Views
+  // or Display tab, no Software or Navigation card.
+  const advanced = useAdvanced();
   // The frames' nav: a remote's own never hides.
   const navVisible = useFramesNavVisible();
   const showViews = deviceMode !== "frame";
@@ -230,7 +239,11 @@ export function Control() {
   // remote's), put into the address below.
   const navigate = useNavigate();
   const { tab: rawTab } = useParams();
-  const tabs = TABS.filter((t) => showViews || t.value !== "views");
+  const tabs = TABS.filter(
+    (t) =>
+      t.value === "device" ||
+      (advanced && (t.value === "display" || showViews)),
+  );
   const tab = tabs.some((t) => t.value === rawTab)
     ? (rawTab as string)
     : tabs[0].value;
@@ -426,21 +439,39 @@ export function Control() {
           </>
         }
       >
-        <Field.Root>
-          <Field.Label>Device mode</Field.Label>
-          <SegmentedControl
-            items={[...DEVICE_MODES]}
-            value={deviceMode}
-            aria-label="Device mode"
-            onValueChange={(e) => {
-              const mode = e.value as "frame" | "controller" | null;
-              if (!mode) return;
-              setDeviceMode(mode);
-              setDeviceModeState(mode);
-              if (mode === "frame") window.location.href = "/home";
-            }}
-          />
-        </Field.Root>
+        <Stack gap="5">
+          {/* Off by default (0.189.0, the user: "Add a new feature of an
+              advanced switch in settings. It should be off by default"); on,
+              everything below and in the tabs is as it was. First, so what
+              it brings appears under it, not over it. */}
+          <Field.Root>
+            <Switch
+              checked={advanced}
+              onCheckedChange={(e) => setAdvanced(e.checked)}
+            >
+              Advanced
+            </Switch>
+            <Field.HelperText>
+              Frame mode, the frames&apos; views and display, and every setting.
+            </Field.HelperText>
+          </Field.Root>
+          {advanced && (
+            <Field.Root>
+              <Field.Label>Device mode</Field.Label>
+              <SegmentedControl
+                items={[...DEVICE_MODES]}
+                value={deviceMode}
+                aria-label="Device mode"
+                onValueChange={(e) => {
+                  const mode = e.value as "frame" | "controller" | null;
+                  if (!mode) return;
+                  setDeviceMode(mode);
+                  if (mode === "frame") window.location.href = "/home";
+                }}
+              />
+            </Field.Root>
+          )}
+        </Stack>
       </PageHeader>
 
       {rawTab !== tab && <Navigate to={`/control/${tab}`} replace />}
@@ -453,30 +484,36 @@ export function Control() {
         flexDirection="column"
         gap="gutter"
       >
-        <Tabs.List>
-          {tabs.map((t) => (
-            <Tabs.Trigger key={t.value} value={t.value}>
-              <t.icon />
-              {t.label}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-        {showViews && (
+        {/* One tab — the Device tab alone, without Advanced — is no tab
+            bar: its cards, under the header. */}
+        {tabs.length > 1 && (
+          <Tabs.List>
+            {tabs.map((t) => (
+              <Tabs.Trigger key={t.value} value={t.value}>
+                <t.icon />
+                {t.label}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        )}
+        {tabs.some((t) => t.value === "views") && (
           <Tabs.Content value="views" p="0">
             {viewsBoard}
           </Tabs.Content>
         )}
-        <Tabs.Content value="display" p="0">
-          <ControlColumns
-            start={displayBoard}
-            end={
-              <>
-                <ScreenBoard />
-                {photos && albumBoard}
-              </>
-            }
-          />
-        </Tabs.Content>
+        {advanced && (
+          <Tabs.Content value="display" p="0">
+            <ControlColumns
+              start={displayBoard}
+              end={
+                <>
+                  <ScreenBoard />
+                  {photos && albumBoard}
+                </>
+              }
+            />
+          </Tabs.Content>
+        )}
         <Tabs.Content value="device" p="0">
           <ControlColumns
             start={
@@ -489,12 +526,14 @@ export function Control() {
                 {/* Not on the kitchen frame: Fully Kiosk's WebView has no
                     push, and the frame is never the one to tell. */}
                 {window.fully == null && <NotificationsBoard />}
-                <SoftwareBoard />
+                {/* The add-on's version and updates, and this device's nav:
+                    Advanced's (0.189.0). */}
+                {advanced && <SoftwareBoard />}
               </>
             }
             end={
               <>
-                <NavLayoutBoard />
+                {advanced && <NavLayoutBoard />}
                 <VoiceStatusBoard />
               </>
             }

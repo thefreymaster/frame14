@@ -87,14 +87,20 @@ function entryCss(placement: "bar" | "rail"): SystemStyleObject {
     // pressed in itself, 0.172.0; the shadow is none elsewhere, where an
     // entry only goes in — the tabs recipe's press).
     "&[data-pressing]": { boxShadow: "recess" },
-    // Where the selected entry wears a pill (Apple Home), it is a capsule,
-    // as iOS 26's tab bar's is: a rounded box that size, in from the
-    // rail's ends, is no corner of the rail's.
-    ...onGlass({
-      rounded: "full",
-      _first: { rounded: "full" },
-      _last: { rounded: "full" },
-    }),
+    // Where the selected entry wears a pill (Apple Home), it is a capsule in
+    // the bar, as iOS 26's tab bar's is — the bar a capsule itself there.
+    // Not in the rail (0.189.0, the user: "the border radius of the active
+    // route is wrong, fix it to match the others"): an entry there is nearly
+    // square, and as a capsule it was rounder than the rail's own corner
+    // round it; it keeps ENTRY_RADIUS, concentric with the rail, as every
+    // other palette's does.
+    ...(inBar
+      ? onGlass({
+          rounded: "full",
+          _first: { rounded: "full" },
+          _last: { rounded: "full" },
+        })
+      : {}),
   };
 }
 

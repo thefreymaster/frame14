@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pageErrors, quietHouse, resetStub, splashGone, stub } from "./helpers";
+import { FRESH_DEVICE } from "./settingsCards";
 
 test.beforeEach(async ({ request }) => {
   await resetStub(request);
@@ -49,6 +50,26 @@ test("the 3D printer card shows the job, its status and progress, follows a paus
 
   await card.getByRole("button", { name: "Open the printer page" }).click();
   await expect(page).toHaveURL(/\/printer$/);
+});
+
+// 0.189.0, the user: "Hide the 3d printer card too on the Home Screen if
+// advanced is turned off". A new device has it off; the suite's browsers
+// have it on (SUITE_DEVICE), as the test above is.
+test.describe("on a new device, without Settings' Advanced switch", () => {
+  test.use({ storageState: FRESH_DEVICE });
+
+  test("Home has no 3D printer card, and turning Advanced on brings it", async ({ page }) => {
+    await page.goto("/home");
+    await splashGone(page);
+    // The board is up, the stub's A1 printing all the while.
+    await expect(page.locator('[data-card="climate"]')).toBeVisible();
+    await expect(page.locator('[data-card="printer"]')).toHaveCount(0);
+    await page.goto("/control");
+    await page.getByText("Advanced", { exact: true }).click();
+    await expect(page.getByRole("checkbox", { name: "Advanced" })).toBeChecked();
+    await page.goto("/home");
+    await expect(page.locator('[data-card="printer"]').getByRole("heading", { name: "3D printer" })).toBeVisible();
+  });
 });
 
 // 0.143: the Lights card — the lights that are on, as the Lights page's tiles.

@@ -26,7 +26,36 @@ export function blursModalBackdrop(userAgent = navigator.userAgent): boolean {
   return !/Android/i.test(userAgent);
 }
 
+const ADVANCED_KEY = "advanced-settings";
+
+/**
+ * Settings' Advanced switch (0.189.0), this device's alone: off by default,
+ * and while it is off the device is a plain remote — Settings keeps only
+ * this device's own cards (no Frame / Remote switch, no Views or Display
+ * tab, no Software or Navigation card, no test notification, no one else on
+ * the Account card), the header has no chat, refresh or power button, and
+ * the connection menu says only the status. On, everything is as it was.
+ *
+ * A device already set up as a frame (the kitchen tablet) counts as
+ * Advanced until it is turned off there, so an update changes nothing on a
+ * frame (the user's choice). Kept as "on" / "off" once the switch is used.
+ */
+export function getAdvanced(): boolean {
+  const kept = localStorage.getItem(ADVANCED_KEY);
+  if (kept === "on") return true;
+  if (kept === "off") return false;
+  return localStorage.getItem(STORAGE_KEY) === "frame";
+}
+
 export function getDeviceMode(): DeviceMode {
+  // Not Advanced: a remote (the user: "Default to remote"), and the switch
+  // that would make it a frame is hidden.
+  if (!getAdvanced()) {
+    if (localStorage.getItem(STORAGE_KEY) !== "controller") {
+      localStorage.setItem(STORAGE_KEY, "controller");
+    }
+    return "controller";
+  }
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored === "controller" || stored === "frame") return stored;
 
@@ -38,7 +67,7 @@ export function getDeviceMode(): DeviceMode {
 
 const listeners = new Set<() => void>();
 
-/** Calls `cb` whenever /control switches this device's mode. */
+/** Calls `cb` whenever /control switches this device's mode or its Advanced switch. */
 export function subscribeDeviceMode(cb: () => void) {
   listeners.add(cb);
   return () => {
@@ -47,11 +76,32 @@ export function subscribeDeviceMode(cb: () => void) {
 }
 
 export function setDeviceMode(mode: DeviceMode) {
+  // A frame Advanced by being one stays Advanced as it becomes a remote: the
+  // switch is only reachable from Advanced, and turning it off is the
+  // Advanced switch's.
+  if (localStorage.getItem(ADVANCED_KEY) == null && getAdvanced()) {
+    localStorage.setItem(ADVANCED_KEY, "on");
+  }
   localStorage.setItem(STORAGE_KEY, mode);
+  listeners.forEach((cb) => cb());
+}
+
+/**
+ * Turns Settings' Advanced switch on or off here. Off makes a frame a
+ * remote: kept so, it stays one if Advanced is turned on again.
+ */
+export function setAdvanced(on: boolean) {
+  localStorage.setItem(ADVANCED_KEY, on ? "on" : "off");
+  if (!on) localStorage.setItem(STORAGE_KEY, "controller");
   listeners.forEach((cb) => cb());
 }
 
 /** This device's mode, re-rendering when /control switches it. */
 export function useDeviceMode(): DeviceMode {
   return useSyncExternalStore(subscribeDeviceMode, getDeviceMode, getDeviceMode);
+}
+
+/** Settings' Advanced switch on this device, re-rendering when it changes. */
+export function useAdvanced(): boolean {
+  return useSyncExternalStore(subscribeDeviceMode, getAdvanced, getAdvanced);
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.189.0
+
+- Added: an Advanced switch at the top of Settings, kept on each device and off by default. While it is off, the device is a remote and Settings shows only its own cards: the Frame / Remote choice, the Views and Display tabs, the Software and Navigation cards, Send a test on the Notifications card and the list of everyone else on the Account card are hidden. The header has no chat, refresh or power button, the connection menu shows only whether it is connected, and Home has no 3D printer card. Turning Advanced on brings all of it back. A device already set up as a frame, like the kitchen tablet, counts as Advanced, so it stays a frame and nothing changes on it until Advanced is turned off there.
+- Changed: a device that hasn't picked a theme, and frames whose theme was never saved, now wear Apple Home instead of Embossed. A theme someone already picked is kept.
+- Changed: in Settings the theme picker (Gray, Slate, Outlines, Embossed, Apple Home) is now called Theme, and the Auto / Device / Bright / Dark row above it is called Appearance. They were Colors and Theme.
+- Fixed: in the Apple Home theme, the highlight behind the selected page in the side navigation on a desktop or a tablet on its side now has the same rounded corners as the rest, following the navigation's own corner, where it was rounder. The phone's bottom bar keeps its capsule highlight.
+
 ## 0.188.5
 
 - Changed: in the Apple Home theme, a thermostat or fan that is on is a white tile with no coloured ring around it, as the Home app draws it; its mode still shows in its icon and status line. Every other theme keeps the ring.

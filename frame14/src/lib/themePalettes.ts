@@ -62,13 +62,13 @@ export const THEME_PALETTES: readonly ThemePalette[] = [
 ];
 
 /**
- * What a device, or the frames, wear until someone picks: Embossed (0.176.0,
- * the user: "Make embossed theme the default theme going forward"; Gray
- * until then). Going forward: whoever has picked keeps what they picked —
- * the add-on keeps the frames' (theme.js) and each remote its own
- * (lib/themeMode), Gray among them.
+ * What a device, or the frames, wear until someone picks: Apple Home
+ * (0.189.0, the user: "Make color theme default to Apple home theme";
+ * Embossed from 0.176.0, Gray before). Going forward: whoever has picked
+ * keeps what they picked — the add-on keeps the frames' (theme.js) and each
+ * remote its own (lib/themeMode), Gray and Embossed among them.
  */
-export const DEFAULT_PALETTE: ThemePalette = "embossed";
+export const DEFAULT_PALETTE: ThemePalette = "apple";
 
 /**
  * What a kept name that is no palette's stands for — Sand, a palette until

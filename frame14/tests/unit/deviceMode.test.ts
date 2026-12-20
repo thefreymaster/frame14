@@ -1,10 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  getAdvanced,
   getDeviceMode,
   blursModalBackdrop,
   isMobileUserAgent,
+  setAdvanced,
   setDeviceMode,
+  useAdvanced,
   useDeviceMode,
 } from "../../src/lib/deviceMode";
 
@@ -32,28 +35,101 @@ describe("isMobileUserAgent", () => {
 });
 
 describe("getDeviceMode", () => {
-  it("picks a mode from the user agent on the first visit and remembers it", () => {
-    userAgent(PHONE);
-    expect(getDeviceMode()).toBe("controller");
-    expect(localStorage.getItem("device-mode")).toBe("controller");
-    userAgent(DESKTOP);
-    expect(getDeviceMode()).toBe("controller");
+  // 0.189.0, the user: "Default to remote" — without Settings' Advanced
+  // switch, which a new device hasn't turned on.
+  it("is a remote on a new device, a desktop's too, and remembers it", () => {
+    for (const agent of [DESKTOP, PHONE, TABLET]) {
+      localStorage.clear();
+      userAgent(agent);
+      expect(getDeviceMode(), agent).toBe("controller");
+      expect(localStorage.getItem("device-mode")).toBe("controller");
+      expect(getAdvanced()).toBe(false);
+    }
   });
 
-  it("a desktop is a frame", () => {
-    userAgent(DESKTOP);
+  describe("with Advanced on", () => {
+    beforeEach(() => localStorage.setItem("advanced-settings", "on"));
+
+    it("picks a mode from the user agent on the first visit and remembers it", () => {
+      userAgent(PHONE);
+      expect(getDeviceMode()).toBe("controller");
+      expect(localStorage.getItem("device-mode")).toBe("controller");
+      userAgent(DESKTOP);
+      expect(getDeviceMode()).toBe("controller");
+    });
+
+    it("a desktop is a frame", () => {
+      userAgent(DESKTOP);
+      expect(getDeviceMode()).toBe("frame");
+    });
+
+    it("ignores a stored value that isn't a mode", () => {
+      localStorage.setItem("device-mode", "toaster");
+      userAgent(DESKTOP);
+      expect(getDeviceMode()).toBe("frame");
+    });
+  });
+});
+
+// Settings' Advanced switch (0.189.0): off by default; a device already a
+// frame (the kitchen tablet) counts as on until it is turned off there.
+describe("getAdvanced", () => {
+  it("is off on a new device and on a remote that never turned it on", () => {
+    expect(getAdvanced()).toBe(false);
+    localStorage.setItem("device-mode", "controller");
+    expect(getAdvanced()).toBe(false);
+  });
+
+  it("is on for a device kept as a frame, which stays a frame", () => {
+    localStorage.setItem("device-mode", "frame");
+    expect(getAdvanced()).toBe(true);
+    userAgent(TABLET);
     expect(getDeviceMode()).toBe("frame");
   });
 
-  it("ignores a stored value that isn't a mode", () => {
-    localStorage.setItem("device-mode", "toaster");
-    userAgent(DESKTOP);
-    expect(getDeviceMode()).toBe("frame");
+  it("is what the switch kept, once it has been used", () => {
+    localStorage.setItem("device-mode", "frame");
+    localStorage.setItem("advanced-settings", "off");
+    expect(getAdvanced()).toBe(false);
+    // Not Advanced: a remote, whatever was kept.
+    expect(getDeviceMode()).toBe("controller");
+    localStorage.setItem("advanced-settings", "on");
+    expect(getAdvanced()).toBe(true);
+  });
+
+  it("turned off makes a frame a remote, and it stays one when turned on again", () => {
+    localStorage.setItem("device-mode", "frame");
+    setAdvanced(false);
+    expect(localStorage.getItem("advanced-settings")).toBe("off");
+    expect(getDeviceMode()).toBe("controller");
+    setAdvanced(true);
+    expect(getAdvanced()).toBe(true);
+    expect(getDeviceMode()).toBe("controller");
+  });
+
+  it("stays on for a frame switched to a remote", () => {
+    localStorage.setItem("device-mode", "frame");
+    setDeviceMode("controller");
+    expect(getAdvanced()).toBe(true);
+    expect(getDeviceMode()).toBe("controller");
+    expect(localStorage.getItem("advanced-settings")).toBe("on");
+  });
+});
+
+describe("useAdvanced", () => {
+  it("re-renders when the switch is turned", () => {
+    const { result } = renderHook(() => useAdvanced());
+    expect(result.current).toBe(false);
+    act(() => setAdvanced(true));
+    expect(result.current).toBe(true);
+    act(() => setAdvanced(false));
+    expect(result.current).toBe(false);
   });
 });
 
 describe("useDeviceMode", () => {
   it("re-renders when the mode is switched", () => {
+    localStorage.setItem("advanced-settings", "on");
     userAgent(DESKTOP);
     const { result } = renderHook(() => useDeviceMode());
     expect(result.current).toBe("frame");

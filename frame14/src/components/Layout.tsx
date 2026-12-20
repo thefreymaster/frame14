@@ -20,7 +20,7 @@ import { useVoiceAssist } from "../hooks/useVoiceAssist";
 import { useAssistConfig } from "../hooks/useAssistConfig";
 import { useWakeWord } from "../hooks/useWakeWord";
 import { setWakeListening } from "../lib/voiceAssist";
-import { getDeviceMode } from "../lib/deviceMode";
+import { getDeviceMode, useAdvanced } from "../lib/deviceMode";
 import { micAvailable } from "../lib/voiceRecorder";
 import { useNavVisible } from "../lib/navVisibility";
 import { useHomeArranging } from "../lib/homeArranging";
@@ -89,6 +89,9 @@ export function Layout() {
   const documentScrolls =
     scrollable && "safariBar" in document.documentElement.dataset;
 
+  // Settings' Advanced switch (0.189.0): off, the header has no chat,
+  // refresh or power button.
+  const advanced = useAdvanced();
   const voice = useVoiceAssist();
   const { data: assistConfig } = useAssistConfig();
   // Hidden when there is no microphone, no working pipeline, or the nav is
@@ -97,7 +100,10 @@ export function Layout() {
   // The chat in a dialog (0.183.0): a pipeline is all it needs, and the Chat
   // page is the conversation already.
   const showChat =
-    showNav && assistConfig?.enabled === true && page !== "/chat";
+    advanced &&
+    showNav &&
+    assistConfig?.enabled === true &&
+    page !== "/chat";
   const voiceTap = voice.state === "idle" ? voice.start : voice.cancel;
   // Listening for the wake word (0.184.0), on every page — the nav hidden
   // too —: turned on on this device, with a microphone and a pipeline that
@@ -154,13 +160,13 @@ export function Layout() {
         chat={showChat && <ChatButton />}
         // Both decide for themselves what the device gets. A remote alone
         // has the button that reloads the frames (0.175.0).
-        refresh={<RefreshFramesButton />}
+        refresh={advanced && <RefreshFramesButton />}
         // Bright or dark, at a tap (0.176.0): this device's theme on a
         // remote, the frames' on a frame.
         theme={<ThemeToggleButton />}
         // The power button decides for itself: a frame's turns the screen
         // off (0.130), a remote's switches the frames' screen (0.161).
-        screen={<ScreenOffButton />}
+        screen={advanced && <ScreenOffButton />}
       />
 
       <HStack gap="0" align="stretch">

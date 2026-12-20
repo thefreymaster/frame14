@@ -2,6 +2,7 @@ import { Stack, Text } from "@chakra-ui/react";
 import { IoPersonCircleOutline } from "react-icons/io5";
 import { useAccount } from "../hooks/useAccount";
 import { useFeatures } from "../hooks/useFeatures";
+import { useAdvanced } from "../lib/deviceMode";
 import { deviceName } from "../lib/deviceName";
 import { AccountPersonTile } from "./AccountPersonTile";
 import { Board } from "./Board";
@@ -20,9 +21,14 @@ import { SectionTitle } from "./SectionTitle/SectionTitle";
  * `cloudflare_access_team` (lib/features' `account`), and none on a device
  * Access didn't sign in — one on the home network, the frame — which works
  * as it always did.
+ *
+ * Without Settings' Advanced switch (0.189.0, the user: "account should only
+ * show the current logged in user") it says who this device is signed in as
+ * and lists no one else.
  */
 export function AccountBoard() {
   const features = useFeatures();
+  const advanced = useAdvanced();
   const { data } = useAccount(features.account);
   const me = data?.enabled ? data.user?.email : undefined;
   if (!features.account || !me) return null;
@@ -49,7 +55,7 @@ export function AccountBoard() {
             Cloudflare Access signed this device in.
           </Text>
         </Stack>
-        {data && data.people.length > 0 && (
+        {advanced && data && data.people.length > 0 && (
           <Stack gap="2">
             <Text textStyle="sm" fontWeight="medium" id="account-people">
               People signed in

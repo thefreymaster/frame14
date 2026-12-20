@@ -424,11 +424,12 @@ describe("the palettes", () => {
     expect(html).not.toContain('"sand"');
   });
 
-  // 0.176.0, the user: "Make embossed theme the default theme going forward".
-  it("has Embossed for a device that has kept nothing, from the first paint, and Gray still for one that kept it", () => {
-    expect(DEFAULT_PALETTE).toBe("embossed");
-    expect(paletteOf(null)).toBe("embossed");
-    expect(paletteOf(undefined)).toBe("embossed");
+  // 0.189.0, the user: "Make color theme default to Apple home theme"
+  // (Embossed from 0.176.0: "Make embossed theme the default theme going forward").
+  it("has Apple Home for a device that has kept nothing, from the first paint, and Gray still for one that kept it", () => {
+    expect(DEFAULT_PALETTE).toBe("apple");
+    expect(paletteOf(null)).toBe("apple");
+    expect(paletteOf(undefined)).toBe("apple");
     for (const name of THEME_PALETTES) expect(paletteOf(name), name).toBe(name);
     // A name that is a palette no more is Gray, as it has been — not the default.
     expect(FORMER_PALETTE).toBe("gray");

@@ -277,6 +277,37 @@ test.describe("the Apple Home theme", () => {
     expect(near((await drawn(selected)).ink, [173, 92, 0, 1]), (await drawn(selected)).ink).toBe(true);
   });
 
+  // 0.189.0, the user, of the rail's selected entry in Apple Home: "the
+  // border radius of the active route is wrong, fix it to match the others".
+  // It was a capsule — on an entry nearly square, rounder than the rail's own
+  // corner round it, and the corners sweep passes over a pill.
+  test("rounds the rail's selected entry concentric with the rail, as Gray does", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the rail is a desktop's; the phone's bar is a capsule, its entries too");
+    await page.goto("/lights");
+    const rail = page.locator('[data-nav="rail"]');
+    const selected = rail.locator('[role="tab"][aria-selected="true"]');
+    // The corner it is drawn with (a radius past half the box is drawn as
+    // half), and the one concentric with the rail's: the rail's less the
+    // inset between their edges.
+    const corners = () =>
+      page.evaluate(() => {
+        const railEl = document.querySelector('[data-nav="rail"]')!;
+        const entry = railEl.querySelector('[role="tab"][aria-selected="true"]')!;
+        const radius = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius), r.width / 2, r.height / 2);
+        };
+        const inset = entry.getBoundingClientRect().left - railEl.getBoundingClientRect().left;
+        return { entry: radius(entry), concentric: radius(railEl) - inset };
+      });
+    for (const palette of ["gray", "apple"] as const) {
+      await wear(page, palette);
+      await expect(selected).toHaveCount(1);
+      const { entry, concentric } = await corners();
+      expect(Math.abs(entry - concentric), `${palette}: ${entry} for ${concentric}`).toBeLessThanOrEqual(1);
+    }
+  });
+
   test("floats the bar as a capsule above an iPhone's home indicator, where it docks flush in Gray", async ({ page, context, isMobile }) => {
     test.skip(!isMobile, "the bar is portrait's; a desktop has the rail");
     const cdp = await context.newCDPSession(page);

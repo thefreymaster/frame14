@@ -34,6 +34,8 @@ const toggle = () => fireEvent.click(screen.getByText("Allow notifications"));
 
 beforeEach(() => {
   openSettingsCard("notifications");
+  // Settings' Advanced switch on (0.189.0): the card as it was.
+  localStorage.setItem("advanced-settings", "on");
   push.support = "available";
   push.subscription = null;
   for (const fn of [push.enablePush, push.disablePush, push.sendTestPush, push.remindServer, push.toast]) fn.mockReset();
@@ -41,6 +43,16 @@ beforeEach(() => {
 });
 
 describe("the Notifications card", () => {
+  // 0.189.0, the user: "Hide the send a test notification" without Advanced.
+  it("offers no test without Settings' Advanced switch, on or not", async () => {
+    localStorage.removeItem("advanced-settings");
+    push.subscription = { endpoint: "https://fcm.googleapis.com/fcm/send/abc" };
+    renderWithProviders(<NotificationsBoard />);
+    await waitFor(() => expect(control()).toHaveAttribute("data-state", "checked"));
+    expect(screen.getByText(/Home Assistant's alerts on this device/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send a test" })).toBeNull();
+  });
+
   it("is off until turned on, which asks the browser and offers a test", async () => {
     push.enablePush.mockResolvedValue(true);
     push.sendTestPush.mockResolvedValue(undefined);

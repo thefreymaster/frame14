@@ -18,12 +18,12 @@ beforeEach(() => fs.rmSync(file, { force: true }));
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 describe("the panels' theme (0.146.0)", () => {
-  // 0.176.0, the user: "Make embossed theme the default theme going
-  // forward" (Gray until then).
-  it("is Dark and Embossed until one is picked", async () => {
+  // 0.189.0, the user: "Make color theme default to Apple home theme"
+  // (Embossed from 0.176.0, Gray until then).
+  it("is Dark and Apple Home until one is picked", async () => {
     const { startTheme, DEFAULT_THEME } = await load();
-    expect(DEFAULT_THEME).toEqual({ mode: "dark", palette: "embossed" });
-    expect(startTheme().state()).toEqual({ mode: "dark", palette: "embossed" });
+    expect(DEFAULT_THEME).toEqual({ mode: "dark", palette: "apple" });
+    expect(startTheme().state()).toEqual({ mode: "dark", palette: "apple" });
     // Nothing is written by starting: an install that picks nothing follows
     // the default, whatever it comes to be.
     expect(fs.existsSync(file)).toBe(false);
@@ -74,8 +74,8 @@ describe("the panels' theme (0.146.0)", () => {
     expect((await load()).startTheme().state()).toEqual({ mode: "bright", palette: "gray" });
     // A file with a mode alone says nothing of the colours: the default.
     fs.writeFileSync(file, JSON.stringify({ mode: "bright" }));
-    expect((await load()).startTheme().state()).toEqual({ mode: "bright", palette: "embossed" });
+    expect((await load()).startTheme().state()).toEqual({ mode: "bright", palette: "apple" });
     fs.writeFileSync(file, "{not json");
-    expect((await load()).startTheme().state()).toEqual({ mode: "dark", palette: "embossed" });
+    expect((await load()).startTheme().state()).toEqual({ mode: "dark", palette: "apple" });
   });
 });

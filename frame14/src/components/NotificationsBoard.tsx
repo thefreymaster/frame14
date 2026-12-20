@@ -1,6 +1,7 @@
 import { Button, Field } from "@chakra-ui/react";
 import { IoNotificationsOutline, IoSend } from "react-icons/io5";
 import { usePushNotifications } from "../hooks/usePushNotifications";
+import { useAdvanced } from "../lib/deviceMode";
 import type { PushSupport } from "../lib/push";
 import { Board } from "./Board";
 import { SectionTitle } from "./SectionTitle/SectionTitle";
@@ -36,11 +37,13 @@ function failed(title: string, e: unknown) {
  * test has the server send one to this device alone; it sits in the card's
  * header, as the other cards' actions do (0.166.1, the user: "Make the test
  * button be in the header instead" — it was a full-width button under the
- * switch).
+ * switch). Only with Settings' Advanced switch on (0.189.0, the user: "Hide
+ * the send a test notification").
  */
 export function NotificationsBoard() {
   const { support, on, busy, enable, disable, test } = usePushNotifications();
   const available = support === "available";
+  const advanced = useAdvanced();
 
   return (
     <Board
@@ -55,7 +58,8 @@ export function NotificationsBoard() {
         </SectionTitle>
       }
       action={
-        on && (
+        on &&
+        advanced && (
           <Button
             size="xs"
             variant="outline"

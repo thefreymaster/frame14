@@ -15,6 +15,7 @@ import { HomeWeatherCard } from "../components/HomeWeatherCard";
 import { HomeForecastCard } from "../components/HomeForecastCard";
 import { useDesktop } from "../hooks/useDesktop";
 import { useFeatures } from "../hooks/useFeatures";
+import { useAdvanced } from "../lib/deviceMode";
 import { CalendarSection } from "../components/CalendarSection";
 import { HomeBoard } from "../components/HomeBoard";
 import {
@@ -74,6 +75,7 @@ export function HomeOverview() {
   const columns = useHomeColumns();
   const desktop = useDesktop();
   const features = useFeatures();
+  const advanced = useAdvanced();
 
   if (isError || !data) {
     return (
@@ -142,7 +144,10 @@ export function HomeOverview() {
     // lights: this device's favourites, else the ones that are on (0.143),
     // the card going with the last of them.
     lights: features.lights ? <HomeLightsSection /> : undefined,
-    printer: features.printer ? <PrinterSection /> : undefined,
+    // The 3D printer's only with Settings' Advanced switch on (0.189.0, the
+    // user: "Hide the 3d printer card too on the Home Screen if advanced is
+    // turned off"): a frame counts as on, so the kitchen's keeps it.
+    printer: features.printer && advanced ? <PrinterSection /> : undefined,
     vacuum: features.vacuum ? (
       <VacuumSection vacuum={data.vacuum} />
     ) : undefined,

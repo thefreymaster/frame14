@@ -20,10 +20,10 @@ const FILE = path.join(DATA_DIR, "theme.json");
 
 export const THEME_MODES = Object.freeze(["auto", "device", "bright", "dark"]);
 export const THEME_PALETTES = Object.freeze(["gray", "slate", "outlines", "embossed", "apple"]);
-// What the frames wear until someone picks: Dark, and Embossed (0.176.0, the
-// user: "Make embossed theme the default theme going forward"; Gray until
-// then). A saved theme is kept as it is, Gray included.
-export const DEFAULT_THEME = Object.freeze({ mode: "dark", palette: "embossed" });
+// What the frames wear until someone picks: Dark, and Apple Home (0.189.0,
+// the user: "Make color theme default to Apple home theme"; Embossed from
+// 0.176.0, Gray before). A saved theme is kept as it is, Gray included.
+export const DEFAULT_THEME = Object.freeze({ mode: "dark", palette: "apple" });
 // What a saved name that is a palette no more stands for (Sand): Gray, as it
 // has since 0.169.0 — not the default, which is for an install with nothing
 // saved.

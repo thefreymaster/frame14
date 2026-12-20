@@ -81,9 +81,10 @@ describe("the frames' theme", () => {
   it("is a frame's: saved, worn and sent to the other panels", async () => {
     stubSystem(false);
     const { getTheme, setThemePreference, setThemePalette } = await load("frame");
-    // Until one is picked: Dark, and Embossed (0.176.0; Gray before).
-    expect(getTheme()).toMatchObject({ own: false, frames: { preference: "dark", palette: "embossed" } });
-    expect(html.dataset.palette).toBe("embossed");
+    // Until one is picked: Dark, and Apple Home (0.189.0; Embossed from
+    // 0.176.0, Gray before).
+    expect(getTheme()).toMatchObject({ own: false, frames: { preference: "dark", palette: "apple" } });
+    expect(html.dataset.palette).toBe("apple");
     setThemePreference("bright");
     setThemePalette("slate");
     expect(localStorage.getItem("theme-mode-preference")).toBe("bright");
@@ -154,12 +155,13 @@ describe("the frames' theme", () => {
     expect(sock.emit.mock.calls.length).toBe(sent);
   });
 
-  // 0.176.0, the user: "Make embossed theme the default theme going
-  // forward". Going forward: what was picked before is kept, Gray too.
-  it("is Embossed until a palette is picked, and a Gray that was picked stays Gray", async () => {
+  // 0.189.0, the user: "Make color theme default to Apple home theme"
+  // (Embossed from 0.176.0). Going forward: what was picked before is kept,
+  // Gray too.
+  it("is Apple Home until a palette is picked, and a Gray that was picked stays Gray", async () => {
     stubSystem(false);
     const fresh = await load("frame");
-    expect(fresh.getTheme().frames.palette).toBe("embossed");
+    expect(fresh.getTheme().frames.palette).toBe("apple");
     // The add-on's word for the frames wins, whatever the default: it kept Gray.
     sock.handlers.get("current_theme_palette")?.("gray");
     expect(html.dataset.palette).toBe("gray");
@@ -244,13 +246,14 @@ describe("a remote's own theme (0.148.0)", () => {
 
     localStorage.clear();
     const fresh = await load("controller");
-    // A new device: its system's mode, in the default palette (Embossed, 0.176.0).
-    expect(fresh.getTheme().local).toEqual({ preference: "device", palette: "embossed" });
+    // A new device: its system's mode, in the default palette (Apple Home,
+    // 0.189.0).
+    expect(fresh.getTheme().local).toEqual({ preference: "device", palette: "apple" });
     expect(fresh.getTheme().effectiveMode).toBe("dark");
-    expect(localStorage.getItem("local-theme-palette")).toBe("embossed");
+    expect(localStorage.getItem("local-theme-palette")).toBe("apple");
     // Saved, so the frames' theme arriving later doesn't become it.
     sock.handlers.get("current_theme_palette")?.("slate");
-    expect(fresh.getTheme().local.palette).toBe("embossed");
+    expect(fresh.getTheme().local.palette).toBe("apple");
   });
 
   it("is worn from the moment the device becomes a remote, and the frames' when it's a frame again", async () => {

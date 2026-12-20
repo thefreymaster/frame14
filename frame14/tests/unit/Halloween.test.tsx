@@ -19,7 +19,11 @@ import { getNavVisible } from "../../src/lib/navVisibility";
 const greeting = () => screen.getByRole("heading", { name: "Happy Halloween" });
 
 describe("the Halloween page", () => {
-  beforeEach(() => vi.useFakeTimers());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // A frame (a remote's nav never hides): kept as one, it is Advanced.
+    localStorage.setItem("device-mode", "frame");
+  });
   afterEach(() => {
     vi.useRealTimers();
     mocks.navigate.mockReset();

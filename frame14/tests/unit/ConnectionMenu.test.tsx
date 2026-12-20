@@ -5,12 +5,16 @@ import { renderWithProviders } from "./helpers/render";
 const state = vi.hoisted(() => ({
   status: "connected" as "connecting" | "connected" | "disconnected",
   reloadApp: vi.fn(),
+  infoAsked: [] as boolean[],
 }));
 vi.mock("../../src/hooks/useSocket", () => ({
   useSocket: () => ({ status: state.status, connected: state.status === "connected" }),
 }));
 vi.mock("../../src/hooks/useConnectionInfo", () => ({
-  useConnectionInfo: () => ({ data: undefined }),
+  useConnectionInfo: (open: boolean) => {
+    state.infoAsked.push(open);
+    return { data: undefined };
+  },
 }));
 vi.mock("../../src/lib/appVersion", () => ({
   RUNNING_VERSION: "0.158.0",
@@ -42,6 +46,28 @@ const reload = () => screen.queryByRole("button", { name: "Reload" });
 
 beforeEach(() => {
   state.reloadApp.mockReset();
+  state.infoAsked = [];
+  // Settings' Advanced switch on (0.189.0): the menu as it was.
+  localStorage.setItem("advanced-settings", "on");
+});
+
+// 0.189.0, the user: "Hide everything in the connection dialog except the
+// connected" without Settings' Advanced switch.
+describe("the connection menu without Advanced", () => {
+  it("says the status alone, asks the server nothing and has no Reload", async () => {
+    localStorage.removeItem("advanced-settings");
+    state.status = "connected";
+    renderWithProviders(<ConnectionMenu />);
+    await act(async () => {
+      screen.getByRole("button", { name: "Connected" }).click();
+    });
+    await waitFor(() => expect(screen.getByText("Status")).toBeInTheDocument());
+    for (const label of ["Since", "Round trip", "Transport", "This device", "Server", "Home Assistant", "Version"]) {
+      expect(screen.queryByText(label), label).toBeNull();
+    }
+    expect(reload()).toBeNull();
+    expect(state.infoAsked).not.toContain(true);
+  });
 });
 
 describe("the connection menu's Reload", () => {

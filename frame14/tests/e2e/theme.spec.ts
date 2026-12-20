@@ -21,7 +21,7 @@ const lightest = async (page: Page) => Math.max(...(await cardPaint(page)));
 
 test("Bright stays bright on a frame whose browser darkens pages itself (0.163.2)", async ({ page }) => {
   const display = page.locator(".chakra-card__root", { has: page.getByRole("heading", { name: "Display" }) });
-  const theme = display.getByRole("radiogroup", { name: "Theme" });
+  const theme = display.getByRole("radiogroup", { name: "Appearance" });
   const html = page.locator("html");
   try {
     await page.goto("/control/display");

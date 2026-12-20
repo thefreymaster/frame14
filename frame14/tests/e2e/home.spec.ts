@@ -65,7 +65,7 @@ test.describe("on a new device, without Settings' Advanced switch", () => {
     await expect(page.locator('[data-card="climate"]')).toBeVisible();
     await expect(page.locator('[data-card="printer"]')).toHaveCount(0);
     await page.goto("/control");
-    await page.getByText("Advanced", { exact: true }).click();
+    await page.locator("[data-advanced-switch]").click();
     await expect(page.getByRole("checkbox", { name: "Advanced" })).toBeChecked();
     await page.goto("/home");
     await expect(page.locator('[data-card="printer"]').getByRole("heading", { name: "3D printer" })).toBeVisible();

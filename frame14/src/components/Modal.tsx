@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef } from "react";
 import { keyframes } from "@emotion/react";
 import { Dialog, Drawer, mergeRefs } from "@chakra-ui/react";
 import { useBottomDrawer } from "../hooks/useBottomDrawer";
+import { FLOAT_SHEET } from "../lib/floatingSurface";
 import { PAGE_GUTTER } from "../lib/navMetrics";
 
 type ModalKind = {
@@ -9,6 +10,8 @@ type ModalKind = {
   drawer: boolean;
   /** The sheet from the bottom (a phone and the frame). */
   sheet: boolean;
+  /** The full-screen dialog (a camera's). */
+  full: boolean;
   open: boolean;
   close: () => void;
 };
@@ -16,6 +19,7 @@ type ModalKind = {
 const ModalContext = createContext<ModalKind>({
   drawer: false,
   sheet: false,
+  full: false,
   open: false,
   close: () => {},
 });
@@ -68,6 +72,14 @@ const SHEET_MAX_H = `calc(100dvh - env(safe-area-inset-top, 0px) - ${PAGE_GUTTER
  * mount.tsx), so an iPhone, an iPad and a desktop blur the page behind a
  * modal and the frame, an Android tablet, never does — nor any Android
  * phone. Without the attribute there is no blur, the frame's side.
+ *
+ * Where the cards are glass (Apple Home, 0.189.1, the user: "Apple home
+ * theme should influence the thermostat") a modal is glass too —
+ * lib/floatingSurface's FLOAT_SHEET: the theme's `bg.float`, frosted under
+ * that same attribute, and laid over the page's own colour, opaque, where
+ * there is no blur. Chakra's `bg.panel` in every other palette — and in
+ * this one for a modal that brings its own colour (the voice overlay's
+ * clear one) and the camera's full screen.
  */
 export function Root({
   placement,
@@ -89,6 +101,7 @@ export function Root({
   const kind: ModalKind = {
     drawer,
     sheet,
+    full,
     open,
     close: () => onOpenChange?.({ open: false }),
   };
@@ -275,12 +288,22 @@ export function Content({
   css,
   ...props
 }: Dialog.ContentProps & { ref?: React.Ref<HTMLDivElement> }) {
-  const { drawer, sheet, open, close } = useContext(ModalContext);
+  const { drawer, sheet, full, open, close } = useContext(ModalContext);
   const sheetRef = useRef<HTMLDivElement>(null);
   useSwipeToClose(sheetRef, sheet && open, close);
+  // The glass a glass palette gives a modal (FLOAT_SHEET) — not to one
+  // that brings a colour of its own (the voice overlay's clear one), nor
+  // to a camera's full screen, whose dark is the picture's.
+  const glass = props.bg != null || full ? undefined : FLOAT_SHEET;
   if (!drawer)
     return (
-      <Dialog.Content ref={ref} maxH={maxH} pb={pb} css={css} {...props} />
+      <Dialog.Content
+        ref={ref}
+        maxH={maxH}
+        pb={pb}
+        css={[glass, css]}
+        {...props}
+      />
     );
   if (!sheet)
     return (
@@ -290,6 +313,7 @@ export function Content({
         maxH={maxH}
         pb={pb}
         css={[
+          glass,
           {
             _open: { animationName: `${sideIn}` },
             _closed: { animationName: `${sideOut}` },
@@ -307,6 +331,7 @@ export function Content({
       maxH={maxH ?? SHEET_MAX_H}
       pb={pb ?? "env(safe-area-inset-bottom, 0px)"}
       css={[
+        glass,
         {
           // Its own layer: the slide and a drag move it, not repaint it.
           willChange: "transform",

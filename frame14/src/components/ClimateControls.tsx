@@ -16,6 +16,7 @@ import {
   type ClimateVisualMode,
 } from "../lib/hvac";
 import { ARC_MAX_TEMP, ARC_MIN_TEMP } from "../lib/thermostatArc";
+import { onGlass } from "../lib/themePalettes";
 import { ClimateModeIcon } from "./ClimateModeIcon";
 import { FanIcon } from "./FanIcon";
 import { FanSpeedSlider } from "./FanSpeedSlider";
@@ -66,6 +67,23 @@ const modeControlCss = {
     "& [data-part=item] svg": { display: "none" },
   },
 } as const;
+
+/**
+ * The mode control's chosen segment where the cards are glass (Apple Home,
+ * 0.189.1, the user: "Apple home theme should influence the thermostat"):
+ * filled with the mode's own colour, its word and glyph white on it, as the
+ * Home app's thermostat marks its mode — Heat orange, Cool blue, Fan teal.
+ * Off keeps the control's own chosen segment (the theme's `knob`). Nothing
+ * in any other palette.
+ */
+function modeTint(mode: ClimateVisualMode) {
+  if (mode === "off") return undefined;
+  const { palette } = hvacPalette(mode);
+  return onGlass({
+    "--segment-indicator-bg": `colors.${palette}.solid`,
+    "& [data-part=item][data-state=checked]": { color: `${palette}.contrast` },
+  });
+}
 
 /**
  * How long the dial's −/+ buttons wait after the last tap before sending the
@@ -330,7 +348,7 @@ export function ClimateControls({ unit }: { unit: HomeClimate }) {
           if (e.value) applyMode(e.value as ClimateVisualMode);
         }}
         aria-label="Mode"
-        css={modeControlCss}
+        css={[modeControlCss, modeTint(mode)]}
       >
         <SegmentGroup.Indicator />
         {HVAC_MODES.map(({ key, label }) => {

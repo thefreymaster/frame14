@@ -52,12 +52,7 @@ import { useSocket } from "../hooks/useSocket";
 import { connectionLabel } from "../lib/connection";
 import { reloadApp, useAppVersion } from "../lib/appVersion";
 import { socket } from "../lib/socket";
-import {
-  setAdvanced,
-  setDeviceMode,
-  useAdvanced,
-  useDeviceMode,
-} from "../lib/deviceMode";
+import { setDeviceMode, useAdvanced, useDeviceMode } from "../lib/deviceMode";
 import { useThemeMode } from "../hooks/useThemeMode";
 import { useHalloween } from "../hooks/useHalloween";
 import { useFeatures } from "../hooks/useFeatures";
@@ -65,6 +60,7 @@ import { useFramesNavVisible, setNavVisible } from "../lib/navVisibility";
 import { computeEffectiveMode } from "../lib/themeMode";
 import { useDesktop } from "../hooks/useDesktop";
 import { AccountBoard } from "../components/AccountBoard";
+import { AdvancedBoard } from "../components/AdvancedBoard";
 import { AppearanceBoard } from "../components/AppearanceBoard";
 import { ControlColumns } from "../components/ControlColumns";
 import { ThemeFields } from "../components/ThemeFields";
@@ -216,9 +212,10 @@ export function Control() {
   const desktop = useDesktop();
   const [activeView, setActiveView] = useState<string | null>(null);
   const deviceMode = useDeviceMode();
-  // Settings' Advanced switch (0.189.0, lib/deviceMode): off, this device is
-  // a remote with its own cards alone — no Frame / Remote switch, no Views
-  // or Display tab, no Software or Navigation card.
+  // Settings' Advanced switch (0.189.0, lib/deviceMode; AdvancedBoard, the
+  // Device tab's last card): off, this device is a remote with its own cards
+  // alone — no Frame / Remote switch, no Views or Display tab, no Software,
+  // Navigation or Voice card.
   const advanced = useAdvanced();
   // The frames' nav: a remote's own never hides.
   const navVisible = useFramesNavVisible();
@@ -439,39 +436,24 @@ export function Control() {
           </>
         }
       >
-        <Stack gap="5">
-          {/* Off by default (0.189.0, the user: "Add a new feature of an
-              advanced switch in settings. It should be off by default"); on,
-              everything below and in the tabs is as it was. First, so what
-              it brings appears under it, not over it. */}
+        {/* Frame or remote: Advanced's (0.189.0) — its switch is the
+            Device tab's last card (0.189.1). */}
+        {advanced && (
           <Field.Root>
-            <Switch
-              checked={advanced}
-              onCheckedChange={(e) => setAdvanced(e.checked)}
-            >
-              Advanced
-            </Switch>
-            <Field.HelperText>
-              Frame mode, the frames&apos; views and display, and every setting.
-            </Field.HelperText>
+            <Field.Label>Device mode</Field.Label>
+            <SegmentedControl
+              items={[...DEVICE_MODES]}
+              value={deviceMode}
+              aria-label="Device mode"
+              onValueChange={(e) => {
+                const mode = e.value as "frame" | "controller" | null;
+                if (!mode) return;
+                setDeviceMode(mode);
+                if (mode === "frame") window.location.href = "/home";
+              }}
+            />
           </Field.Root>
-          {advanced && (
-            <Field.Root>
-              <Field.Label>Device mode</Field.Label>
-              <SegmentedControl
-                items={[...DEVICE_MODES]}
-                value={deviceMode}
-                aria-label="Device mode"
-                onValueChange={(e) => {
-                  const mode = e.value as "frame" | "controller" | null;
-                  if (!mode) return;
-                  setDeviceMode(mode);
-                  if (mode === "frame") window.location.href = "/home";
-                }}
-              />
-            </Field.Root>
-          )}
-        </Stack>
+        )}
       </PageHeader>
 
       {rawTab !== tab && <Navigate to={`/control/${tab}`} replace />}
@@ -534,7 +516,16 @@ export function Control() {
             end={
               <>
                 {advanced && <NavLayoutBoard />}
-                <VoiceStatusBoard />
+                {/* The pipeline and the wake word: Advanced's too (0.189.1,
+                    the user: "Voice card should be [hidden] when advanced
+                    is off"). A device listening for the word goes on
+                    listening; the switch is here again with Advanced on. */}
+                {advanced && <VoiceStatusBoard />}
+                {/* Last of all (0.189.1, the user: "Move the advanced switch
+                    to its own card and have it be the last card"): the foot
+                    of the one column on a phone, of the right-hand one on a
+                    desktop. */}
+                <AdvancedBoard />
               </>
             }
           />

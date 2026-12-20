@@ -7,7 +7,7 @@ import {
   Portal,
   Text,
 } from "@chakra-ui/react";
-import { DARK_RAISED } from "../lib/floatingSurface";
+import { DARK_RAISED, FLOAT_FROST } from "../lib/floatingSurface";
 import { HEADER_ICON_SIZE, PAGE_GUTTER } from "../lib/navMetrics";
 import { Tooltip } from "./ui/tooltip";
 
@@ -118,13 +118,14 @@ export function HeaderMenu({
             minW="16rem"
             maxW={`calc(100vw - 2 * ${PAGE_GUTTER})`}
             // The cards' colour, but what floats over the page must hide it:
-            // where the cards are glass (Apple Home), a glass nearly opaque.
+            // where the cards are glass (Apple Home), a thicker glass,
+            // frosted (0.189.1; nearly opaque and unfrosted before).
             bg="bg.float"
             borderWidth="1px"
             borderColor="border.surface"
             rounded="surface"
             shadow="lg"
-            css={{ _dark: DARK_RAISED }}
+            css={{ _dark: DARK_RAISED, ...FLOAT_FROST }}
           >
             <Popover.Body p="3">
               <HStack gap="2" mb="2" color={color}>

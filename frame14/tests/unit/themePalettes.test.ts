@@ -280,10 +280,40 @@ describe("the palettes", () => {
         expect(image).toMatch(/, linear-gradient\(180deg, [^)]*\)$/);
         for (const glow of glows) expect(image).toContain(`${glow.colour}, transparent 70%`);
       }
-      // A menu must hide what is under it: nearly opaque.
+      // What floats over the page — a menu, a modal — is a thicker glass than
+      // a card's (0.189.1), frosted where it lies: translucent still, but
+      // more of itself than a card's glass is (it was nearly opaque and
+      // unfrosted, the page's words faint through it).
+      const alpha = (hex: string) => parseInt(hex.slice(7), 16) / 255;
       for (const mode of ["light", "dark"] as const) {
-        expect(parseInt(glass.float[mode].slice(7), 16) / 255).toBeGreaterThan(0.9);
+        expect(alpha(glass.float[mode]), mode).toBeGreaterThan(alpha(glass.card[mode]));
+        expect(alpha(glass.float[mode]), mode).toBeGreaterThanOrEqual(0.85);
       }
+    });
+
+    // 0.189.1, the user: "Apple home theme should influence the thermostat
+    // and menu components".
+    it("reads the words on what floats over the page wherever it lies — the wallpaper, a card, a lit tile under it", () => {
+      const floating = (mode: "light" | "dark", under: string[]) => under.map((g) => over(glass.float[mode], g));
+      // By night: fg (50) and fg.muted (400), over the wallpaper, a card,
+      // and a white tile that is on — the lightest thing under a menu.
+      const night = floating("dark", [...points("dark"), ...onCard("dark"), "#ffffff"]);
+      expect(least(apple.scale["50"], night), "fg by night").toBeGreaterThan(9);
+      expect(least(apple.scale["400"], night), "fg.muted by night").toBeGreaterThan(3.5);
+      // By day: the ink and fg.muted (600) over the wallpaper and a card.
+      const day = floating("light", [...points("light"), ...onCard("light")]);
+      expect(least(apple.ink, day), "fg by day").toBeGreaterThan(13);
+      expect(least(apple.scale["600"], day), "fg.muted by day").toBeGreaterThan(6);
+    });
+
+    it("chooses a segment as iOS does: white by day, by night a grey a step up from the track's fill, the words reading on both", () => {
+      expect(glass.knob.light).toBe("#ffffff");
+      expect(glass.knob.dark).toMatch(/^#[0-9a-f]{6}$/i);
+      // The track is the fill, on a card or the sheet's glass.
+      const tracks = onCard("dark").map((c) => over(glass.fill.dark, c));
+      expect(Math.min(...tracks.map((t) => contrast(t, glass.knob.dark)))).toBeGreaterThan(1.5);
+      expect(contrast(apple.scale["50"], glass.knob.dark), "fg by night").toBeGreaterThan(4.5);
+      expect(contrast(apple.ink, glass.knob.light), "fg by day").toBeGreaterThan(15);
     });
 
     // 0.188.2, the user: "Replace the gradient with a blue to teal gradient"

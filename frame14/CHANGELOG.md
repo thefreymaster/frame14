@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.189.1
+
+- Changed: Settings' Advanced switch is now a card of its own, the last card on the Device tab, instead of sitting at the top of the page.
+- Fixed: opening the app right after turning Advanced on or off showed the Home screen from before the change for a moment, so Advanced looked as if it hadn't been kept. It was kept all along (on each device, through every reload); the app now opens straight onto the right screen after a change. The same goes for switching between frame and remote.
+- Changed: while Advanced is off, Settings has no Voice card. A device already listening for the wake word keeps listening; turn Advanced on to change that.
+- Changed: in the Apple Home theme, the menus (the navigation bar's More menu and the header's menus) are frosted glass, so the page behind them is a blur instead of faint words. The More menu's rows match the bar: white, with the page you're on in orange on a highlight.
+- Changed: in the Apple Home theme, a thermostat's panel, like every other panel and dialog, is glass over the page instead of black. The dial's face is a lighter glass disc with round − and + buttons. Heat / Cool / Fan / Off is a rounded pill with the chosen mode in its own colour (Heat orange, Cool blue, Fan teal). The fan speed slider has a white knob. The other pickers and sliders in Settings and around the app get the same rounded pill and white knob. Other themes are unchanged.
+
 ## 0.189.0
 
 - Added: an Advanced switch at the top of Settings, kept on each device and off by default. While it is off, the device is a remote and Settings shows only its own cards: the Frame / Remote choice, the Views and Display tabs, the Software and Navigation cards, Send a test on the Notifications card and the list of everyone else on the Account card are hidden. The header has no chat, refresh or power button, the connection menu shows only whether it is connected, and Home has no 3D printer card. Turning Advanced on brings all of it back. A device already set up as a frame, like the kitchen tablet, counts as Advanced, so it stays a frame and nothing changes on it until Advanced is turned off there.

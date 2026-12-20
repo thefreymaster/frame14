@@ -10,6 +10,7 @@ import {
   cardAnatomy,
   progressAnatomy,
   segmentGroupAnatomy,
+  sliderAnatomy,
   tabsAnatomy,
   toastAnatomy,
 } from "@chakra-ui/react/anatomy";
@@ -21,6 +22,7 @@ import {
   PALETTES,
   THEME_PALETTES,
   GLASS_PALETTES,
+  onGlass,
   wallpaperImage,
   type GlassMaterials,
   type PaletteColors,
@@ -155,6 +157,18 @@ const RAISED_DROP =
 // shows is the shade along its top edge, and round a bar that floats.
 const RAISED_BAR =
   "0 -0.125rem 0.75rem {colors.emboss.cast}, 0 0 0.0625rem {colors.emboss.cast}";
+
+// A segmented control where the cards are glass (Apple Home): iOS's capsule,
+// the fill with no inner shade, the chosen segment the `knob`.
+const GLASS_SEGMENTS = onGlass({
+  "--segment-radius": "radii.full",
+  boxShadow: "none",
+});
+
+// The shadow under a slider's thumb where the cards are glass (Apple Home):
+// iOS's, soft and close, so the white disc stands on the track.
+const GLASS_THUMB_SHADOW =
+  "0 0.125rem 0.375rem rgba(0, 0, 0, 0.3), 0 0 0 0.03125rem rgba(0, 0, 0, 0.08)";
 
 // A shadow of nothing: what `none` is, where `none` can't be written — as
 // one layer of a longer shadow.
@@ -347,6 +361,21 @@ const system = createSystem(
             idle: glassOnly("{colors.fg}", "{colors.fg.muted}"),
             selected: glassy("accent", { base: "{colors.fg}" }),
             chosen: glassy("fill", { base: "transparent" }),
+          },
+          // The chosen segment of a segmented control (the segment group
+          // recipe's `--segment-indicator-bg`): Chakra's own — the page by
+          // day, `bg.emphasized` by night — but where the cards are glass
+          // (Apple Home, 0.189.1) iOS's: white by day, a grey by night.
+          knob: glassy("knob", {
+            _light: "{colors.bg}",
+            _dark: "{colors.bg.emphasized}",
+          }),
+          // A dial's face (ThermostatDial: the thermostat's, a fan's, a
+          // light's): the page's colour, a disc set into its card or sheet —
+          // and where the cards are glass (Apple Home, 0.189.1) iOS's
+          // translucent fill, a platter of glass on the sheet's.
+          dial: {
+            face: glassy("fill", { base: "{colors.bg}" }),
           },
           // A recess's shade and the light on its lip (EMBOSSED_SHADOW): black
           // and white at what each mode can show — a white card takes little
@@ -667,8 +696,31 @@ const system = createSystem(
         segmentGroup: {
           slots: segmentGroupAnatomy.keys(),
           base: {
-            root: { "--segment-radius": "radii.sm" },
+            root: {
+              "--segment-radius": "radii.sm",
+              "--segment-indicator-bg": "colors.knob",
+              // Where the cards are glass (Apple Home, 0.189.1), iOS's: a
+              // capsule of the fill with no shade inside it, the chosen
+              // segment a capsule too (`knob`).
+              ...GLASS_SEGMENTS,
+            },
             item: UNFACED_PRESS,
+          },
+        },
+        // A slider where the cards are glass (Apple Home, 0.189.1) is
+        // iOS's: its track the fill with no shade inside it, its thumb a
+        // white disc with a shadow under it and no ring. As Chakra draws it
+        // everywhere else.
+        slider: {
+          slots: sliderAnatomy.keys(),
+          base: {
+            track: onGlass({ bg: "bg.muted", boxShadow: "none" }),
+            thumb: onGlass({
+              bg: "white",
+              borderWidth: "0",
+              boxShadow: GLASS_THUMB_SHADOW,
+              _disabled: { bg: "gray.400" },
+            }),
           },
         },
         // Both navs' entries are tabs too.

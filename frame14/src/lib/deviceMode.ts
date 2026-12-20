@@ -29,6 +29,28 @@ export function blursModalBackdrop(userAgent = navigator.userAgent): boolean {
 const ADVANCED_KEY = "advanced-settings";
 
 /**
+ * lib/keptScreen's key: the Home screen kept for the next launch (0.186.0),
+ * which a launch from the icon shows until the app takes its place.
+ */
+const KEPT_SCREEN_KEY = "kept-screen";
+
+/**
+ * A change of mode or of Advanced changes what Home's header holds (the
+ * chat, refresh and power buttons), so the screen kept from before it is
+ * dropped: the next launch would show the old header for the moment until
+ * the app takes over — Advanced looking as if it had been lost on the load
+ * (0.189.1, the user: "Advanced mode should persist on loads"; it was kept
+ * all along). Home keeps a new one once it is up.
+ */
+function forgetKeptScreen() {
+  try {
+    localStorage.removeItem(KEPT_SCREEN_KEY);
+  } catch {
+    // No storage: nothing kept either.
+  }
+}
+
+/**
  * Settings' Advanced switch (0.189.0), this device's alone: off by default,
  * and while it is off the device is a plain remote — Settings keeps only
  * this device's own cards (no Frame / Remote switch, no Views or Display
@@ -38,7 +60,8 @@ const ADVANCED_KEY = "advanced-settings";
  *
  * A device already set up as a frame (the kitchen tablet) counts as
  * Advanced until it is turned off there, so an update changes nothing on a
- * frame (the user's choice). Kept as "on" / "off" once the switch is used.
+ * frame (the user's choice). Kept as "on" / "off" once the switch is used —
+ * in localStorage, so it holds through every reload and launch.
  */
 export function getAdvanced(): boolean {
   const kept = localStorage.getItem(ADVANCED_KEY);
@@ -82,6 +105,7 @@ export function setDeviceMode(mode: DeviceMode) {
   if (localStorage.getItem(ADVANCED_KEY) == null && getAdvanced()) {
     localStorage.setItem(ADVANCED_KEY, "on");
   }
+  if (localStorage.getItem(STORAGE_KEY) !== mode) forgetKeptScreen();
   localStorage.setItem(STORAGE_KEY, mode);
   listeners.forEach((cb) => cb());
 }
@@ -91,6 +115,7 @@ export function setDeviceMode(mode: DeviceMode) {
  * remote: kept so, it stays one if Advanced is turned on again.
  */
 export function setAdvanced(on: boolean) {
+  if (getAdvanced() !== on) forgetKeptScreen();
   localStorage.setItem(ADVANCED_KEY, on ? "on" : "off");
   if (!on) localStorage.setItem(STORAGE_KEY, "controller");
   listeners.forEach((cb) => cb());

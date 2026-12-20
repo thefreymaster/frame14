@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getAdvanced,
   getDeviceMode,
@@ -113,6 +113,37 @@ describe("getAdvanced", () => {
     expect(getAdvanced()).toBe(true);
     expect(getDeviceMode()).toBe("controller");
     expect(localStorage.getItem("advanced-settings")).toBe("on");
+  });
+
+  // 0.189.1, the user: "Advanced mode should persist on loads". It was kept
+  // all along; a launch from the icon showed Home's screen kept from before
+  // the change — its header without the chat, refresh and power buttons —
+  // until the app took over.
+  it("is kept through a reload, as it was set", async () => {
+    setAdvanced(true);
+    vi.resetModules();
+    const fresh = await import("../../src/lib/deviceMode");
+    expect(fresh.getAdvanced()).toBe(true);
+    fresh.setAdvanced(false);
+    vi.resetModules();
+    expect((await import("../../src/lib/deviceMode")).getAdvanced()).toBe(false);
+  });
+
+  it("drops the Home screen kept for the next launch when it changes, and only then", () => {
+    localStorage.setItem("kept-screen", "{}");
+    setAdvanced(false);
+    expect(localStorage.getItem("kept-screen")).toBe("{}");
+    setAdvanced(true);
+    expect(localStorage.getItem("kept-screen")).toBeNull();
+    localStorage.setItem("kept-screen", "{}");
+    setAdvanced(true);
+    expect(localStorage.getItem("kept-screen")).toBe("{}");
+    // And a change of mode, which changes the header too.
+    setDeviceMode("frame");
+    expect(localStorage.getItem("kept-screen")).toBeNull();
+    localStorage.setItem("kept-screen", "{}");
+    setDeviceMode("frame");
+    expect(localStorage.getItem("kept-screen")).toBe("{}");
   });
 });
 

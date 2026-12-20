@@ -165,8 +165,18 @@ export interface GlassMaterials {
    * button's, which has no outline here.
    */
   fill: ByMode;
-  /** What floats over the page, a menu (`bg.float`): glass nearly opaque. */
+  /**
+   * What floats over the page — a menu, a modal's sheet or dialog
+   * (`bg.float`): a thicker glass than a card's, frosted where it lies
+   * (lib/floatingSurface's FLOAT_FROST and FLOAT_SHEET), so what is under
+   * it is a blur of colour rather than words, as iOS's menus and sheets.
+   */
   float: ByMode;
+  /**
+   * The chosen segment of a segmented control (`knob`): iOS's — white by
+   * day, a grey by night, a step up from the track's fill. Opaque.
+   */
+  knob: ByMode;
   /**
    * The round well a tile's icon sits in (`lit.well`), a step off the
    * tile — darker by night, lighter by day — as the Home app's are.
@@ -303,7 +313,12 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
       edge: { light: "#ffffff8c", dark: "#ffffff1a" },
       tile: { light: "#76768029", dark: "#ffffff14" },
       fill: { light: "#7676801f", dark: "#7676803d" },
-      float: { light: "#f9f9f9f5", dark: "#2c2c2ef5" },
+      // Thicker than a card's glass, and frosted where it lies (0.189.1, the
+      // user: "Apple home theme should influence the thermostat and menu
+      // components"; nearly opaque and unfrosted until then, a flat grey
+      // slab with the page's words faint through it).
+      float: { light: "#f9f9fbd9", dark: "#252528d9" },
+      knob: { light: "#ffffff", dark: "#636366" },
       well: { light: "#ffffffb3", dark: "#00000047" },
       // iOS's systemOrange by night; by day deeper than its #ff9500 (2:1 on
       // the white glass), so a selected tab's word reads on its pill (3:1).

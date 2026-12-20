@@ -105,6 +105,26 @@ const cornerInCard = (tile: Locator, sm: number) =>
     };
   }, sm);
 
+/** What a box blurs behind it (its backdrop-filter): "none" where nothing. */
+const frost = (el: Locator) => el.evaluate((node) => getComputedStyle(node).backdropFilter);
+
+/** A colour token as the page resolves it, as [r, g, b, alpha]. */
+const tokenColour = (page: Page, token: string) =>
+  page.evaluate((token) => {
+    const probe = document.createElement("i");
+    probe.style.color = `var(--chakra-colors-${token})`;
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  }, token).then(parse);
+
+// What floats over the page by night (`bg.float`): a thicker glass than a
+// card's (0.189.1).
+const FLOAT_NIGHT = [37, 37, 40, 0.85];
+// iOS's translucent fill by night (`bg.muted`, a pill under the nav's
+// chosen entry).
+const FILL_NIGHT = [118, 118, 128, 0.24];
 const WHITE = [255, 255, 255, 1];
 // gray.900 and gray.50: the words on a lit tile here, and the page's own by night.
 const DARK_INK = [24, 24, 27, 1];
@@ -133,6 +153,13 @@ test.describe("the Apple Home theme", () => {
     expect(near((await drawn(card)).face, [28, 28, 30, 1])).toBe(true);
     expect((await drawn(card)).shadow).not.toBe("none");
     expect((await drawn(card)).corner).toBeCloseTo(0.75 * (await rem(page)), 1);
+    // A menu: the cards' own colour, opaque, and unfrosted.
+    const menu = page.locator('[data-scope="popover"][data-part="content"]');
+    await page.locator("[data-header-status] button").last().click();
+    await expect(menu).toBeVisible();
+    expect(near((await drawn(menu)).face, [28, 28, 30, 1]), (await drawn(menu)).face).toBe(true);
+    expect(await frost(menu)).toBe("none");
+    await page.keyboard.press("Escape");
 
     await wear(page, "apple");
     // The wallpaper: fixed under everything, the whole screen, its glows
@@ -168,11 +195,15 @@ test.describe("the Apple Home theme", () => {
     expect(cluster.corner).toBeGreaterThanOrEqual((await headerButtons.evaluate((el) => el.getBoundingClientRect().height)) / 2 - 0.5);
     expect((await drawn(headerButton)).face).toBe("rgba(0, 0, 0, 0)");
 
-    // A menu over the page hides it: nearly opaque.
+    // A menu over the page hides it by being a thicker glass than a card's,
+    // frosted (0.189.1, the user: "Apple home theme should influence the
+    // thermostat and menu components"): what is under it a blur of colour,
+    // not words — it was nearly opaque and unfrosted, the page's words
+    // faint through it.
     await page.locator("[data-header-status] button").last().click();
-    const menu = page.locator('[data-scope="popover"][data-part="content"]');
     await expect(menu).toBeVisible();
-    expect(near((await drawn(menu)).face, [44, 44, 46, 0.96]), (await drawn(menu)).face).toBe(true);
+    expect(near((await drawn(menu)).face, FLOAT_NIGHT), (await drawn(menu)).face).toBe(true);
+    expect(await frost(menu)).toContain("blur(24px)");
     await page.keyboard.press("Escape");
 
     // By day: the day's wallpaper, and white glass.
@@ -275,6 +306,46 @@ test.describe("the Apple Home theme", () => {
     // By day the orange deepens, to read on its pill.
     await wear(page, "apple", "bright");
     expect(near((await drawn(selected)).ink, [173, 92, 0, 1]), (await drawn(selected)).ink).toBe(true);
+  });
+
+  // 0.189.1, the user, of the bar's More menu in Apple Home: "Apple home
+  // theme should influence the thermostat and menu components" — it was a
+  // grey slab, its rows grey, the bar's own entries white and orange.
+  test("draws the More menu as frosted glass, its rows as the bar's entries — the page on screen orange on a pill, the others white", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "More is a phone's bar's; a desktop has the rail");
+    await page.goto("/control");
+    // A nav longer than the bar holds, so Settings is under More.
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "nav-layout:controller",
+        JSON.stringify(["/home", "/lights", "/printer", "/cameras", "/climate", "/vacuum", "/weather", "/control"].map((path) => ({ path, shown: true }))),
+      ),
+    );
+    const more = page.locator('[data-nav="bar"]').getByRole("button", { name: "More" });
+    const menu = page.locator('[data-scope="menu"][data-part="content"]');
+    const chosen = menu.locator('[data-part="item"][data-selected]');
+    const other = menu.locator('[data-part="item"]:not([data-selected])').first();
+
+    // Gray: the cards' colour, opaque and unfrosted; the page on screen in
+    // the page's words with no fill, the others muted.
+    await wear(page, "gray");
+    await more.click();
+    await expect(chosen).toHaveText("Settings");
+    expect(near((await drawn(menu)).face, [28, 28, 30, 1]), (await drawn(menu)).face).toBe(true);
+    expect(await frost(menu)).toBe("none");
+    expect((await drawn(chosen)).face).toBe("rgba(0, 0, 0, 0)");
+    expect(near((await drawn(chosen)).ink, LIGHT_INK)).toBe(true);
+    expect(near((await drawn(other)).ink, [161, 161, 170, 1]), (await drawn(other)).ink).toBe(true);
+    await page.keyboard.press("Escape");
+
+    await wear(page, "apple");
+    await more.click();
+    await expect(chosen).toHaveText("Settings");
+    expect(near((await drawn(menu)).face, FLOAT_NIGHT), (await drawn(menu)).face).toBe(true);
+    expect(await frost(menu)).toContain("blur(24px)");
+    expect(near((await drawn(chosen)).ink, [255, 159, 10, 1]), (await drawn(chosen)).ink).toBe(true);
+    expect(near((await drawn(chosen)).face, FILL_NIGHT), (await drawn(chosen)).face).toBe(true);
+    expect(near((await drawn(other)).ink, LIGHT_INK), (await drawn(other)).ink).toBe(true);
   });
 
   // 0.189.0, the user, of the rail's selected entry in Apple Home: "the
@@ -385,6 +456,87 @@ test.describe("the Apple Home theme", () => {
     await expect.poll(async () => ringWidth(await drawn(fan))).toBe(0);
     const { corner, concentric } = await cornerInCard(fan, sm);
     expect(corner).toBeCloseTo(concentric, 0);
+  });
+
+  // 0.189.1, the user, of a thermostat's sheet in Apple Home: "Apple home
+  // theme should influence the thermostat" — it was Chakra's black panel,
+  // the dial a dark disc, its mode control and fan slider Chakra's own.
+  test("draws a thermostat's sheet as glass: its dial a platter with round −/+, its mode on a capsule in the mode's colour, the fan's thumb white — none of it in Gray", async ({ page }) => {
+    await page.goto("/climate");
+    const tile = page.getByRole("button", { name: /^1st Floor: / });
+    const dialog = page.getByRole("dialog");
+    const face = dialog.locator("[data-dial-face]");
+    const raise = dialog.getByRole("button", { name: "Raise the target temperature" });
+    const modes = dialog.getByRole("radiogroup", { name: "Mode" });
+    const chosen = modes.locator('[data-part="indicator"]');
+    const thumb = dialog.locator('[data-scope="slider"][data-part="thumb"]');
+    const shape = (el: Locator) =>
+      el.evaluate((node) => ({ corner: parseFloat(getComputedStyle(node).borderTopLeftRadius), height: node.getBoundingClientRect().height }));
+    const open = async () => {
+      await tile.click();
+      await expect(dialog).toBeVisible();
+      await settled(page);
+    };
+
+    // Gray: Chakra's panel, opaque and unfrosted; the dial's face the
+    // page's colour, its buttons at `sm`; the chosen mode a grey, the
+    // fan's thumb ringed.
+    await wear(page, "gray");
+    await open();
+    expect(parse((await drawn(dialog)).face)[3]).toBe(1);
+    expect(await frost(dialog)).toBe("none");
+    expect(near((await drawn(face)).face, [9, 9, 11, 1]), (await drawn(face)).face).toBe(true);
+    expect((await shape(raise)).corner).toBeCloseTo(await smOf(page), 0);
+    const grey = parse((await drawn(chosen)).face);
+    expect(Math.max(...grey.slice(0, 3)) - Math.min(...grey.slice(0, 3))).toBeLessThan(8);
+    expect(parseFloat((await drawn(thumb)).edge)).toBeGreaterThan(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    await wear(page, "apple");
+    await open();
+    if ((await page.locator("html").getAttribute("data-backdrop-blur")) != null) {
+      // Where the page behind a modal is blurred (a desktop, an iPhone): the
+      // menus' thicker glass, frosted.
+      expect(near((await drawn(dialog)).face, FLOAT_NIGHT), (await drawn(dialog)).face).toBe(true);
+      expect(await frost(dialog)).toContain("blur(24px)");
+    } else {
+      // Android's has no blur (the frame's sheets lagged under one): the
+      // same glass laid over the page's own colour, opaque.
+      expect(near((await drawn(dialog)).face, [18, 27, 34, 1]), (await drawn(dialog)).face).toBe(true);
+      expect(await dialog.evaluate((node) => getComputedStyle(node).backgroundImage)).toContain("linear-gradient");
+      expect(await frost(dialog)).toBe("none");
+    }
+    // The dial a platter of iOS's fill, its −/+ round.
+    expect(near((await drawn(face)).face, FILL_NIGHT), (await drawn(face)).face).toBe(true);
+    const button = await shape(raise);
+    expect(button.corner).toBeGreaterThanOrEqual(button.height / 2);
+    // The mode on iOS's capsule, Heat chosen in the flame's own orange.
+    const track = await shape(modes);
+    expect(track.corner).toBeGreaterThanOrEqual(track.height / 2);
+    const orange = await tokenColour(page, "orange-solid");
+    await expect.poll(async () => near((await drawn(chosen)).face, orange), String(orange)).toBe(true);
+    // The fan's thumb a white disc with no ring.
+    expect(near((await drawn(thumb)).face, WHITE), (await drawn(thumb)).face).toBe(true);
+    expect((await drawn(thumb)).edge).toBe("0px");
+    // Off chosen: the control's own chosen segment, iOS's grey by night.
+    await modes.getByText("Off", { exact: true }).click();
+    await expect.poll(async () => near((await drawn(chosen)).face, [99, 99, 102, 1]), "the knob").toBe(true);
+  });
+
+  // The glass a modal wears here (0.189.1) isn't for one that brings its
+  // own colour: the voice overlay is surfaceless (0.163.0), its words on the
+  // backdrop's wash.
+  test("leaves the voice overlay clear, with no glass of its own", async ({ page }) => {
+    await page.goto("/home");
+    await wear(page, "apple");
+    // No microphone here: a tap on the mic opens the overlay on its error.
+    await page.getByRole("button", { name: "Talk to Jetson" }).click();
+    const overlay = page.locator("[data-voice-overlay]");
+    await expect(overlay.getByText("Tap anywhere to close")).toBeVisible();
+    expect((await drawn(overlay)).face).toBe("rgba(0, 0, 0, 0)");
+    expect(await frost(overlay)).toBe("none");
+    expect(await overlay.evaluate((node) => getComputedStyle(node).backgroundImage)).toBe("none");
   });
 
   test("ends a card the board cuts short in its foot, with nothing under it showing through the glass", async ({ page, isMobile }) => {

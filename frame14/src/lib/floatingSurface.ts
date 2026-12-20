@@ -1,7 +1,7 @@
 // The navs' floating surface (frosted, NAV_SURFACE), its entries' corners,
 // and the dark-mode shades for anything sitting on the cards' `bg.surface`.
 
-import { onGlass } from "./themePalettes";
+import { GLASS_PALETTES, onGlass } from "./themePalettes";
 
 /** Space between a floating surface's edge and its entries. */
 export const NAV_PAD = "0.375rem";
@@ -253,6 +253,53 @@ export const FROST = {
   // Older WebKit knows only the prefixed property.
   css: { WebkitBackdropFilter: FROST_FILTER },
 } as const;
+
+/**
+ * How far what floats over the page where the cards are glass (Apple Home) —
+ * a menu, a modal — blurs what is under it: three times the navs', so the
+ * words under a menu are a wash of colour, as under iOS's, not text to read
+ * through it.
+ */
+export const FLOAT_BLUR = "24px";
+const FLOAT_FILTER = `blur(${FLOAT_BLUR}) saturate(1.8)`;
+const FLOAT_FROSTED = {
+  backdropFilter: FLOAT_FILTER,
+  WebkitBackdropFilter: FLOAT_FILTER,
+} as const;
+
+/**
+ * A menu's frost (0.189.1, the user: "Apple home theme should influence the
+ * thermostat and menu components"): where the cards are glass, the menu's
+ * `bg.float` — a thicker glass there — blurs what is under it. For the
+ * menu's `css`; nothing in any other palette, where `bg.float` is the
+ * cards' own opaque colour. A menu is small, as the navs' strips are, so it
+ * is frosted on Android too (Modal's rule is for a full-screen blur).
+ */
+export const FLOAT_FROST = onGlass(FLOAT_FROSTED);
+
+/**
+ * A modal's sheet, dialog or side panel where the cards are glass (Apple
+ * Home, 0.189.1): `bg.float`, frosted, so the wallpaper's colour comes
+ * through it as through the cards. Frosted only where the page behind a
+ * modal is blurred (`<html data-backdrop-blur>`, which no Android browser
+ * has: a sheet's backdrop-filter recomputed on every frame of its slide is
+ * what made the frame's drawers lag, see components/Modal); there it is the
+ * same glass laid over the page's own colour, opaque. For the modal's
+ * `css`; nothing in any other palette, where it is Chakra's `bg.panel`.
+ */
+export const FLOAT_SHEET = Object.fromEntries(
+  GLASS_PALETTES.flatMap((p) => [
+    [`html[data-palette=${p}][data-backdrop-blur] &`, { bg: "bg.float", ...FLOAT_FROSTED }],
+    [
+      `html[data-palette=${p}]:not([data-backdrop-blur]) &`,
+      {
+        bgColor: "bg",
+        backgroundImage:
+          "linear-gradient(var(--chakra-colors-bg-float), var(--chakra-colors-bg-float))",
+      },
+    ],
+  ]),
+);
 
 /**
  * The navs' surface: FLOATING_SURFACE made frosted — the cards' colour at

@@ -430,6 +430,9 @@ test.describe("the Settings page", () => {
     // What a header holds besides its title is still its own: the Software
     // card's badge shows on the folded card.
     await expect(card("Software").getByText("Up to date")).toBeVisible();
+    // The Advanced card (0.189.1) doesn't fold: the card is its switch.
+    await expect(card("Advanced").locator("button[data-stretched]")).toHaveCount(0);
+    await expect(card("Advanced").getByRole("checkbox", { name: "Advanced" })).toBeChecked();
     // The Views card — a remote's whole tab — doesn't fold.
     if (isMobile) {
       await page.goto("/control/views");
@@ -482,24 +485,33 @@ test.describe("the Settings page", () => {
       await page.goto("/control/display");
       await splashGone(page);
       await expect(html).toHaveAttribute("data-palette", "gray");
-      await expect(page.getByRole("checkbox", { name: "Advanced" })).toBeChecked();
       await expect(page.getByRole("tab", { name: "Display" })).toHaveAttribute("aria-selected", "true");
       await expect(page.getByRole("radiogroup", { name: "Device mode" }).getByRole("radio", { name: "Use as frame" })).toBeChecked();
       expect(await page.evaluate(() => localStorage.getItem("device-mode"))).toBe("frame");
+      // The switch is the Device tab's last card (0.189.1), and on.
+      await page.getByRole("tab", { name: "Device" }).click();
+      await expect(page.getByRole("checkbox", { name: "Advanced" })).toBeChecked();
     });
 
     // 0.189.0, the user: "Add a new feature of an advanced switch in
     // settings. It should be off by default. When on do the following …" —
     // they chose, asked, for everything listed to be hidden while it is off
     // and back as it was once it is on.
+    // 0.189.1, the user: "Move the advanced switch to its own card and have
+    // it be the last card. Voice card should be [hidden] when advanced is
+    // off" — it was first in the page's header.
     test("Settings' Advanced switch is off, and everything it holds is hidden until it is turned on (0.189.0)", async ({ page }) => {
       await page.goto("/control");
       await splashGone(page);
       const advanced = page.getByRole("checkbox", { name: "Advanced" });
+      // The switch, as a finger finds it: its label, the switch drawn.
+      const toggle = page.locator("[data-advanced-switch]");
       const heading = (name: string) => page.getByRole("heading", { name, exact: true });
       const header = page.locator("[data-header-buttons]");
       // The page's own tabs: the nav is a tablist too.
       const room = page.locator("[data-page-room]");
+      const cards = room.locator(".chakra-card__root");
+      const card = (title: string) => room.locator(".chakra-card__root", { has: heading(title) });
 
       // Off: the Device tab's own cards alone, with no tab bar over them.
       await expect(page).toHaveURL(/\/control\/device$/);
@@ -507,8 +519,15 @@ test.describe("the Settings page", () => {
       await expect(page.getByRole("radiogroup", { name: "Device mode" })).toHaveCount(0);
       await expect(room.getByRole("tablist")).toHaveCount(0);
       await expect(room.getByRole("tab")).toHaveCount(0);
-      for (const name of ["Appearance", "Notifications", "Voice"]) await expect(heading(name)).toBeVisible();
-      for (const name of ["Software", "Navigation", "Views", "Display", "Screen"]) await expect(heading(name)).toHaveCount(0);
+      for (const name of ["Appearance", "Notifications", "Advanced"]) await expect(heading(name)).toBeVisible();
+      for (const name of ["Software", "Navigation", "Voice", "Views", "Display", "Screen"]) await expect(heading(name)).toHaveCount(0);
+      // The switch is a card of its own, the last one, and not in the page's header.
+      await expect(cards.last().getByRole("heading", { name: "Advanced", exact: true })).toBeVisible();
+      await expect(card("Advanced").getByRole("checkbox", { name: "Advanced" })).toHaveCount(1);
+      await expect(card("Control").getByRole("checkbox")).toHaveCount(0);
+      // It doesn't fold: the card is its switch, in its header.
+      await expect(card("Advanced").locator("button[data-stretched]")).toHaveCount(0);
+      await expect(toggle).toBeVisible();
       // The Views and Display tabs' addresses land on the Device tab.
       for (const tab of ["views", "display"]) {
         await page.goto(`/control/${tab}`);
@@ -532,11 +551,13 @@ test.describe("the Settings page", () => {
       await page.keyboard.press("Escape");
 
       // On: everything as it was, kept through a reload.
-      await page.getByText("Advanced", { exact: true }).click();
+      await toggle.click();
       await expect(advanced).toBeChecked();
-      await expect(page.getByRole("radiogroup", { name: "Device mode" })).toBeVisible();
+      await expect(card("Control").getByRole("radiogroup", { name: "Device mode" })).toBeVisible();
       for (const name of ["Views", "Display", "Device"]) await expect(room.getByRole("tab", { name })).toBeVisible();
-      for (const name of ["Software", "Navigation"]) await expect(heading(name)).toBeVisible();
+      for (const name of ["Software", "Navigation", "Voice"]) await expect(heading(name)).toBeVisible();
+      // Still the last card of all.
+      await expect(cards.last().getByRole("heading", { name: "Advanced", exact: true })).toBeVisible();
       await expect(header.getByRole("button", { name: "Chat" })).toBeVisible();
       await expect(header.getByRole("button", { name: "Refresh the frames" })).toBeVisible();
       await expect(header.getByRole("button", { name: /frame's screen (off|on)$/ })).toBeVisible();
@@ -549,10 +570,11 @@ test.describe("the Settings page", () => {
       await page.keyboard.press("Escape");
 
       // Off again: hidden again, and still a remote.
-      await page.getByText("Advanced", { exact: true }).click();
+      await toggle.click();
       await expect(advanced).not.toBeChecked();
       await expect(room.getByRole("tab")).toHaveCount(0);
       await expect(heading("Software")).toHaveCount(0);
+      await expect(heading("Voice")).toHaveCount(0);
       await expect(header.getByRole("button", { name: "Chat" })).toHaveCount(0);
       expect(await page.evaluate(() => localStorage.getItem("device-mode"))).toBe("controller");
     });

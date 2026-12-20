@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, type BoxProps } from "@chakra-ui/react";
 import { RECESS_LIP, RECESS_SHADE } from "../lib/floatingSurface";
+import { onGlass } from "../lib/themePalettes";
 import {
   arcPath,
   buildTicks,
@@ -21,6 +22,9 @@ type ArcControl = {
   onDragStart: () => void;
   onDragEnd: () => void;
 };
+
+/** The footer's buttons (the −/+): circles where the cards are glass. */
+const FOOTER_BUTTONS = onGlass({ "& button": { borderRadius: "full" } });
 
 /** How wide the ring round the face is. */
 const RING_WIDTH = "0.25rem";
@@ -51,6 +55,11 @@ const RING_WIDTH = "0.25rem";
  * its colour, a standby's translucent one too — and the light on its lip
  * lies outside it. Both are the theme's (`recess.shade` / `recess.lip`),
  * none in the other palettes, so nothing here knows which is worn.
+ *
+ * The face is the theme's `dial.face`: the page's colour, and in Apple Home
+ * (0.189.1, the user: "Apple home theme should influence the thermostat")
+ * iOS's translucent fill — a platter of glass on the sheet's glass — with
+ * the −/+ in its footer round.
  */
 export function ThermostatDial({
   ring,
@@ -153,7 +162,7 @@ export function ThermostatDial({
         alignItems="center"
         justifyContent="center"
         overflow="hidden"
-        bg="bg"
+        bg="dial.face"
         boxShadow={`inset 0 0 0 ${RING_WIDTH} ${ring}`}
         transition="box-shadow 400ms ease"
         data-dial-face
@@ -195,6 +204,9 @@ export function ThermostatDial({
             zIndex={1}
             display="flex"
             justifyContent="center"
+            // Round where the cards are glass (Apple Home, 0.189.1), as the
+            // dial they sit in is and iOS's glass buttons are.
+            css={FOOTER_BUTTONS}
           >
             {footer}
           </Box>

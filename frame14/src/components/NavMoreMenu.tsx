@@ -7,7 +7,12 @@ import {
 } from "@chakra-ui/react";
 import { IoEllipsisHorizontal } from "react-icons/io5";
 import type { NavItem } from "../lib/navItems";
-import { DARK_RAISED, ENTRY_RADIUS, NAV_PAD } from "../lib/floatingSurface";
+import {
+  DARK_RAISED,
+  ENTRY_RADIUS,
+  FLOAT_FROST,
+  NAV_PAD,
+} from "../lib/floatingSurface";
 
 /**
  * The portrait bar's More, for a nav longer than the bar holds: an entry like
@@ -19,7 +24,9 @@ import { DARK_RAISED, ENTRY_RADIUS, NAV_PAD } from "../lib/floatingSurface";
  * where the bar is flush to them, on an iPhone); its rows have the entries'
  * concentric corners, and the view on
  * screen is bright against the others' muted grey, as the bar's selected
- * entry is (no fill).
+ * entry is (no fill) — the bar's own `nav` colours, so in Apple Home the
+ * rows are white and the view on screen orange on a pill, and the menu a
+ * frosted glass (0.189.1).
  *
  * It sits in the bar's Tabs list but isn't a tab (a tab can't also be a menu's
  * trigger), so it takes the tabs' own styles from the list's context.
@@ -95,12 +102,13 @@ export function NavMoreMenu({
             minW="12rem"
             p={NAV_PAD}
             // The cards' colour, but what floats over the page must hide it:
-            // where the cards are glass (Apple Home), a glass nearly opaque.
+            // where the cards are glass (Apple Home), a thicker glass,
+            // frosted (0.189.1; nearly opaque and unfrosted before).
             bg="bg.float"
             borderWidth="1px"
             borderColor="border.surface"
             rounded="surface"
-            css={{ _dark: DARK_RAISED }}
+            css={{ _dark: DARK_RAISED, ...FLOAT_FROST }}
           >
             {items.map((item) => {
               const active = item.path === activeView;
@@ -117,9 +125,13 @@ export function NavMoreMenu({
                   rounded={ENTRY_RADIUS}
                   textStyle="md"
                   fontWeight="medium"
-                  color="fg.muted"
+                  // The bar's entries' words (the theme's `nav` colours):
+                  // the others muted and the view on screen the page's own,
+                  // with no fill — and where the bar is the Home app's
+                  // (Apple Home, 0.189.1), white and its orange on a pill.
+                  color="nav.idle"
                   _icon={{ boxSize: "5" }}
-                  _selected={{ color: "fg" }}
+                  _selected={{ color: "nav.selected", bg: "nav.chosen" }}
                 >
                   <Icon />
                   {item.label}

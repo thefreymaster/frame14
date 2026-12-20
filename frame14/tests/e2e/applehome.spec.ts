@@ -108,6 +108,54 @@ const cornerInCard = (tile: Locator, sm: number) =>
 /** What a box blurs behind it (its backdrop-filter): "none" where nothing. */
 const frost = (el: Locator) => el.evaluate((node) => getComputedStyle(node).backdropFilter);
 
+/** A box-shadow's layers, each as its colour, whether it is inset, and its lengths in px. */
+const shadowLayers = (shadow: string) =>
+  shadow === "none"
+    ? []
+    : shadow.split(/,(?![^(]*\))/).map((layer) => ({
+        colour: parse(/(rgba?\([^)]*\)|color\([^)]*\))/.exec(layer)?.[1] ?? "rgba(0, 0, 0, 0)"),
+        inset: layer.includes("inset"),
+        lengths: (layer.replace(/(rgba?|color)\([^)]*\)/, "").match(/-?[\d.]+px/g) ?? []).map(parseFloat),
+      }));
+
+/**
+ * How a menu opens: armed before the tap that opens it (an animation over
+ * can't be read back), it pauses the menu's animations on the first frame
+ * they run and reads what they change — every property of every keyframe,
+ * and the first keyframe's values — and where they grow from, as the box's
+ * own size and its transform-origin (read once the positioner has placed
+ * it).
+ */
+const watchOpening = (page: Page, selector: string) =>
+  page.evaluate(
+    (selector) =>
+      new Promise<{ properties: string[]; from: Record<string, string>; origin: string; size: string }>((resolve) => {
+        const look = () => {
+          const menu = document.querySelector<HTMLElement>(selector);
+          const running = menu?.getAnimations() ?? [];
+          if (!menu || !running.length) return requestAnimationFrame(look);
+          for (const a of running) a.pause();
+          const frames = running.flatMap((a) => (a.effect as KeyframeEffect).getKeyframes());
+          const properties = [
+            ...new Set(frames.flatMap((f) => Object.keys(f).filter((k) => !["offset", "computedOffset", "easing", "composite"].includes(k)))),
+          ].sort();
+          const from = Object.assign({}, ...running.map((a) => (a.effect as KeyframeEffect).getKeyframes()[0]));
+          setTimeout(() => {
+            resolve({
+              properties,
+              from,
+              origin: getComputedStyle(menu).transformOrigin,
+              // Its own size, untransformed: what "right bottom" names.
+              size: `${menu.offsetWidth}px ${menu.offsetHeight}px`,
+            });
+            for (const a of running) a.play();
+          }, 300);
+        };
+        look();
+      }),
+    selector,
+  );
+
 /** A colour token as the page resolves it, as [r, g, b, alpha]. */
 const tokenColour = (page: Page, token: string) =>
   page.evaluate((token) => {
@@ -122,6 +170,9 @@ const tokenColour = (page: Page, token: string) =>
 // What floats over the page by night (`bg.float`): a thicker glass than a
 // card's (0.189.1).
 const FLOAT_NIGHT = [37, 37, 40, 0.85];
+// A menu by night (`bg.menu`, 0.189.2): the Home app's grey glass, lighter
+// than a sheet's.
+const MENU_NIGHT = [58, 58, 60, 0.85];
 // iOS's translucent fill by night (`bg.muted`, a pill under the nav's
 // chosen entry).
 const FILL_NIGHT = [118, 118, 128, 0.24];
@@ -202,7 +253,7 @@ test.describe("the Apple Home theme", () => {
     // faint through it.
     await page.locator("[data-header-status] button").last().click();
     await expect(menu).toBeVisible();
-    expect(near((await drawn(menu)).face, FLOAT_NIGHT), (await drawn(menu)).face).toBe(true);
+    expect(near((await drawn(menu)).face, MENU_NIGHT), (await drawn(menu)).face).toBe(true);
     expect(await frost(menu)).toContain("blur(24px)");
     await page.keyboard.press("Escape");
 
@@ -336,16 +387,193 @@ test.describe("the Apple Home theme", () => {
     expect((await drawn(chosen)).face).toBe("rgba(0, 0, 0, 0)");
     expect(near((await drawn(chosen)).ink, LIGHT_INK)).toBe(true);
     expect(near((await drawn(other)).ink, [161, 161, 170, 1]), (await drawn(other)).ink).toBe(true);
+    expect(await other.evaluate((node) => getComputedStyle(node).fontWeight)).toBe("500");
+    // No rule before Settings: the Home app's sections are Apple Home's.
+    await expect(menu.locator("[data-menu-rule]")).toBeHidden();
     await page.keyboard.press("Escape");
 
     await wear(page, "apple");
     await more.click();
     await expect(chosen).toHaveText("Settings");
-    expect(near((await drawn(menu)).face, FLOAT_NIGHT), (await drawn(menu)).face).toBe(true);
+    expect(near((await drawn(menu)).face, MENU_NIGHT), (await drawn(menu)).face).toBe(true);
     expect(await frost(menu)).toContain("blur(24px)");
     expect(near((await drawn(chosen)).ink, [255, 159, 10, 1]), (await drawn(chosen)).ink).toBe(true);
     expect(near((await drawn(chosen)).face, FILL_NIGHT), (await drawn(chosen)).face).toBe(true);
     expect(near((await drawn(other)).ink, LIGHT_INK), (await drawn(other)).ink).toBe(true);
+    // iOS 26's rows (0.189.2): its words at the regular weight.
+    expect(await other.evaluate((node) => getComputedStyle(node).fontWeight)).toBe("400");
+  });
+
+  // 0.189.2, the user, of the More menu in Apple Home: "Menus need to be
+  // Apple home ified", then a screenshot of the Home app's own menu: "Only in
+  // the Apple home theme". A menu is the Home app's: a grey glass lighter
+  // than a sheet's by night, a line of light inside its top edge and a soft
+  // shade cast wide (Chakra's `lg` was a dark halo close round it), grown out
+  // of its button on a spring — scale and opacity alone —, its words
+  // 1.8125rem in from its edge (the Home app's 29pt) and the lines between its
+  // sections 1.5rem in (24pt), a row 2.25rem (36pt) and the More menu 15.5rem
+  // wide at least (250pt). The header menus' title, facts and Reload are
+  // sections, the facts an iOS list — the label in the page's words, the
+  // value in the menu's muted ones at the row's far end — and Reload a row of
+  // the menu. None of it in Gray.
+  test("draws a menu as the Home app's — its grey glass, a rim of light, grown out of its button, its sections, rows and margins — and none of it in Gray", async ({ page, isMobile }) => {
+    await page.goto("/home");
+    const MENU = '[data-scope="popover"][data-part="content"]';
+    const menu = page.locator(MENU);
+    const rows = menu.locator(".chakra-data-list__item");
+    const reload = menu.locator("[data-menu-action]");
+    const connection = page.locator("[data-header-status] button").last();
+    const opening = (selector: string) => watchOpening(page, selector);
+    const em = await rem(page);
+    const rowLook = (i: number) =>
+      rows.nth(i).evaluate((row) => {
+        const label = row.querySelector<HTMLElement>(".chakra-data-list__itemLabel")!;
+        const value = row.querySelector<HTMLElement>(".chakra-data-list__itemValue")!;
+        const words = document.createRange();
+        words.selectNodeContents(value);
+        const r = row.getBoundingClientRect();
+        return {
+          size: parseFloat(getComputedStyle(row).fontSize),
+          label: getComputedStyle(label).color,
+          value: getComputedStyle(value).color,
+          // How far the value's words end from the row's far end.
+          gap: r.right - words.getBoundingClientRect().right,
+        };
+      });
+    // A menu's sections: each rule it shows — how far in from the menu's
+    // edge, its colour and thickness, and the words after it — and how far in
+    // the first of `words` begins.
+    const sections = (selector: string, words: string) =>
+      page.evaluate(
+        ([selector, words]) => {
+          const menu = document.querySelector(selector)!;
+          const edge = menu.getBoundingClientRect().left;
+          const rules = [...menu.querySelectorAll<HTMLElement>("[data-menu-rule]")]
+            .filter((rule) => getComputedStyle(rule).display !== "none")
+            .map((rule) => ({
+              inset: rule.getBoundingClientRect().left - edge,
+              colour: getComputedStyle(rule).backgroundColor,
+              height: rule.getBoundingClientRect().height,
+              before: rule.nextElementSibling?.textContent ?? "",
+            }));
+          const range = document.createRange();
+          range.selectNodeContents(menu.querySelector(words)!);
+          return { rules, words: range.getBoundingClientRect().left - edge, width: menu.getBoundingClientRect().width };
+        },
+        [selector, words] as const,
+      );
+    const within = (got: number, want: number) => Math.abs(got - want) < 1;
+
+    // Gray: Chakra's own — `lg` with no rim, no rules, its rows small and
+    // side by side, Reload a button.
+    await wear(page, "gray");
+    let opened = opening(MENU);
+    await connection.click();
+    await expect(menu).toBeVisible();
+    await opened;
+    expect(shadowLayers((await drawn(menu)).shadow).some((l) => l.inset && l.lengths[1] > 0)).toBe(false);
+    expect((await sections(MENU, ".chakra-data-list__itemLabel")).rules).toEqual([]);
+    expect((await rowLook(0)).size).toBeCloseTo(0.75 * em, 1);
+    expect((await rowLook(0)).gap).toBeGreaterThan(8);
+    expect(await reload.evaluate((node) => getComputedStyle(node).justifyContent)).toBe("center");
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+
+    await wear(page, "apple");
+    opened = opening(MENU);
+    await connection.click();
+    await expect(menu).toBeVisible();
+    // Grown out of its icon: scale and opacity alone, from 60% and clear.
+    const grew = await opened;
+    expect(grew.properties).toEqual(["opacity", "scale"]);
+    expect(grew.from).toMatchObject({ opacity: "0", scale: "0.6" });
+    await expect.poll(() => menu.evaluate((node) => node.getAnimations().length)).toBe(0);
+    // Its rim, a line of light inside its top edge, and a shade cast wide.
+    const layers = shadowLayers((await drawn(menu)).shadow);
+    const rim = layers.find((l) => l.inset);
+    const cast = layers.find((l) => !l.inset);
+    expect(rim, (await drawn(menu)).shadow).toBeDefined();
+    expect(rim!.lengths.slice(0, 2)).toEqual([0, expect.closeTo(0.0625 * em, 1)]);
+    expect(rim!.colour.slice(0, 3)).toEqual([255, 255, 255]);
+    expect(cast!.lengths[2]).toBeCloseTo(2.5 * em, 0);
+    // The Home app's grey glass, lighter than a sheet's, frosted.
+    expect(near((await drawn(menu)).face, MENU_NIGHT), (await drawn(menu)).face).toBe(true);
+    expect(await frost(menu)).toContain("blur(24px)");
+    // Its sections: the title, the facts, Reload — a faint white rule
+    // between, a little less far in than the words.
+    const parts = await sections(MENU, ".chakra-data-list__itemLabel");
+    expect(parts.rules).toHaveLength(2);
+    for (const rule of parts.rules) {
+      expect(within(rule.inset, 1.5 * em), `${rule.inset}`).toBe(true);
+      expect(near(rule.colour, [255, 255, 255, 0.12]), rule.colour).toBe(true);
+      expect(rule.height).toBe(1);
+    }
+    expect(parts.rules[1].before).toContain("Reload");
+    expect(within(parts.words, 1.8125 * em), `${parts.words}`).toBe(true);
+    // The facts an iOS list, its values in the menu's muted words.
+    const first = await rowLook(0);
+    const second = await rowLook(1);
+    expect(first.size).toBeCloseTo(0.875 * em, 1);
+    expect(near(first.label, LIGHT_INK), first.label).toBe(true);
+    expect(near(first.value, [212, 212, 216, 1]), first.value).toBe(true);
+    expect(second.gap).toBeLessThan(1);
+    // Reload a row: no face, its icon where the words begin, a row's height.
+    const action = await reload.evaluate((node) => {
+      const cs = getComputedStyle(node);
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return {
+        justify: cs.justifyContent,
+        weight: cs.fontWeight,
+        height: node.getBoundingClientRect().height,
+        words: range.getBoundingClientRect().left - node.closest("[data-part=content]")!.getBoundingClientRect().left,
+      };
+    });
+    expect(action).toMatchObject({ justify: "flex-start", weight: "400" });
+    expect((await drawn(reload)).face).toBe("rgba(0, 0, 0, 0)");
+    expect(within(action.height, 2.25 * em), `${action.height}`).toBe(true);
+    expect(within(action.words, 1.8125 * em), `${action.words}`).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+
+    // The More menu: grown out of More, at the bar's trailing end — not out of
+    // the bar's middle, which is what it hangs from —, the Home app's width,
+    // rows and margins, and Settings, which ends it, a section of its own.
+    if (isMobile) {
+      await page.evaluate(() =>
+        localStorage.setItem(
+          "nav-layout:controller",
+          JSON.stringify(["/home", "/lights", "/printer", "/cameras", "/climate", "/vacuum", "/weather", "/control"].map((path) => ({ path, shown: true }))),
+        ),
+      );
+      await page.reload();
+      await appUp(page);
+      const MORE = '[data-scope="menu"][data-part="content"]';
+      opened = opening(MORE);
+      await page.locator('[data-nav="bar"]').getByRole("button", { name: "More" }).click();
+      const more = await opened;
+      expect(more.properties).toEqual(["opacity", "scale"]);
+      const [ox, oy] = more.origin.split(" ").map(parseFloat);
+      const [w, h] = more.size.split(" ").map(parseFloat);
+      expect(Math.abs(ox - w), `${more.origin} of ${more.size}`).toBeLessThan(1.5);
+      expect(Math.abs(oy - h), `${more.origin} of ${more.size}`).toBeLessThan(1.5);
+      await expect.poll(() => page.locator(MORE).evaluate((node) => node.getAnimations().length)).toBe(0);
+      const list = await sections(MORE, '[data-part="item"]');
+      expect(list.width).toBeGreaterThanOrEqual(15.5 * em - 0.5);
+      expect(list.rules).toHaveLength(1);
+      expect(list.rules[0].before).toBe("Settings");
+      expect(within(list.rules[0].inset, 1.5 * em), `${list.rules[0].inset}`).toBe(true);
+      expect(within(list.words, 1.8125 * em), `${list.words}`).toBe(true);
+      const row = await page.locator(MORE).locator('[data-part="item"]').first().boundingBox();
+      expect(within(row!.height, 2.25 * em), `${row!.height}`).toBe(true);
+      await page.keyboard.press("Escape");
+    }
+
+    // Under reduced motion it fades, and nothing grows.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    opened = opening(MENU);
+    await connection.click();
+    expect((await opened).properties).toEqual(["opacity"]);
   });
 
   // 0.189.0, the user, of the rail's selected entry in Apple Home: "the

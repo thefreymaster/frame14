@@ -168,10 +168,25 @@ export interface GlassMaterials {
   /**
    * What floats over the page — a menu, a modal's sheet or dialog
    * (`bg.float`): a thicker glass than a card's, frosted where it lies
-   * (lib/floatingSurface's FLOAT_FROST and FLOAT_SHEET), so what is under
+   * (lib/floatingSurface's menuSurface and FLOAT_SHEET), so what is under
    * it is a blur of colour rather than words, as iOS's menus and sheets.
    */
   float: ByMode;
+  /**
+   * A menu (`bg.menu`: the header's small menus and the bar's More), as
+   * the Home app's own (0.189.2, from the user's screenshot of it): by night
+   * a mid-grey glass, lighter than a sheet's, by day the sheets' white one;
+   * frosted (lib/floatingSurface's menuSurface).
+   */
+  menu: ByMode;
+  /** The line between a menu's sections (`menu.rule`), iOS's separator. */
+  menuRule: ByMode;
+  /**
+   * The muted words on a menu (`fg.muted` there, `menu.muted`): by night
+   * lighter than the page's, to read on the lighter glass over whatever
+   * lies under it — a white tile that is on, at worst. Opaque.
+   */
+  menuMuted: ByMode;
   /**
    * The chosen segment of a segmented control (`knob`): iOS's — white by
    * day, a grey by night, a step up from the track's fill. Opaque.
@@ -318,6 +333,13 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
       // components"; nearly opaque and unfrosted until then, a flat grey
       // slab with the page's words faint through it).
       float: { light: "#f9f9fbd9", dark: "#252528d9" },
+      // The Home app's menu, read off the user's screenshot of it (iOS 26.2,
+      // dark mode, 2026-12-20): a grey glass of about #3a3a3c at 85% over
+      // its photo, its separators a faint white — lighter than a sheet's by
+      // night; by day the sheets' white.
+      menu: { light: "#f9f9fbd9", dark: "#3a3a3cd9" },
+      menuRule: { light: "#3c3c434a", dark: "#ffffff1f" },
+      menuMuted: { light: "#52525b", dark: "#d4d4d8" },
       knob: { light: "#ffffff", dark: "#636366" },
       well: { light: "#ffffffb3", dark: "#00000047" },
       // iOS's systemOrange by night; by day deeper than its #ff9500 (2:1 on

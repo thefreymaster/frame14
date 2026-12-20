@@ -1,6 +1,7 @@
 // The navs' floating surface (frosted, NAV_SURFACE), its entries' corners,
 // and the dark-mode shades for anything sitting on the cards' `bg.surface`.
 
+import { keyframes } from "@emotion/react";
 import { GLASS_PALETTES, onGlass } from "./themePalettes";
 
 /** Space between a floating surface's edge and its entries. */
@@ -268,16 +269,6 @@ const FLOAT_FROSTED = {
 } as const;
 
 /**
- * A menu's frost (0.189.1, the user: "Apple home theme should influence the
- * thermostat and menu components"): where the cards are glass, the menu's
- * `bg.float` — a thicker glass there — blurs what is under it. For the
- * menu's `css`; nothing in any other palette, where `bg.float` is the
- * cards' own opaque colour. A menu is small, as the navs' strips are, so it
- * is frosted on Android too (Modal's rule is for a full-screen blur).
- */
-export const FLOAT_FROST = onGlass(FLOAT_FROSTED);
-
-/**
  * A modal's sheet, dialog or side panel where the cards are glass (Apple
  * Home, 0.189.1): `bg.float`, frosted, so the wallpaper's colour comes
  * through it as through the cards. Frosted only where the page behind a
@@ -361,3 +352,88 @@ export const DARK_RAISED = {
   "--chakra-colors-color-palette-border": "colors.gray.700",
   "--chakra-colors-color-palette-emphasized": "colors.gray.600",
 };
+
+/**
+ * A row of a menu where the cards are glass (Apple Home), as the Home app's
+ * (0.189.2, read off the user's screenshot of it): 36pt from one to the
+ * next, its words — and an icon before them — 29pt in from the menu's edge,
+ * the lines between sections (components/MenuRule) 24pt in.
+ */
+export const MENU_ROW_H = "2.25rem";
+/** Where a glass menu's rows' words begin, from the menu's outer edge. */
+export const MENU_TEXT_INSET = "1.8125rem";
+/** Where its rules begin, from the same edge. */
+export const MENU_RULE_INSET = "1.5rem";
+/** A glass menu's width at least: the Home app's, about 250pt. */
+export const MENU_MIN_W = "15.5rem";
+
+/**
+ * Where a menu where the cards are glass (Apple Home) starts from as it
+ * opens and ends at as it closes: this share of its size, about the side
+ * of the button that opened it (`--transform-origin`, the positioner's).
+ */
+export const MENU_FROM = 0.6;
+/** How long a glass palette's menu takes to grow out of its button. */
+export const MENU_OPEN_MS = 380;
+/** How long it takes to go back into it: quicker, as iOS's does. */
+export const MENU_CLOSE_MS = 180;
+// A spring a little past full size and back, as iOS's menus land.
+const MENU_SPRING = "cubic-bezier(0.3, 1.3, 0.5, 1)";
+const menuOpen = keyframes`from { scale: ${MENU_FROM}; opacity: 0; } to { scale: 1; opacity: 1; }`;
+const menuClose = keyframes`from { scale: 1; opacity: 1; } to { scale: ${MENU_FROM}; opacity: 0; }`;
+
+/**
+ * A menu's surface — the header's small menus (HeaderMenu) and the bar's
+ * More (NavMoreMenu) — spread as props onto its Content: the cards'
+ * colour, edge and corners (`bg.menu`, which is `bg.surface` but where the
+ * cards are glass), dark mode's raised shades for what is on it, and the
+ * `menu` shadow, Chakra's `lg` as a menu's recipe has it.
+ *
+ * Where the cards are glass (Apple Home) it is iOS 26's menu (0.189.2, the
+ * user, of the More menu: "Menus need to be Apple home ified", then a
+ * screenshot of the Home app's own, "Only in the Apple home theme"): its
+ * glass (`bg.menu`, by night a mid grey lighter than a sheet's, as the Home
+ * app's), frosted — a menu is small, as the navs' strips are, so on Android
+ * too (Modal's rule is for a full-screen blur) —, its muted words
+ * `menu.muted` (lighter by night, to read on that glass), the `menu`
+ * shadow there a line of light inside its top edge, the glass's rim, and a
+ * soft shade cast wide in place of `lg`'s dark halo close round it; and it
+ * grows out of the button that opened it, from MENU_FROM of its size on a
+ * spring, and goes back into it as it closes — scale and opacity alone, a
+ * fade alone under reduced motion. Nothing of that in any other palette,
+ * where `bg.float` is the cards' own opaque colour and the menu comes and
+ * goes as Chakra's recipe has it.
+ *
+ * `origin` is the point it grows out of: by default the positioner's
+ * (`--transform-origin`, the side of the button it hangs from), but a menu
+ * hung from something larger than its button says where the button is.
+ */
+export const menuSurface = (origin = "var(--transform-origin)") => ({
+  bg: "bg.menu",
+  borderWidth: "1px",
+  borderColor: "border.surface",
+  rounded: "surface",
+  shadow: "menu",
+  css: {
+    _dark: DARK_RAISED,
+    ...onGlass({
+      ...FLOAT_FROSTED,
+      "--chakra-colors-fg-muted": "colors.menu.muted",
+      transformOrigin: origin,
+      _open: {
+        animationName: `${menuOpen}`,
+        animationDuration: `${MENU_OPEN_MS}ms`,
+        animationTimingFunction: MENU_SPRING,
+      },
+      _closed: {
+        animationName: `${menuClose}`,
+        animationDuration: `${MENU_CLOSE_MS}ms`,
+        animationTimingFunction: "ease-in",
+      },
+      _motionReduce: {
+        _open: { animationName: "fade-in" },
+        _closed: { animationName: "fade-out" },
+      },
+    }),
+  },
+});

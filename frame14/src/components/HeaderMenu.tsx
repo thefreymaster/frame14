@@ -7,9 +7,68 @@ import {
   Portal,
   Text,
 } from "@chakra-ui/react";
-import { DARK_RAISED, FLOAT_FROST } from "../lib/floatingSurface";
+import {
+  ENTRY_RADIUS,
+  MENU_ROW_H,
+  MENU_RULE_INSET,
+  MENU_TEXT_INSET,
+  menuSurface,
+  NAV_PAD,
+} from "../lib/floatingSurface";
 import { HEADER_ICON_SIZE, PAGE_GUTTER } from "../lib/navMetrics";
+import { onGlass } from "../lib/themePalettes";
+import { MenuRule } from "./MenuRule";
 import { Tooltip } from "./ui/tooltip";
+
+// The menu where the cards are glass (Apple Home, 0.189.2), as the Home
+// app's own (the user's screenshot of it): its words as far in from its edge
+// as there, and in sections, a line between (components/MenuRule, a little
+// less far in) — the title a row of its own, then the facts, then an action
+// if the menu has one (`data-menu-action`, ConnectionMenu's Reload), drawn as
+// a row of the menu: its icon and words where the others' begin, no face,
+// the fill under a finger. The facts are an iOS list: a row's label in the
+// page's words at its start and its value in the muted ones at its far end,
+// at a size read at arm's length (DataList's `sm` rows are 12px on a phone).
+// Elsewhere as DataList and the button draw them.
+const ROW_PAD = `calc(${MENU_TEXT_INSET} - 1px - ${NAV_PAD})`;
+const GLASS_BODY = onGlass({
+  px: `calc(${MENU_TEXT_INSET} - 1px)`,
+  py: "0.5rem",
+  "& [data-menu-title]": { minH: MENU_ROW_H, mb: "0", textStyle: "md" },
+  "& [data-menu-rule]": { mx: `calc(${MENU_RULE_INSET} - ${MENU_TEXT_INSET})` },
+  "& .chakra-data-list__root": { gap: "0" },
+  "& .chakra-data-list__item": { textStyle: "sm", minH: "2rem" },
+  // The label as wide as its words (DataList holds it to 120px), so a long
+  // value — an address — keeps to one line where it can.
+  "& .chakra-data-list__itemLabel": {
+    color: "fg",
+    minW: "auto",
+    flexShrink: 0,
+  },
+  "& .chakra-data-list__itemValue": {
+    color: "fg.muted",
+    justifyContent: "flex-end",
+    textAlign: "end",
+  },
+  "& [data-menu-action]": {
+    // Out to the menu's padding, as a More row is, so its fill under a
+    // finger is a row's pill, concentric with the menu.
+    width: `calc(100% + 2 * ${ROW_PAD})`,
+    mx: `calc(-1 * ${ROW_PAD})`,
+    px: ROW_PAD,
+    mt: "0",
+    h: MENU_ROW_H,
+    justifyContent: "flex-start",
+    gap: "3",
+    bg: "transparent",
+    color: "fg",
+    fontWeight: "normal",
+    textStyle: "md",
+    rounded: ENTRY_RADIUS,
+    "& svg": { w: "5", h: "5" },
+    _hover: { bg: "bg.muted" },
+  },
+});
 
 /** A turn of a glyph that turns (`turning`): unhurried, something at work. */
 const TURN_SECONDS = 2;
@@ -35,6 +94,12 @@ const TURN_SECONDS = 2;
  * glyph going round on Chakra's `spin` — a transform alone — and standing
  * still under reduced motion (`data-header-turning`). The menu's own copy
  * of the glyph stands still.
+ *
+ * Where the cards are glass (Apple Home) the menu is the Home app's
+ * (0.189.2, the user: "Menus need to be Apple home ified", with a screenshot
+ * of the Home app's own): menuSurface's glass, rim and soft shade, growing
+ * out of its icon, and its title, its facts and an action in sections
+ * (GLASS_BODY) — nothing of that in any other palette.
  */
 export function HeaderMenu({
   icon,
@@ -118,22 +183,17 @@ export function HeaderMenu({
             minW="16rem"
             maxW={`calc(100vw - 2 * ${PAGE_GUTTER})`}
             // The cards' colour, but what floats over the page must hide it:
-            // where the cards are glass (Apple Home), a thicker glass,
-            // frosted (0.189.1; nearly opaque and unfrosted before).
-            bg="bg.float"
-            borderWidth="1px"
-            borderColor="border.surface"
-            rounded="surface"
-            shadow="lg"
-            css={{ _dark: DARK_RAISED, ...FLOAT_FROST }}
+            // where the cards are glass (Apple Home), iOS 26's menu.
+            {...menuSurface()}
           >
-            <Popover.Body p="3">
-              <HStack gap="2" mb="2" color={color}>
+            <Popover.Body p="3" css={GLASS_BODY}>
+              <HStack gap="2" mb="2" color={color} data-menu-title="">
                 <Icon boxSize={HEADER_ICON_SIZE}>{icon}</Icon>
                 <Text fontWeight="semibold" color="fg">
                   {title}
                 </Text>
               </HStack>
+              <MenuRule />
               {children}
             </Popover.Body>
           </Popover.Content>

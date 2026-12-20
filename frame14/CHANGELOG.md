@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.189.2
+
+- Changed: in the Apple Home theme, menus look like the Home app's: the navigation bar's More menu, and the header's menus for the connection, a running appliance or an update. At night they are a lighter grey glass, with a thin line of light along the top edge and a soft shadow instead of a dark halo. They grow out of the button that opened them and shrink back into it when they close; with reduced motion turned on they just fade. Other themes are unchanged.
+- Changed: in the Apple Home theme, menu rows are closer together, start further in from the edge and use regular-weight type. The More menu is a little wider, with Settings below a thin line when it ends the list.
+- Changed: in the Apple Home theme, the header's menus are split into sections by thin lines: the title, then the details, then Reload, which is now a menu row instead of a button. Each detail has its label on the left and its value in grey on the right, in larger type.
+
 ## 0.189.1
 
 - Changed: Settings' Advanced switch is now a card of its own, the last card on the Device tab, instead of sitting at the top of the page.

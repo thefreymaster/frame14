@@ -14,6 +14,7 @@ import { useAdvanced } from "../lib/deviceMode";
 import { socket } from "../lib/socket";
 import { ConnectionIcon } from "./ConnectionIcon";
 import { HeaderMenu } from "./HeaderMenu";
+import { MenuRule } from "./MenuRule";
 import { DataListItem, DataListRoot } from "./ui/data-list";
 import { Status } from "./ui/status";
 
@@ -152,16 +153,21 @@ export function ConnectionMenu() {
         )}
       </DataListRoot>
       {advanced && (
-        <Button
-          size="sm"
-          variant="outline"
-          width="full"
-          mt="3"
-          onClick={reloadApp}
-        >
-          <IoRefreshOutline />
-          Reload
-        </Button>
+        <>
+          {/* A section of its own where the menu is the Home app's. */}
+          <MenuRule />
+          <Button
+            size="sm"
+            variant="outline"
+            width="full"
+            mt="3"
+            onClick={reloadApp}
+            data-menu-action=""
+          >
+            <IoRefreshOutline />
+            Reload
+          </Button>
+        </>
       )}
     </HeaderMenu>
   );

@@ -306,6 +306,41 @@ describe("the palettes", () => {
       expect(least(apple.scale["600"], day), "fg.muted by day").toBeGreaterThan(6);
     });
 
+    // 0.189.2, the user, of the menus, with a screenshot of the Home app's
+    // own: "Menus need to be Apple home ified … Only in the Apple home theme".
+    it("draws a menu as the Home app's: by night a grey glass lighter than a sheet's, its words and its own muted ones reading wherever it lies, its rules showing", () => {
+      const alpha = (hex: string) => parseInt(hex.slice(7), 16) / 255;
+      for (const mode of ["light", "dark"] as const) {
+        expect(glass.menu[mode], mode).toMatch(/^#[0-9a-f]{8}$/i);
+        expect(glass.menuRule[mode], mode).toMatch(/^#[0-9a-f]{8}$/i);
+        expect(glass.menuMuted[mode], mode).toMatch(/^#[0-9a-f]{6}$/i);
+        // Thick enough to hide what is under it, as a sheet's.
+        expect(alpha(glass.menu[mode]), mode).toBeGreaterThanOrEqual(0.85);
+        expect(alpha(glass.menu[mode]), mode).toBeLessThan(1);
+      }
+      // By night a mid grey, lighter than a sheet's glass — the Home app's —
+      // and no warmer or cooler than a grey.
+      expect(luminance(glass.menu.dark.slice(0, 7))).toBeGreaterThan(luminance(glass.float.dark.slice(0, 7)));
+      expect(tint(glass.menu.dark.slice(0, 7)).chroma).toBeLessThan(0.01);
+      const menu = (mode: "light" | "dark", under: string[]) => under.map((g) => over(glass.menu[mode], g));
+      // By night: fg (50) and the menu's muted words over the wallpaper, a
+      // card, and a white tile that is on — the lightest thing under a menu.
+      const night = menu("dark", [...points("dark"), ...onCard("dark"), "#ffffff"]);
+      expect(least(apple.scale["50"], night), "fg by night").toBeGreaterThan(6.5);
+      expect(least(glass.menuMuted.dark, night), "muted by night").toBeGreaterThan(4.5);
+      // …and the muted words still a step under fg.
+      expect(contrast(apple.scale["50"], glass.menuMuted.dark), "muted under fg").toBeGreaterThan(1.3);
+      // By day: the ink and the muted words over the wallpaper and a card.
+      const day = menu("light", [...points("light"), ...onCard("light")]);
+      expect(least(apple.ink, day), "fg by day").toBeGreaterThan(13);
+      expect(least(glass.menuMuted.light, day), "muted by day").toBeGreaterThan(6);
+      // A rule is a visible step off the glass it lies on, by day and by night.
+      for (const [mode, grounds] of [["dark", night], ["light", day]] as const) {
+        const step = Math.min(...grounds.map((g) => contrast(over(glass.menuRule[mode], g), g)));
+        expect(step, mode).toBeGreaterThan(1.15);
+      }
+    });
+
     it("chooses a segment as iOS does: white by day, by night a grey a step up from the track's fill, the words reading on both", () => {
       expect(glass.knob.light).toBe("#ffffff");
       expect(glass.knob.dark).toMatch(/^#[0-9a-f]{6}$/i);

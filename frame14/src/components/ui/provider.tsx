@@ -170,6 +170,15 @@ const GLASS_SEGMENTS = onGlass({
 const GLASS_THUMB_SHADOW =
   "0 0.125rem 0.375rem rgba(0, 0, 0, 0.3), 0 0 0 0.03125rem rgba(0, 0, 0, 0.08)";
 
+// A menu's shade where the cards are glass (Apple Home; the `menu` shadow,
+// lib/floatingSurface's menuSurface), as iOS 26's: a line of light inside
+// its top edge — the glass's rim — and a soft shade cast wide, by night and
+// by day.
+const MENU_SHADOW_NIGHT =
+  "inset 0 0.0625rem 0 rgba(255, 255, 255, 0.16), 0 0.75rem 2.5rem rgba(0, 0, 0, 0.4)";
+const MENU_SHADOW_DAY =
+  "inset 0 0.0625rem 0 rgba(255, 255, 255, 0.9), 0 0.75rem 2.5rem rgba(0, 0, 0, 0.14)";
+
 // A shadow of nothing: what `none` is, where `none` can't be written — as
 // one layer of a longer shadow.
 const NO_SHADOW = "0 0 0 0 transparent";
@@ -483,9 +492,14 @@ const system = createSystem(
               _dark: "{colors.neutral.card}",
             }),
             // What floats over the page and must hide what is under it — the
-            // header's and the nav's menus: the cards' colour, but where the
-            // cards are glass a glass nearly opaque.
+            // header's and the nav's menus, a modal: the cards' colour, but
+            // where the cards are glass a thicker glass, frosted.
             float: glassy("float", { base: "{colors.bg.surface}" }),
+            // A menu — the header's small menus and the bar's More
+            // (lib/floatingSurface's menuSurface): what floats, and where
+            // the cards are glass the Home app's own menu (0.189.2), a grey
+            // glass lighter than a sheet's by night.
+            menu: glassy("menu", { base: "{colors.bg.float}" }),
             // What closes a card over its own content — a cut /home card's
             // foot (index.css): the cards' colour, and clear where they are
             // glass, whose foot would be a second pane of it (the rows under
@@ -497,6 +511,19 @@ const system = createSystem(
             muted: glassy("fill", {
               _light: "{colors.gray.100}",
               _dark: "{colors.gray.900}",
+            }),
+          },
+          // What a menu draws besides its glass where the cards are glass
+          // (Apple Home, 0.189.2; lib/floatingSurface's menuSurface and
+          // components/MenuRule): the line between its sections, iOS's
+          // separator, and its muted words, lighter than the page's by night
+          // to read on its lighter glass. Chakra's border and fg.muted
+          // elsewhere, where no menu draws a rule or names them.
+          menu: {
+            rule: glassy("menuRule", { base: "{colors.border}" }),
+            muted: glassy("menuMuted", {
+              _light: "{colors.gray.600}",
+              _dark: "{colors.gray.400}",
             }),
           },
           // The text: Chakra's black in light mode, the palette's ink.
@@ -592,6 +619,21 @@ const system = createSystem(
               ...Object.fromEntries(OUTLINED.map((p) => [`_${p}`, "none"])),
               ...Object.fromEntries(EMBOSSED.map((p) => [`_${p}`, RAISED_BAR])),
               ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "none"])),
+            },
+          },
+          // A menu's shade (lib/floatingSurface's menuSurface): Chakra's
+          // `lg`, as a menu's recipe has it — and where the cards are glass
+          // (Apple Home, 0.189.2), iOS 26's, its rim and a soft shade cast
+          // wide, where `lg` was a dark halo close round it.
+          menu: {
+            value: {
+              base: "{shadows.lg}",
+              ...Object.fromEntries(
+                GLASS.flatMap((p) => [
+                  [`_${p}Light`, MENU_SHADOW_DAY],
+                  [`_${p}Dark`, MENU_SHADOW_NIGHT],
+                ]),
+              ),
             },
           },
           // The shade inside the top edge of anything held down (lib/press):

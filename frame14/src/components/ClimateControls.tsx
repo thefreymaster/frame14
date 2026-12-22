@@ -95,6 +95,15 @@ const STEP_COMMIT_MS = 800;
 const FAN_ECHO_MS = 10_000;
 
 /**
+ * How long a mode sent (Heat / Cool / Fan / Off) is held for Home Assistant
+ * to report it back (0.190.1). The LocalThings Samsungs turn a unit on in
+ * its last mode before they set the one asked for: Fan picked on a unit that
+ * was off and last heating came back as heat, then fan_only 0.4s later
+ * (2026-12-22), and the control showed Heat — "Heating now" — in between.
+ */
+const MODE_ECHO_MS = 10_000;
+
+/**
  * One thermostat's controls: the draggable ThermostatDial (the one hand-drawn
  * control) with its readout and −/+ buttons, the mode SegmentGroup (Heat /
  * Cool / Fan / Off; modeControlCss fits it to a narrow card) and the
@@ -116,6 +125,10 @@ export function ClimateControls({ unit }: { unit: HomeClimate }) {
   // went — mustn't snap the slider back meanwhile. Cleared when the mode
   // comes back, or given up after FAN_ECHO_MS.
   const [sentFan, setSentFan] = useState<string | null>(null);
+  // A mode sent and not yet reported back: whatever Home Assistant reports
+  // on the way — a unit turned on in its last mode first — mustn't show.
+  // Cleared when it reports the mode sent, or given up after MODE_ECHO_MS.
+  const [sentMode, setSentMode] = useState<ClimateVisualMode | null>(null);
   const [draggingTemp, setDraggingTemp] = useState(false);
   const [draggingFan, setDraggingFan] = useState(false);
   const stepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -128,7 +141,13 @@ export function ClimateControls({ unit }: { unit: HomeClimate }) {
     seen.fanMode !== remote.fanMode
   ) {
     setSeen(remote);
-    setMode(remote.mode);
+    if (sentMode == null) setMode(remote.mode);
+    // Reported as it changes to it: a report that only moves the target
+    // while the mode is still the old one says nothing of the mode sent.
+    else if (seen.mode !== remote.mode && remote.mode === sentMode) {
+      setSentMode(null);
+      setMode(remote.mode);
+    }
     if (!draggingTemp) setTemp(remote.temp);
     if (!draggingFan && sentFan == null) setFanMode(remote.fanMode);
   }
@@ -146,7 +165,25 @@ export function ClimateControls({ unit }: { unit: HomeClimate }) {
     return () => clearTimeout(timer);
   }, [sentFan, remoteFanMode]);
 
-  const activeAction = getClimateAction(mode, unit, temp);
+  // Give the mode up if it never comes back: the control follows Home
+  // Assistant again.
+  const remoteMode = remote.mode;
+  useEffect(() => {
+    if (sentMode == null) return;
+    const timer = setTimeout(() => {
+      setSentMode(null);
+      setMode(remoteMode);
+    }, MODE_ECHO_MS);
+    return () => clearTimeout(timer);
+  }, [sentMode, remoteMode]);
+
+  // While a mode is on its way, what the unit is doing (hvac_action) is the
+  // old mode's: heating, with Fan picked. Read by the mode picked alone.
+  const activeAction = getClimateAction(
+    mode,
+    sentMode == null ? unit : { ...unit, hvacAction: null },
+    temp,
+  );
   const isOff = mode === "off";
   const isFanOnly = mode === "fan_only";
   const hidesTarget = isOff || isFanOnly;
@@ -204,6 +241,7 @@ export function ClimateControls({ unit }: { unit: HomeClimate }) {
   function applyMode(newMode: ClimateVisualMode) {
     if (newMode === mode) return;
     setMode(newMode);
+    setSentMode(newMode);
     callClimateService(unit.entity_id, "set_hvac_mode", {
       hvac_mode: newMode as HvacMode,
     });

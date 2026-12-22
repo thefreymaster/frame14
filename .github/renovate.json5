@@ -1,0 +1,53 @@
+// Renovate (docs.renovatebot.com) opens pull requests for dependency updates:
+// the add-on's npm packages (frame14/package.json and its lockfile), its
+// image (frame14/Dockerfile) and the workflows' actions. It only opens them —
+// nothing merges itself — and each one runs the three checks (build.yml,
+// test.yml) like any other pull request.
+//
+// A merged update ships with the next release: Home Assistant offers an
+// update only when frame14/config.yaml's version changes, and Renovate
+// doesn't touch it or the changelog.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "config:recommended",
+    // One round a week, before 4am on Monday, not a pull request a release.
+    "schedule:weekly",
+    // Everything that isn't a major in one pull request; a major gets its
+    // own, to be read and tried by itself.
+    "group:allNonMajor",
+    // The lockfile's indirect packages, once a month: where the `ws` under
+    // socket.io that `npm audit` flagged in 0.189.3 had been sitting.
+    ":maintainLockFilesMonthly",
+  ],
+  timezone: "America/New_York",
+  labels: ["dependencies"],
+  // package.json names the versions that were tested (0.189.3), so a range
+  // moves up with its package even when the old range would have taken it.
+  rangeStrategy: "bump",
+  // A known vulnerability doesn't wait for Monday, or for the three days
+  // below.
+  osvVulnerabilityAlerts: true,
+  packageRules: [
+    {
+      description: "npm: a release is left three days before it is proposed — time for a bad or hijacked one to be pulled.",
+      matchDatasources: ["npm"],
+      minimumReleaseAge: "3 days",
+    },
+    {
+      description: "Held: typescript-eslint's peer range is typescript <6.1.0. Lift this when typescript-eslint takes TypeScript 7.",
+      matchPackageNames: ["typescript"],
+      allowedVersions: "<6.1.0",
+    },
+    {
+      description: "Held: the add-on runs on Node 24 — the image, the workflows' node-version and the types move to another major together, by hand.",
+      matchPackageNames: ["node", "@types/node"],
+      allowedVersions: "/^24(\\.|$)/",
+    },
+    {
+      description: "Held: eslint-plugin-react-hooks depends on @babel/core 7, so 8 would be a second copy beside the React Compiler's.",
+      matchPackageNames: ["@babel/core"],
+      allowedVersions: "<8",
+    },
+  ],
+}

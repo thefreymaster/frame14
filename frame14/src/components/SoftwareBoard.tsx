@@ -154,9 +154,11 @@ export function SoftwareBoard() {
     setConfirming(false);
     const wanted = update?.latest ?? null;
     setInstalling(wanted ?? "?");
+    // Only the call in the try: the React Compiler 1.0 can't lower a `??`,
+    // a `?.` or a `finally` inside one, and would leave the card uncompiled.
+    let version: Awaited<ReturnType<typeof installSoftware>>;
     try {
-      const version = await installSoftware();
-      setInstalling(version ?? wanted ?? "?");
+      version = await installSoftware();
     } catch (e) {
       setInstalling(null);
       toaster.create({
@@ -164,32 +166,36 @@ export function SoftwareBoard() {
         title: "Couldn't start the update",
         description: e instanceof Error ? e.message : String(e),
       });
+      return;
     }
+    setInstalling(version ?? wanted ?? "?");
   }
 
   async function checkNow() {
     setChecking(true);
+    // As install's: only the call in the try, and no `finally` — the catch
+    // only toasts, so clearing `checking` after it is the same.
+    let info: Awaited<ReturnType<typeof check>> | undefined;
     try {
-      const info = await check();
-      // A newer version shows on the card itself — the badge and Install —
-      // so only finding nothing needs saying.
-      if (!info.update?.available) {
-        toaster.create({
-          type: "info",
-          title: "Up to date",
-          description: `Nothing newer than ${info.update?.latest ?? info.installed} in the add-on store.`,
-          duration: 6000,
-        });
-      }
+      info = await check();
     } catch (e) {
       toaster.create({
         type: "error",
         title: "Couldn't check for updates",
         description: e instanceof Error ? e.message : String(e),
       });
-    } finally {
-      setChecking(false);
     }
+    // A newer version shows on the card itself — the badge and Install —
+    // so only finding nothing needs saying.
+    if (info && !info.update?.available) {
+      toaster.create({
+        type: "info",
+        title: "Up to date",
+        description: `Nothing newer than ${info.update?.latest ?? info.installed} in the add-on store.`,
+        duration: 6000,
+      });
+    }
+    setChecking(false);
   }
 
   return (

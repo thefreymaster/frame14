@@ -243,6 +243,117 @@ describe("watchHapticTriggers", () => {
       expect($("go").textContent).toBe("Stop");
     });
 
+    describe("a submit button's form (Chromium 161 no longer submits for a click on a label inside the button)", () => {
+      let submits: { submitter: HTMLElement | null }[];
+      let form: HTMLFormElement;
+      let send: HTMLButtonElement;
+
+      beforeEach(async () => {
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          `<form id="alias"><input name="alias" value="Kitchen" />
+            <button id="send" type="submit" style="position: relative">Save</button>
+            <button id="cancel" type="button" style="position: relative">Cancel</button>
+          </form>`,
+        );
+        form = $("alias") as HTMLFormElement;
+        send = $("send") as HTMLButtonElement;
+        submits = [];
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          submits.push({ submitter: e.submitter });
+        });
+        await settled();
+        expect(label(send)).not.toBeNull();
+      });
+
+      // jsdom is the browser that doesn't: a click on the label alone submits
+      // nothing (checked here first). The browser that does — WebKit,
+      // Chromium to 156 — is stood in for by a listener at the end of the
+      // click's way that submits for it, as the button's activation would
+      // after every listener has run.
+      function asWebKit() {
+        const activation = (e: MouseEvent) => {
+          if (e.defaultPrevented || !send.contains(e.target as Node)) return;
+          form.requestSubmit(send);
+        };
+        window.addEventListener("click", activation);
+        return () => window.removeEventListener("click", activation);
+      }
+
+      it("is submitted once, with the button as submitter, where the click alone submits nothing", async () => {
+        stop();
+        label(send)?.remove();
+        // jsdom's own way, with nothing of lib/haptics listening.
+        const bare = document.createElement("label");
+        send.append(bare);
+        bare.click();
+        await settled();
+        expect(submits).toHaveLength(0);
+        bare.remove();
+
+        stop = haptics.watchHapticTriggers();
+        const clicks = vi.fn();
+        send.addEventListener("click", clicks);
+        label(send)!.click();
+        // Not before the click has run its course.
+        expect(submits).toHaveLength(0);
+        await settled();
+        expect(submits).toEqual([{ submitter: send }]);
+        expect(clicks).toHaveBeenCalledTimes(1);
+        // And the switch toggled: the tick.
+        expect(switchOf(send)!.checked).toBe(true);
+      });
+
+      it("is still submitted once where the browser submits by itself", async () => {
+        const undo = asWebKit();
+        label(send)!.click();
+        expect(submits).toHaveLength(1);
+        await settled();
+        expect(submits).toEqual([{ submitter: send }]);
+        undo();
+      });
+
+      it("is heard even when a handler stops the submit on its way", async () => {
+        const undo = asWebKit();
+        document.body.addEventListener("submit", (e) => e.stopPropagation(), { capture: true, once: true });
+        label(send)!.click();
+        await settled();
+        // The browser's submit, which the form's own listener never heard, is
+        // still the one: nothing is sent a second time.
+        expect(submits).toHaveLength(0);
+        undo();
+      });
+
+      it("isn't submitted when the click's default was prevented", async () => {
+        send.addEventListener("click", (e) => e.preventDefault(), { once: true });
+        label(send)!.click();
+        await settled();
+        expect(submits).toHaveLength(0);
+      });
+
+      it("isn't submitted when the button is disabled, or has left the page, by then", async () => {
+        label(send)!.click();
+        send.disabled = true;
+        await settled();
+        expect(submits).toHaveLength(0);
+
+        send.disabled = false;
+        label(send)!.click();
+        send.remove();
+        await settled();
+        expect(submits).toHaveLength(0);
+      });
+
+      it("isn't submitted for a label on a button that isn't a submit button", async () => {
+        const cancel = $("cancel");
+        await settled();
+        label(cancel)!.click();
+        await settled();
+        expect(submits).toHaveLength(0);
+      });
+    });
+
     it("takes the labels away again when undone, and stops watching", async () => {
       stop();
       expect(document.querySelector(`[${haptics.HAPTIC_LABEL}]`)).toBeNull();

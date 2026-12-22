@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.190.1
+
+- Fixed: picking a thermostat's mode now goes straight to that mode. Some air conditioners turn on in their last mode before switching to the one you picked, so picking Fan on a unit that was off and last heating used to show Heat ("Heating now") for a moment before Fan.
+
+## 0.190.0
+
+- Changed: a new install starts with nothing configured. The add-on's options no longer default to the author's house: every entity option and list now starts empty, and only `ha_url`, `port`, `web_ui_url` (a placeholder address) and `stock_tickers` (SPY, QQQ, DIA) start filled in. No option was added, renamed or removed. An existing install keeps whatever was saved on its Configuration tab; if you never saved an option there and relied on its old default, open the Configuration tab and save your options once before updating.
+- Changed: Frame14 is offered for 64-bit systems only (`aarch64` and `amd64` in `config.yaml`'s `arch`). `armhf` and `armv7` were listed but could never build the add-on.
+- Changed: Frame14 now requires Home Assistant 2026.3 or newer (`homeassistant` in `config.yaml`).
+- Added: the add-on's Documentation tab has a setup guide, and its Configuration tab shows a name and a description for every option instead of the raw option names.
+- Added: the add-on page's Watchdog switch now works for Frame14: with it on, Home Assistant restarts the add-on if it stops answering.
+- Added: Frame14 is released under the MIT License.
+
+## 0.189.3
+
+- Changed: the libraries Frame14 is built on are up to date, with the security fixes they bring. Nothing looks or works differently.
+
 ## 0.189.2
 
 - Changed: in the Apple Home theme, menus look like the Home app's: the navigation bar's More menu, and the header's menus for the connection, a running appliance or an update. At night they are a lighter grey glass, with a thin line of light along the top edge and a soft shadow instead of a dark halo. They grow out of the button that opened them and shrink back into it when they close; with reduced motion turned on they just fade. Other themes are unchanged.

@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { devices, expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { pageErrors, resetStub, settled, splashGone, stub } from "./helpers";
 import { APP_URL, STUB_URL } from "./ports";
 
@@ -292,4 +292,41 @@ test("the header's chat button opens a new conversation in a dialog each time, w
   await ask(page, "And now?");
   await expect(replies(page).nth(1)).toContainText("message 2 of this conversation");
   expect(errors).toEqual([]);
+});
+
+// An iPhone ticks through a label lib/haptics lays over every button
+// (0.170.1): a tap on Send lands on that label, not the button. Send is its
+// form's submit button, with no click handler of its own, and Chromium 161
+// no longer submits a form for a click on a label inside its submit button
+// (WebKit does, and Chromium 156 did): lib/haptics submits it where the
+// browser hasn't — once, never twice.
+test("on an iPhone, where a tap lands on the label over Send, the question is sent, once", async ({ browser, request, isMobile }) => {
+  test.skip(!isMobile, "once is enough");
+  await stub(request, "/_stub/assist", { delay_ms: 0 });
+  // An iPhone's size, touch and name; the engine stays this project's.
+  const { userAgent, viewport, deviceScaleFactor, hasTouch } = devices["iPhone 15"];
+  const context = await browser.newContext({ baseURL: APP_URL, userAgent, viewport, deviceScaleFactor, isMobile: true, hasTouch });
+  await context.addInitScript(() => {
+    // Safari has no Vibration API.
+    Reflect.deleteProperty(Navigator.prototype, "vibrate");
+  });
+  try {
+    const page = await context.newPage();
+    const errors = pageErrors(page);
+    await page.goto("/chat");
+    await splashGone(page);
+    await field(page).fill("Is the garage open?");
+    const send = page.getByRole("button", { name: "Send" });
+    await expect(send.locator("label[data-haptic-trigger]")).toHaveCount(1);
+    await send.tap();
+    await expect(replies(page).first()).toHaveText("You said “Is the garage open?”. That is message 1 of this conversation.");
+    await expect(questions(page)).toHaveText(["Is the garage open?"]);
+    await expect(field(page)).toHaveValue("");
+    // One run for it: not one from the browser and another from lib/haptics.
+    await page.waitForTimeout(300);
+    expect((await runs(request)).map((run) => run.text)).toEqual(["Is the garage open?"]);
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
 });

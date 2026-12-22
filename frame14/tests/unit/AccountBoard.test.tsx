@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "./helpers/render";
 import { openSettingsCard } from "./helpers/settingsCard";
+import { collapsibleContent, endExitAnimation } from "./helpers/exitAnimation";
 
 // 0.168.0: Settings' Account card. The server's answer is a fetch here, and
 // the socket's "people" is handed to whoever listens for it.
@@ -145,8 +146,11 @@ describe("the Account card", () => {
     expect(await screen.findByRole("button", { name: "Account" })).toHaveAttribute("aria-expanded", "true");
     await waitFor(() => expect(rows()).toHaveLength(3));
     // And folded by hand, folded.
-    fireEvent.click(screen.getByRole("button", { name: "Account" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Account" })).toHaveAttribute("aria-expanded", "false"));
+    const folding = screen.getByRole("button", { name: "Account" });
+    fireEvent.click(folding);
+    await endExitAnimation(collapsibleContent(folding), () =>
+      expect(screen.getByRole("button", { name: "Account" })).toHaveAttribute("aria-expanded", "false"),
+    );
     expect(localStorage.getItem("board-collapsed:settings-account")).toBe("1");
   });
 

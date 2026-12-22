@@ -529,7 +529,10 @@ test.describe("the Apple Home theme", () => {
         words: range.getBoundingClientRect().left - node.closest("[data-part=content]")!.getBoundingClientRect().left,
       };
     });
-    expect(action).toMatchObject({ justify: "flex-start", weight: "400" });
+    // Laid from its start: `flex-start`, which Chromium 161 (Playwright
+    // 1.66) computes as the Box Alignment spec's `flow-start`.
+    expect(["flex-start", "flow-start"]).toContain(action.justify);
+    expect(action.weight).toBe("400");
     expect((await drawn(reload)).face).toBe("rgba(0, 0, 0, 0)");
     expect(within(action.height, 2.25 * em), `${action.height}`).toBe(true);
     expect(within(action.words, 1.8125 * em), `${action.words}`).toBe(true);

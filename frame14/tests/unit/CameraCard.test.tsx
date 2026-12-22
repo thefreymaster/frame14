@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { HAState } from "../../src/hooks/useEntity";
 import type { LightRoom } from "../../src/hooks/useEntitiesConfig";
 import { renderWithProviders } from "./helpers/render";
+import { endExitAnimation } from "./helpers/exitAnimation";
 
 // The rooms as /api/entities answers them, the live states, and the video
 // stood in for (it would ask the server for a stream).
@@ -76,7 +77,7 @@ describe("CameraCard", () => {
     expect(within(group).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Backyard", "Front Yard"]);
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await endExitAnimation(dialog, () => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByTestId("video")).toHaveAttribute("data-fit", "cover");
   });
 

@@ -18,6 +18,10 @@ import { Board } from "./Board";
 import { CameraDialog } from "./CameraDialog";
 import { SectionTitle } from "./SectionTitle/SectionTitle";
 
+// The title's icon by default: a constant, since the React Compiler can't
+// lower a JSX element as a parameter's default.
+const CAMERA_ICON = <IoVideocamOutline />;
+
 // What the picture is doing, as /cameras' CameraCard says it: Live once the
 // stream's first frame is up, Offline when it failed, nothing while it
 // connects (an MJPEG stream has no stills fallback).
@@ -51,7 +55,7 @@ const STATE_BADGE = {
  */
 export function PrinterCameraCard({
   title = "Camera",
-  icon = <IoVideocamOutline />,
+  icon = CAMERA_ICON,
   badge = false,
   action,
   chamberLight,

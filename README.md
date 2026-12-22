@@ -13,8 +13,6 @@
 
 ![Supports aarch64 Architecture][aarch64-shield]
 ![Supports amd64 Architecture][amd64-shield]
-![Supports armhf Architecture][armhf-shield]
-![Supports armv7 Architecture][armv7-shield]
 
 A home dashboard for a tablet on the wall — clock, weather, photos, lights, climate and energy at a glance — with your phone as its remote.
 
@@ -41,6 +39,8 @@ Frame14 turns a wall-mounted tablet into the house's display and a phone into it
 
 ## Installation
 
+Frame14 needs Home Assistant 2026.3 or newer — the oldest it is written against: the Vacuum page cleans a room with Home Assistant's `vacuum.clean_area` action, new in 2026.3 — and a 64-bit system, `aarch64` or `amd64`.
+
 1. Add this repository to your Home Assistant instance with the My button above, or by hand: **Settings → Add-ons → Add-on Store → ⋮ → Repositories**, and add
 
    ```
@@ -51,14 +51,16 @@ Frame14 turns a wall-mounted tablet into the house's display and a phone into it
 
    [![Open this add-on in your Home Assistant instance.][addon-badge]][addon]
 
-3. On the **Configuration** tab, fill in the options below — at least `ha_token` and `web_ui_url`, and the entities you want on screen. Everything else is optional: a feature whose options are empty is left out — its nav entry, its Home card, its page and the remote's view of it (no albums, no Photos pages; no thermostats, no Climate).
-4. Turn on **Start on boot** and **Watchdog**, then **Start** the add-on.
+3. On the **Configuration** tab, fill in the options below — at least `ha_token` and `web_ui_url`, and the entities you want on screen. A new install starts with every entity option empty, so nothing of the house is on screen until you add it. Everything else is optional: a feature whose options are empty is left out — its nav entry, its Home card, its page and the remote's view of it (no albums, no Photos pages; no thermostats, no Climate).
+4. Turn on **Start on boot** and **Watchdog** (the Supervisor then restarts the add-on if it stops answering), then **Start** the add-on.
 5. Open the dashboard at `http://<home-assistant>:4000` on the tablet and on your phone (**Open Web UI** and the sidebar entry go there too). Every new device starts as a remote, with Settings kept to that device's own cards. To make the tablet a frame, turn on **Settings → Advanced** there (the last card) and pick **Use as frame**. Advanced also brings back the frames' Views and Display tabs, the Software, Navigation and Voice cards, the header's chat, refresh and power buttons, and the 3D printer card on Home. A device that was already a frame before 0.189.0 counts as Advanced and stays a frame.
 6. On an iPhone or iPad, add it to the Home Screen to run it as an app: open the dashboard in Safari, give it a couple of seconds, then **Share → Add to Home Screen**. The app opens on its logo — a picture iOS takes as the icon is added and keeps as it was then, made for that device's screen and in the theme the dashboard is wearing in Safari at that moment. So choose the theme there first (**Settings → Device → Appearance**) if you want another than the one it opens with; an icon added before 0.187.0 has no such picture until it is added again, and a newly added app starts with its own settings.
 
 ## Configuration
 
 Set in the add-on's **Configuration** tab (lists in YAML mode). Entity IDs are Home Assistant's.
+
+A new install starts with nothing of anyone's house: every option is empty but `ha_url`, `port`, `web_ui_url` (a placeholder address to replace with your own) and `stock_tickers` (SPY, QQQ and DIA). The **Example** columns show the shape of a value, not what is filled in.
 
 ### Connection
 
@@ -67,7 +69,7 @@ Set in the add-on's **Configuration** tab (lists in YAML mode). Entity IDs are H
 | `ha_url` | Home Assistant's URL | `http://supervisor/core` |
 | `ha_token` | A long-lived access token (Profile → Security). An administrator's: the Software card's *Check for updates* asks the Supervisor to reload the store | |
 | `port` | The port the dashboard listens on | `4000` |
-| `web_ui_url` | Where **Open Web UI** and the sidebar entry send the browser — the add-on's address as your devices reach it, e.g. `http://192.168.1.10:4000`. Ingress only redirects there | |
+| `web_ui_url` | Where **Open Web UI** and the sidebar entry send the browser — the add-on's address as your devices reach it, e.g. `http://192.168.1.10:4000`. Ingress only redirects there | `http://192.0.2.10:4000`, a placeholder |
 | `cloudflare_access_team` | Optional: if you reach Frame14 through [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/), your Zero Trust team's name — `example` for `example.cloudflareaccess.com`, the address Access's sign-in page is on. Settings then says who is signed in (see [Security](#security)). Empty: nobody is named, and nothing else changes | |
 
 ### Photos, media and voice
@@ -142,7 +144,7 @@ A printer, vacuums or TeamTracker sensors left empty take out their page and Hom
 
 | Option | Description | Example |
 |---|---|---|
-| `stock_tickers` | The Stocks page's tickers, in the order you want them: US stocks and ETFs as Finnhub writes them, up to 50. Anything that isn't a ticker is left out (and said so in the add-on's log) | `- SPY` |
+| `stock_tickers` | The Stocks page's tickers, in the order you want them: US stocks and ETFs as Finnhub writes them, up to 50. Anything that isn't a ticker is left out (and said so in the add-on's log). Starts as SPY, QQQ and DIA | `- SPY` |
 | `finnhub_api_key` | A [Finnhub](https://finnhub.io/register) API key; the free one is enough. Empty: no Stocks page | |
 
 The add-on asks Finnhub itself, only while a page is showing Stocks: its live trades stream sets the prices during the regular session (9:30–16:00 New York), and its quotes give the previous close, the day's range and the price outside those hours. If the stream can't be reached, the quotes are asked for every few seconds and the page says Delayed. A free key has one live stream at a time, so give the add-on a key of its own (a second free key for local development). Indexes such as `^GSPC` aren't on Finnhub's free tier: SPY, QQQ and DIA follow the S&P 500, the Nasdaq-100 and the Dow.
@@ -393,6 +395,16 @@ Frame14 has no login of its own: anything that reaches its port can use it. Keep
 
 Every version is on the [Releases][releases] page with its notes, and in the add-on's **Changelog** tab in Home Assistant ([CHANGELOG.md](frame14/CHANGELOG.md)). The Release workflow publishes a version the moment its bump lands on `main`; the add-on store picks it up on its next check, or at once from **Check for updates** on the dashboard's Software card.
 
+## Versioning
+
+From 1.0.0 the version is [semantic](https://semver.org): you can tell from the number what an update asks of you.
+
+- **Major** (2.0.0) — something you set up may need your hands: an option renamed or removed, a page or an `/api` route removed, or a newer Home Assistant required.
+- **Minor** (1.1.0) — something new: a page, a card, an option you can leave as it is.
+- **Patch** (1.0.1) — a fix.
+
+Before 1.0.0 anything could change in a minor version.
+
 ## Local development
 
 ```bash
@@ -400,7 +412,7 @@ cd frame14
 npm install
 ```
 
-Copy `.env.example` to `.env` and fill in your values (for the Stocks page, `FINNHUB_API_KEY`: a second free key, not the add-on's, or the two take turns on Finnhub's live stream). `frame14.json` in `frame14/` holds the entity config outside the add-on (the options above, camel-cased; the motion and album helpers are `motion`, `route` and `album`, and `stock_tickers` is `stocks`):
+Copy `.env.example` to `.env` and fill in your values (for the Stocks page, `FINNHUB_API_KEY`: a second free key, not the add-on's, or the two take turns on Finnhub's live stream). `frame14.json` in `frame14/` holds the entity config outside the add-on (the options above, camel-cased; the motion, route and screen helpers are `motion`, `route` and `screen`, `immich_album_ids` is `albums`, and `stock_tickers` is `stocks`):
 
 ```json
 {
@@ -453,6 +465,10 @@ npx playwright install chromium       # once, for the browser the end-to-end tes
 
 The original setup of this repository is by [Evan Freymiller][thefreymaster].
 
+## License
+
+Frame14 is released under the [MIT License](LICENSE).
+
 [releases]: https://github.com/thefreymaster/frame14/releases
 [version-shield]: https://img.shields.io/github/v/release/thefreymaster/frame14?label=version
 [build]: https://github.com/thefreymaster/frame14/actions/workflows/build.yml
@@ -465,8 +481,6 @@ The original setup of this repository is by [Evan Freymiller][thefreymaster].
 [addon-shield]: https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5?logo=homeassistant&logoColor=white
 [aarch64-shield]: https://img.shields.io/badge/aarch64-yes-green.svg
 [amd64-shield]: https://img.shields.io/badge/amd64-yes-green.svg
-[armhf-shield]: https://img.shields.io/badge/armhf-yes-green.svg
-[armv7-shield]: https://img.shields.io/badge/armv7-yes-green.svg
 [repository]: https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fthefreymaster%2Fframe14
 [repository-badge]: https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg
 [addon]: https://my.home-assistant.io/redirect/supervisor_addon/?addon=a49505b0_frame14&repository_url=https%3A%2F%2Fgithub.com%2Fthefreymaster%2Fframe14

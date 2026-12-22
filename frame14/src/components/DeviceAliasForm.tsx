@@ -17,8 +17,10 @@ import { toaster } from "./ui/toaster";
  *
  * The tick is the form's submit button, so it and Enter save the one way.
  * On an iPhone a tap on it lands on the label lib/haptics lays over every
- * button; the form is submitted all the same (tried in Chromium and in
- * Playwright's WebKit as an iPhone; account.spec holds it).
+ * button. WebKit submits the form for that click and Chromium 161 doesn't,
+ * so lib/haptics' `submitThrough` watches the click and submits the form
+ * itself where the browser hasn't — once either way (account.spec holds it,
+ * in Chromium as an iPhone).
  */
 export function DeviceAliasForm({
   person,

@@ -1,4 +1,4 @@
-FROM node:24.7.0-alpine AS builder
+FROM node:24.24.0-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm install
@@ -6,12 +6,12 @@ COPY . .
 ENV NODE_OPTIONS="--max-old-space-size=1024"
 RUN npm run build
 
-FROM node:24.7.0-alpine
+FROM node:24.24.0-alpine
 LABEL \
     io.hass.name="Frame14" \
     io.hass.description="A wall-frame dashboard for Home Assistant" \
     io.hass.type="addon" \
-    io.hass.arch="aarch64|amd64|armhf|armv7"
+    io.hass.arch="aarch64|amd64"
 
 WORKDIR /app
 COPY package*.json ./

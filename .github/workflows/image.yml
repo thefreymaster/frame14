@@ -1,0 +1,302 @@
+# Image: builds the add-on's Docker image the way Home Assistant's Supervisor
+# does, and starts it the way the Supervisor does, on every push to main and
+# every pull request. Nothing else in CI touches the Dockerfile, so until now
+# a broken one — or a server file left out of its COPY list, which kills the
+# add-on as it starts — was found only when someone installed the update.
+#
+# "Add-on image" builds frame14/ with plain `docker build`, writes an options
+# file like the one the Supervisor writes from config.yaml's options (Home
+# Assistant pointed at an address nothing answers on, as it will be here),
+# mounts it at /data/options.json, and checks that the server comes up and
+# stays up: GET /api says ok and config.yaml's version, the page and one of
+# its hashed files are served (the dist/ copy), the ingress port the
+# Supervisor's watchdog polls answers, and /api/entities answers.
+#
+# On a push to main, once that passes, "Publish" builds the image natively for
+# each architecture config.yaml lists — amd64 on ubuntu-latest, aarch64 on
+# GitHub's arm runner, no emulation — and pushes it to
+# ghcr.io/thefreymaster/<arch>-addon-frame14 as <version> and latest, unless
+# that version is there already. A push that doesn't bump the version
+# publishes nothing.
+#
+# Nothing uses those images yet, on purpose: config.yaml has no `image:` key,
+# so every install still builds the image itself, exactly as before. Switching
+# to them would take:
+#   - both packages (amd64-addon-frame14, aarch64-addon-frame14) made public in
+#     their GitHub package settings, since the Supervisor pulls without a login;
+#   - `image: "ghcr.io/thefreymaster/{arch}-addon-frame14"` added to config.yaml;
+#   - and from then on, a version's images pushed before Home Assistant can
+#     install that version — the Supervisor pulls <version> and fails if it
+#     isn't there yet.
+name: Image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Add-on image
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: frame14-ci:${{ github.sha }}
+      CONTAINER: frame14-ci
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: |
+          set -euo pipefail
+          docker build --tag "$IMAGE" frame14
+
+      - name: Start it as the Supervisor would
+        run: |
+          set -euo pipefail
+          # The Supervisor writes the add-on's options to /data/options.json;
+          # the server reads them from there (config.js, entities.js). Every
+          # key of config.yaml's options is here, as the Supervisor writes
+          # them, with Home Assistant at an address nothing listens on (port
+          # 9 inside the container), a dummy token and everything else empty.
+          # A readable options file is also what makes the server open the
+          # ingress port (config.js's INGRESS_PORT).
+          options="$RUNNER_TEMP/options.json"
+          cat > "$options" <<'JSON'
+          {
+            "ha_url": "http://127.0.0.1:9",
+            "ha_token": "ci-dummy-token",
+            "immich_album_ids": [],
+            "plex_url": "",
+            "plex_token": "",
+            "port": 4000,
+            "web_ui_url": "",
+            "assist_pipeline_id": "",
+            "assist_speaker": "",
+            "cloudflare_access_team": "",
+            "finnhub_api_key": "",
+            "weather_entity": "",
+            "weather_forecast_entity": "",
+            "weather_temperature_entity": "",
+            "internet_entity": "",
+            "light_entities": [],
+            "light_areas": [],
+            "climate_entities": [],
+            "climate_names": [],
+            "energy_current_production": "",
+            "energy_current_consumption": "",
+            "energy_production_today": "",
+            "energy_consumption_today": "",
+            "energy_lifetime_production": "",
+            "energy_lifetime_consumption": "",
+            "circuit_main_entity": "",
+            "circuit_balance_entity": "",
+            "circuit_entities": [],
+            "vacuum_entities": [],
+            "fan_entities": [],
+            "media_player_entity": "",
+            "printer_status_entity": "",
+            "team_tracker_entities": [],
+            "person_entity": "",
+            "camera_entity": "",
+            "camera_entities": [],
+            "motion_entity": "",
+            "route_entity": "",
+            "screen_entity": "",
+            "light_all_off_exclude": [],
+            "scene_entities": [],
+            "calendar_exclude": [],
+            "stock_tickers": []
+          }
+          JSON
+          jq empty "$options"
+          # The app's port and the ingress port (config.yaml's ingress_port),
+          # which the Supervisor's watchdog polls.
+          docker run --detach --name "$CONTAINER" \
+            --volume "$options:/data/options.json:ro" \
+            --publish 127.0.0.1:4000:4000 \
+            --publish 127.0.0.1:8099:8099 \
+            "$IMAGE"
+
+      - name: Wait for the server
+        run: |
+          set -euo pipefail
+          # Up to a minute, a second at a time; give up at once if the
+          # container has stopped.
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail --output /dev/null http://127.0.0.1:4000/api; then
+              echo "The server answered after ${attempt} tries"
+              exit 0
+            fi
+            if [ "$(docker inspect --format '{{.State.Running}}' "$CONTAINER")" != "true" ]; then
+              echo "::error::The container stopped before the server answered"
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "::error::The server didn't answer on port 4000 within a minute"
+          exit 1
+
+      - name: Check what it serves
+        run: |
+          set -euo pipefail
+          expected=$(sed -n 's/^version: *"\(.*\)"/\1/p' frame14/config.yaml)
+          if [ -z "$expected" ]; then
+            echo "::error::No version in frame14/config.yaml"
+            exit 1
+          fi
+
+          # GET /api: the health check, with the version config.yaml says.
+          health=$(curl --silent --show-error --fail http://127.0.0.1:4000/api)
+          echo "GET /api: $health"
+          if [ "$(jq -r '.ok' <<<"$health")" != "true" ]; then
+            echo "::error::GET /api didn't say ok: true"
+            exit 1
+          fi
+          version=$(jq -r '.version' <<<"$health")
+          if [ "$version" != "$expected" ]; then
+            echo "::error::GET /api says version '$version', config.yaml says '$expected'"
+            exit 1
+          fi
+
+          # GET /: the page, and one of the hashed files it names under
+          # /assets/ — the dist/ the runtime stage copies from the builder.
+          page=$(curl --silent --show-error --fail http://127.0.0.1:4000/)
+          if ! grep -q '<div id="root"' <<<"$page"; then
+            echo "::error::GET / isn't the app's page"
+            exit 1
+          fi
+          asset=$(grep -oE '/assets/[A-Za-z0-9_.-]+\.js' <<<"$page" | head -n 1 || true)
+          if [ -z "$asset" ]; then
+            echo "::error::The page names no script under /assets/"
+            exit 1
+          fi
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:4000$asset" || true)
+          echo "GET $asset: $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::GET $asset answered $status"
+            exit 1
+          fi
+
+          # GET / on the ingress port: the watchdog's own request.
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8099/ || true)
+          echo "GET / on the ingress port: $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::The ingress port answered $status"
+            exit 1
+          fi
+
+          # GET /api/entities: the entity config, read from the options file.
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:4000/api/entities || true)
+          echo "GET /api/entities: $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::GET /api/entities answered $status"
+            exit 1
+          fi
+
+      - name: Check it stays up
+        run: |
+          set -euo pipefail
+          # Home Assistant can't be reached here: the server should go on
+          # retrying (every 5 s) rather than exit.
+          sleep 10
+          if [ "$(docker inspect --format '{{.State.Running}}' "$CONTAINER")" != "true" ]; then
+            echo "::error::The container stopped"
+            exit 1
+          fi
+          curl --silent --show-error --fail --output /dev/null http://127.0.0.1:4000/api
+          echo "Still running"
+
+      - name: The container's logs
+        if: failure()
+        run: docker logs "$CONTAINER" || true
+
+      - name: Remove the container
+        if: always()
+        run: docker rm --force "$CONTAINER" || true
+
+  publish:
+    name: Publish (${{ matrix.arch }})
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    # Two pushes in a row mustn't build the same version side by side.
+    concurrency:
+      group: image-publish-${{ matrix.arch }}
+      cancel-in-progress: false
+    env:
+      ARCH: ${{ matrix.arch }}
+      REPOSITORY: ghcr.io/thefreymaster/${{ matrix.arch }}-addon-frame14
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version: *"\(.*\)"/\1/p' frame14/config.yaml)
+          if [ -z "$version" ]; then
+            echo "::error::No version in frame14/config.yaml"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to the GitHub Container Registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+
+      - name: Look for this version
+        id: existing
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if docker manifest inspect "$REPOSITORY:$VERSION" >/dev/null 2>&1; then
+            echo "$REPOSITORY:$VERSION is already published — nothing to do"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$REPOSITORY:$VERSION isn't published yet"
+          fi
+
+      - name: Build
+        if: steps.existing.outputs.published != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # The source label links the package to this repository on GitHub.
+          docker build \
+            --label "io.hass.version=$VERSION" \
+            --label "io.hass.arch=$ARCH" \
+            --label "io.hass.type=addon" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --tag "$REPOSITORY:$VERSION" \
+            --tag "$REPOSITORY:latest" \
+            frame14
+          docker image inspect --format '{{.Architecture}} {{json .Config.Labels}}' "$REPOSITORY:$VERSION"
+
+      - name: Push
+        if: steps.existing.outputs.published != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          docker push "$REPOSITORY:$VERSION"
+          docker push "$REPOSITORY:latest"
+          echo "Published $REPOSITORY:$VERSION"

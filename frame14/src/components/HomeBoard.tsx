@@ -177,7 +177,8 @@ export function HomeBoard({
   usePackedGrid(
     gridRef,
     columns,
-    [layoutKey, columns, editing, fits],
+    // `fits` and `columns` are the hook's own to watch.
+    `${layoutKey}|${editing ? "arranging" : "arranged"}`,
     fits
       ? { frame: boardRef, box: cardOf, foot: footOf, row: moreRow }
       : undefined,

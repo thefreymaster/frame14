@@ -200,3 +200,76 @@ describe("ClimateControls' fan speed", () => {
     expect(thumb()).toHaveAttribute("aria-valuenow", "0");
   });
 });
+
+describe("ClimateControls' mode", () => {
+  // The segment shown as chosen, by its words.
+  const chosen = () =>
+    document.querySelector('[data-part="item"][data-state="checked"]')?.textContent ?? null;
+  const pick = async (label: string) => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole("radio", { name: label }));
+    });
+  };
+  const offUnit = () => unit({ state: "off", hvacMode: "off", hvacAction: null });
+
+  it("holds a mode it sent until Home Assistant reports it, the steps on the way not showing (0.190.1)", async () => {
+    // The LocalThings Samsungs (2026-12-22): Fan picked on a unit that is
+    // off, and Home Assistant reports it on in its last mode, heat, 0.4s
+    // before it reports fan_only.
+    const { rerender } = renderWithProviders(<ClimateControls unit={offUnit()} />);
+    expect(chosen()).toBe("Off");
+    await pick("Fan");
+    expect(calls.callClimateService).toHaveBeenLastCalledWith("climate.first_floor", "set_hvac_mode", { hvac_mode: "fan_only" });
+    expect(chosen()).toBe("Fan");
+    expect(screen.getByText("Fan running")).toBeInTheDocument();
+
+    // On its way: still Fan, and nothing of heat's.
+    rerender(<ClimateControls unit={unit({ hvacAction: null })} />);
+    expect(chosen()).toBe("Fan");
+    expect(screen.getByText("Fan running")).toBeInTheDocument();
+    expect(screen.queryByText("Heating now")).toBeNull();
+    // Another report with the mode on the way still heat (its target moving).
+    rerender(<ClimateControls unit={unit({ hvacAction: null, targetTemp: 64 })} />);
+    expect(chosen()).toBe("Fan");
+
+    // There: in step, and following Home Assistant again.
+    rerender(<ClimateControls unit={unit({ state: "fan_only", hvacMode: "fan_only", hvacAction: null })} />);
+    expect(chosen()).toBe("Fan");
+    rerender(<ClimateControls unit={unit({ state: "cool", hvacMode: "cool", hvacAction: null })} />);
+    expect(chosen()).toBe("Cool");
+  });
+
+  it("doesn't show the old mode's running while the new one is on its way", async () => {
+    // Heating, Fan picked: Home Assistant still says heating until it hears.
+    renderWithProviders(<ClimateControls unit={unit()} />);
+    expect(screen.getByText("Heating now")).toBeInTheDocument();
+    await pick("Fan");
+    expect(chosen()).toBe("Fan");
+    expect(screen.getByText("Fan running")).toBeInTheDocument();
+    expect(screen.queryByText("Heating now")).toBeNull();
+  });
+
+  it("a mode picked and picked back before Home Assistant has reported is held to the last", async () => {
+    const { rerender } = renderWithProviders(<ClimateControls unit={unit({ hvacAction: null })} />);
+    await pick("Fan");
+    await pick("Heat");
+    expect(calls.callClimateService.mock.calls.map((c) => c[2])).toEqual([{ hvac_mode: "fan_only" }, { hvac_mode: "heat" }]);
+    // A report with the mode unchanged, then the first pick's echo: Heat.
+    rerender(<ClimateControls unit={unit({ hvacAction: null, targetTemp: 76 })} />);
+    rerender(<ClimateControls unit={unit({ state: "fan_only", hvacMode: "fan_only", hvacAction: null })} />);
+    expect(chosen()).toBe("Heat");
+    rerender(<ClimateControls unit={unit({ hvacAction: null })} />);
+    expect(chosen()).toBe("Heat");
+  });
+
+  it("gives a mode up after 10s without Home Assistant reporting it", async () => {
+    const { rerender } = renderWithProviders(<ClimateControls unit={offUnit()} />);
+    await pick("Fan");
+    rerender(<ClimateControls unit={unit({ hvacAction: null })} />);
+    expect(chosen()).toBe("Fan");
+    await act(async () => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(chosen()).toBe("Heat");
+  });
+});

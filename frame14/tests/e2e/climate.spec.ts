@@ -303,6 +303,53 @@ test.describe("the Climate page", () => {
     await expect(dialog.locator("[data-fan-icon]")).toHaveCSS("animation-name", "spin");
   });
 
+  // 0.190.1, the user: "if you select say fan for a thermostat, and it
+  // previously was on heat, it will go to heat instead of the selected fan
+  // … It should just go to the mode you pick without an intermediary step".
+  // The LocalThings Samsungs turn a unit on in its last mode before they set
+  // the one picked: off, then heat, then fan_only 0.4s later (2026-12-22).
+  test("a mode picked is shown until Home Assistant reports it, not the steps on the way", async ({ page, request }) => {
+    const MASTER = "climate.samsung_airconditioner_3";
+    // Home Assistant takes the call and says nothing: the test plays its reports.
+    await stub(request, "/_stub/service", { silent: [MASTER] });
+    await page.goto("/climate");
+    await page.getByRole("button", { name: /^Master Room: 68°, Off/ }).click();
+    const dialog = page.getByRole("dialog");
+    const chosen = dialog.locator('[data-part="item"][data-state="checked"]');
+    await expect(chosen).toHaveText("Off");
+    await dialog.locator('[data-part="item"]', { hasText: "Fan" }).click();
+    await expect
+      .poll(async () => {
+        const res = await request.get(`${STUB_URL}/_stub/calls`);
+        const calls = (await res.json()) as { domain: string; service: string; data: Record<string, unknown> }[];
+        return calls.filter((c) => c.domain === "climate").map((c) => ({ service: c.service, ...c.data }));
+      })
+      .toEqual([{ service: "set_hvac_mode", entity_id: MASTER, hvac_mode: "fan_only" }]);
+    await expect(chosen).toHaveText("Fan");
+    await expect(dialog.getByText("Fan running")).toBeVisible();
+
+    // On in its last mode first, heating — the room warmer too, so the
+    // report is seen to have landed: Fan still, and nothing of heat's. (The
+    // reading is the room's only while Fan is shown: a dialog gone to Heat
+    // reads the target, 68°, and fails here.)
+    await stub(request, "/_stub/state", { entity_id: MASTER, state: "heat", attributes: { hvac_action: "heating", current_temperature: 66 } });
+    await expect.poll(() => dialReading(dialog)).toBe("66°");
+    await expect(chosen).toHaveText("Fan");
+    await expect(dialog.getByText("Fan running")).toBeVisible();
+    await expect(dialog.getByText("Heating now")).toHaveCount(0);
+
+    // Then the mode picked: in step, and following Home Assistant again.
+    // Each report seen to land before the next: the page applies a burst of
+    // states once a frame, the last of an entity's alone, and a fan_only
+    // skipped that way would leave Fan held for its ten seconds.
+    await stub(request, "/_stub/state", { entity_id: MASTER, state: "fan_only", attributes: { hvac_action: "fan", current_temperature: 67 } });
+    await expect.poll(() => dialReading(dialog)).toBe("67°");
+    await expect(chosen).toHaveText("Fan");
+    await stub(request, "/_stub/state", { entity_id: MASTER, state: "cool", attributes: { hvac_action: "cooling" } });
+    await expect(chosen).toHaveText("Cool");
+    await expect(dialog.getByText("Cooling now")).toBeVisible();
+  });
+
   // 0.173.0, the user, of the fan's wind: "add some little animations in
   // the same style for the heat and cool icons on the thermostat cards. Use
   // their respective colors".

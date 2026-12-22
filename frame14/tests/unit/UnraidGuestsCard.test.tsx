@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { HAState } from "../../src/hooks/useEntity";
 import type { GuestAttrs, UnraidContainer, UnraidVm } from "../../src/lib/unraid";
 import { renderWithProviders } from "./helpers/render";
+import { collapsibleContent, endExitAnimation } from "./helpers/exitAnimation";
 
 // The containers' and VMs' live states, as useEntity / useEntities would hand
 // them over — a store each tile subscribes to, as it does to the socket, so a
@@ -112,7 +113,7 @@ describe("UnraidGuestsCard: containers", () => {
     expect(header).toHaveAttribute("aria-expanded", "true");
     expect(tile("Plex")).toBeVisible();
     fireEvent.click(header);
-    await waitFor(() => expect(header).toHaveAttribute("aria-expanded", "false"));
+    await endExitAnimation(collapsibleContent(header), () => expect(header).toHaveAttribute("aria-expanded", "false"));
     await waitFor(() => expect(tile("Plex")).not.toBeVisible());
     expect(screen.getByText("2 of 3 running")).toBeVisible();
     expect(localStorage.getItem("board-collapsed:unraid-test-containers")).toBe("1");

@@ -1,4 +1,4 @@
-import { useLayoutEffect, type DependencyList, type RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 import { fitCards } from "../lib/fitCards";
 import { packCards } from "../lib/packCards";
 
@@ -177,21 +177,32 @@ function cut(
  * still holds all of its content, so what it would take whole can always be
  * measured (its scrollHeight), and a card that has room again gets it back.
  *
- * Re-run (via `deps`) when the set, order or widths of the children change,
- * or `fit` comes or goes.
+ * Packed again whenever `key` changes — the caller's word for the set, order
+ * and widths of the children, and whether the board is being arranged — and
+ * when `columns` or a part of `fit` does, or `fit` comes or goes. The
+ * functions in `fit` should be stable (module-level, or memoised): a new one
+ * packs the grid again. (A caller's dependency list, until 0.189.3, kept the
+ * React Compiler off the hook: it compiles only an effect whose list it can
+ * read.)
  */
 export function usePackedGrid(
   ref: RefObject<HTMLElement | null>,
   columns: number,
-  deps: DependencyList,
+  key: string,
   fit?: GridFit,
 ) {
+  // Read out of `fit` so the effect depends on its parts, not on whether the
+  // caller's object is a new one each render.
+  const frameRef = fit?.frame;
+  const boxOf = fit?.box;
+  const footOf = fit?.foot;
+  const rowOf = fit?.row;
   useLayoutEffect(() => {
     const grid = ref.current;
     if (!grid) return;
     const gapPx = parseFloat(getComputedStyle(grid).columnGap) || 0;
     const items = Array.from(grid.children) as HTMLElement[];
-    const frame = fit?.frame.current ?? null;
+    const frame = frameRef?.current ?? null;
     const rowsOf = (height: number) =>
       Math.ceil((height + gapPx) / PACKED_ROW_PX);
     const place = (el: HTMLElement, column: string, row: string) => {
@@ -215,7 +226,7 @@ export function usePackedGrid(
         // transforms, and /home mounts mid PageTransition's scale-in, so a
         // card measured then came out short and ate the gap below it.
         const height = el.offsetHeight;
-        const box = height > 0 && frame ? (fit?.box(el) ?? null) : null;
+        const box = height > 0 && frame ? (boxOf?.(el) ?? null) : null;
         if (box) for (const part of box.children) watch(part);
         return {
           el,
@@ -224,7 +235,7 @@ export function usePackedGrid(
           // What the child holds besides its box, which keeps its height.
           around: box ? height - box.offsetHeight : 0,
           ...(box
-            ? stopsOf(box, fit?.row() ?? 0)
+            ? stopsOf(box, rowOf?.() ?? 0)
             : {
                 stops: [{ height, more: "" } satisfies Stop],
                 rows: [],
@@ -257,7 +268,7 @@ export function usePackedGrid(
       onPage.forEach((m, i) => {
         if (!m.box) return;
         const stop = at[i] < m.stops.length - 1 ? m.stops[at[i]] : null;
-        cut(m.el, m.box, fit?.foot(m.el) ?? null, stop, m.rows, m.foot, m.under);
+        cut(m.el, m.box, footOf?.(m.el) ?? null, stop, m.rows, m.foot, m.under);
       });
 
       const places = packCards(
@@ -284,18 +295,17 @@ export function usePackedGrid(
       observer.disconnect();
       // Whole again: the next run, or a grid no longer held, starts clean.
       for (const el of items) {
-        const box = fit?.box(el);
+        const box = boxOf?.(el);
         if (!box) continue;
         const rows = Array.from(box.querySelectorAll<HTMLElement>(FIT_ROW));
         cut(
           el,
           box,
-          fit?.foot(el) ?? null,
+          footOf?.(el) ?? null,
           null,
           rows.map((row) => ({ el: row, bottom: 0, counted: false })),
         );
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller says when the children change
-  }, deps);
+  }, [ref, columns, key, frameRef, boxOf, footOf, rowOf]);
 }

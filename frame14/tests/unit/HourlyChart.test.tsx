@@ -39,10 +39,17 @@ describe("the hourly chart", () => {
     // The scale runs 53°–68° (two degrees either side). The high is the first
     // hour, where the line starts; the low, at 7 AM, is where the line
     // passes it, evened out a little above 55° between 56°s.
-    expect(getComputedStyle(screen.getByText("66°")).top).toBe(`${(1 - (66 - 53) / 15) * 100}%`);
+    // A percentage is read back as a browser writes it (jsdom 31's CSS
+    // engine: six significant figures), so it is held to the thousandth.
+    const topOf = (label: string) => {
+      const top = getComputedStyle(screen.getByText(label)).top;
+      expect(top).toMatch(/%$/);
+      return parseFloat(top);
+    };
+    expect(topOf("66°")).toBeCloseTo((1 - (66 - 53) / 15) * 100, 3);
     const lowOnLine = smoothLineAt(TEMPS, 18)!;
     expect(lowOnLine).toBeGreaterThan(55);
     expect(lowOnLine).toBeLessThan(56);
-    expect(getComputedStyle(screen.getByText("55°")).top).toBe(`${(1 - (lowOnLine - 53) / 15) * 100}%`);
+    expect(topOf("55°")).toBeCloseTo((1 - (lowOnLine - 53) / 15) * 100, 3);
   });
 });

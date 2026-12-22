@@ -47,11 +47,9 @@ export function usePushNotifications(): {
 
   async function run(work: () => Promise<void>) {
     setBusy(true);
-    try {
-      await work();
-    } finally {
-      setBusy(false);
-    }
+    // Not try / finally, which the React Compiler can't lower: a rejection
+    // still reaches the caller, and busy is cleared either way.
+    await work().finally(() => setBusy(false));
   }
 
   return {

@@ -5,6 +5,27 @@ import type Hls from "hls.js";
 // Give up on the live stream if it hasn't started playing by then.
 const START_TIMEOUT_MS = 15_000;
 
+// Kept outside the component: the React Compiler can't lower a dynamic
+// import, and gives up on the whole component for one.
+
+/** The stream's playlist address, from /api/camera/hls; throws on a refusal. */
+async function streamUrl(entityId: string | undefined): Promise<string> {
+  const res = await fetch(
+    entityId
+      ? `/api/camera/hls?entity=${encodeURIComponent(entityId)}`
+      : "/api/camera/hls",
+  );
+  if (!res.ok) throw new Error(`stream start: ${res.status}`);
+  const { url } = (await res.json()) as { url: string };
+  return url;
+}
+
+/** hls.js, fetched as a chunk of its own the first time a stream is shown. */
+async function loadHls(): Promise<typeof Hls> {
+  const { default: HlsLib } = await import("hls.js");
+  return HlsLib;
+}
+
 /**
  * A camera's live video: Home Assistant's own HLS stream, started through
  * /api/camera/hls (the doorbell camera, or `entityId`, one of the configured
@@ -52,47 +73,43 @@ export function CameraVideo({
     failRef.current = fail;
     const timer = window.setTimeout(fail, START_TIMEOUT_MS);
 
+    // No try / catch here: the React Compiler 1.0 can't lower a throw, a
+    // `||` or a `?.` inside one, and would leave the component uncompiled.
+    // Whatever throws rejects the async function instead, and its catch is
+    // the one failure path.
     (async () => {
-      try {
-        const res = await fetch(
-          entityId
-            ? `/api/camera/hls?entity=${encodeURIComponent(entityId)}`
-            : "/api/camera/hls",
-        );
-        if (!res.ok) throw new Error(`stream start: ${res.status}`);
-        const { url } = (await res.json()) as { url: string };
-        const video = ref.current;
-        if (!video || done) return;
+      const url = await streamUrl(entityId);
+      const video = ref.current;
+      if (!video || done) return;
 
-        video.addEventListener(
-          "playing",
-          () => {
-            playing = true;
-            window.clearTimeout(timer);
-            callbacks.current.onPlaying();
-          },
-          { once: true },
-        );
+      video.addEventListener(
+        "playing",
+        () => {
+          playing = true;
+          window.clearTimeout(timer);
+          callbacks.current.onPlaying();
+        },
+        { once: true },
+      );
 
-        const { default: HlsLib } = await import("hls.js");
-        if (done) return;
-        if (HlsLib.isSupported()) {
-          hls = new HlsLib({ lowLatencyMode: true });
-          hls.on(HlsLib.Events.ERROR, (_event, data) => {
-            if (data.fatal) fail();
-          });
-          hls.loadSource(url);
-          hls.attachMedia(video);
-        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-          video.src = url;
-        } else {
-          throw new Error("no HLS playback in this browser");
-        }
-      } catch (err) {
-        console.warn("[camera] live stream unavailable:", err);
-        fail();
+      const HlsLib = await loadHls();
+      if (done) return;
+      if (HlsLib.isSupported()) {
+        hls = new HlsLib({ lowLatencyMode: true });
+        hls.on(HlsLib.Events.ERROR, (_event, data) => {
+          if (data.fatal) fail();
+        });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = url;
+      } else {
+        throw new Error("no HLS playback in this browser");
       }
-    })();
+    })().catch((err: unknown) => {
+      console.warn("[camera] live stream unavailable:", err);
+      fail();
+    });
 
     return () => {
       done = true;

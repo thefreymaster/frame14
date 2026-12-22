@@ -9,6 +9,12 @@ router.get("/", async (_req, res) => {
     res.status(503).json({ error: "HA_TOKEN not configured" });
     return;
   }
+  // No weather entity (the add-on's options start empty): nothing to ask
+  // Home Assistant for. The pages don't ask without one (lib/features).
+  if (!ENTITIES.weather?.current) {
+    res.status(503).json({ error: "No weather entity configured" });
+    return;
+  }
 
   try {
     const weatherCurrent = ENTITIES.weather?.current ?? "";

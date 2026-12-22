@@ -1,0 +1,144 @@
+configuration:
+  ha_url:
+    name: "Home Assistant URL"
+    description: "Home Assistant's address. Keep http://supervisor/core, unless you show Immich photos: then use Home Assistant's own address (such as http://homeassistant.local:8123), since the pictures come from its /immich path."
+  ha_token:
+    name: "Long-lived access token"
+    description: "An administrator's long-lived access token (Profile → Security). It stays on the add-on and is never sent to a browser."
+  immich_album_ids:
+    name: "Immich albums"
+    description: "The Immich albums the frames can play, by id — the last part of an album's address in Immich. Photos come through Home Assistant's Immich integration. Empty: no Photos pages."
+  plex_url:
+    name: "Plex URL"
+    description: "Optional: your Plex server by its plex.direct hostname, for full-resolution movie posters on the marquee."
+  plex_token:
+    name: "Plex token"
+    description: "Optional: the Plex token that goes with the Plex URL."
+  port:
+    name: "Port"
+    description: "The port the dashboard listens on."
+  web_ui_url:
+    name: "Web UI address"
+    description: "Where Open Web UI and the sidebar entry send the browser: the add-on's address as your devices reach it, such as http://192.168.1.10:4000. Replace the placeholder with your own."
+  assist_pipeline_id:
+    name: "Assist pipeline"
+    description: "Optional: the Assist pipeline the mic, the wake word and the Chat page run. Empty uses Home Assistant's preferred pipeline."
+  assist_speaker:
+    name: "Assist speaker"
+    description: "Optional: a media player that also speaks the assistant's reply."
+  cloudflare_access_team:
+    name: "Cloudflare Access team"
+    description: "Optional: if you reach Frame14 through Cloudflare Access, your Zero Trust team's name (example for example.cloudflareaccess.com). Settings then says who is signed in. Empty: nobody is named."
+  finnhub_api_key:
+    name: "Finnhub API key"
+    description: "A Finnhub API key (the free one is enough) for the Stocks page. Empty: no Stocks page."
+  weather_entity:
+    name: "Weather"
+    description: "The weather entity for the current conditions. Empty: no Weather page or Home weather card."
+  weather_forecast_entity:
+    name: "Weather forecast"
+    description: "Optional: the weather entity for the hourly and daily forecasts. Empty uses the weather entity."
+  weather_temperature_entity:
+    name: "Outdoor temperature"
+    description: "Optional: an outdoor temperature sensor with long-term statistics, for the solar history's daily readout."
+  internet_entity:
+    name: "Internet status"
+    description: "Optional: a binary sensor that is on while the internet is up, such as one from the Ping integration. The Home weather card shows Offline while it is off."
+  light_entities:
+    name: "Lights and switches"
+    description: "The lights and switches to control. Together with the light areas and scenes, empty means no Lights page."
+  light_areas:
+    name: "Light areas"
+    description: "Home Assistant areas, by name or id, whose lights are all included."
+  climate_entities:
+    name: "Thermostats"
+    description: "The climate entities to show and control. Empty: no Climate page."
+  climate_names:
+    name: "Thermostat names"
+    description: "Optional labels for thermostats, in place of their Home Assistant names."
+    fields:
+      entity:
+        name: "Thermostat"
+        description: "The climate entity to label."
+      name:
+        name: "Name"
+        description: "The label to show for it."
+  energy_current_production:
+    name: "Solar production now"
+    description: "The live solar production sensor. With the live consumption sensor, it brings the Home energy card and the Energy page's Now card and Solar tab."
+  energy_current_consumption:
+    name: "Consumption now"
+    description: "The live consumption sensor."
+  energy_production_today:
+    name: "Production today"
+    description: "Today's production total."
+  energy_consumption_today:
+    name: "Consumption today"
+    description: "Today's consumption total."
+  energy_lifetime_production:
+    name: "Lifetime production"
+    description: "Optional: the lifetime production meter. Today's total is taken from it, which is steadier than an inverter's own today sensor."
+  energy_lifetime_consumption:
+    name: "Lifetime consumption"
+    description: "Optional: the lifetime consumption meter."
+  circuit_main_entity:
+    name: "Whole-house power"
+    description: "The whole-house power sensor, for the Energy page's Circuits tab."
+  circuit_balance_entity:
+    name: "Unmonitored balance"
+    description: "Optional: the power sensor for what no circuit measures."
+  circuit_entities:
+    name: "Circuits"
+    description: "The circuits on the Circuits tab, a name and a power sensor each. Empty: no Circuits tab."
+    fields:
+      name:
+        name: "Name"
+        description: "The circuit's name."
+      power:
+        name: "Power sensor"
+        description: "The circuit's power sensor."
+  vacuum_entities:
+    name: "Robot vacuums"
+    description: "Robot vacuums (Roborock). Match a vacuum's rooms to areas in its entity settings in Home Assistant to clean one room at a time. Empty: no Vacuum page."
+  fan_entities:
+    name: "Fans"
+    description: "The fans on the Home page's Fans card. Empty: no Fans card."
+  media_player_entity:
+    name: "Plex player"
+    description: "Optional: the Plex media player whose movie poster fills the frames while a movie plays."
+  printer_status_entity:
+    name: "3D printer status"
+    description: "Optional: the printer's status sensor, from ha-bambulab (sensor.xxx_print_status) or Bambuddy (sensor.xxx_status); its other entities are found from it. Empty: no Printer page."
+  team_tracker_entities:
+    name: "TeamTracker sensors"
+    description: "Optional: TeamTracker sensors; a tracked team's game day gets the scoreboard."
+  person_entity:
+    name: "Doorbell person sensor"
+    description: "Optional: a binary sensor whose on pops up the doorbell card."
+  camera_entity:
+    name: "Doorbell camera"
+    description: "Optional: the doorbell card's camera."
+  camera_entities:
+    name: "Cameras"
+    description: "Optional: the Cameras page's cameras; the doorbell camera when empty. A camera's full screen carries the lights of its area."
+  motion_entity:
+    name: "Motion sensor"
+    description: "Optional: a motion sensor that, turning on, puts the frames back on the view they were last sent to."
+  route_entity:
+    name: "Last view helper"
+    description: "Optional: an input_select the add-on writes the frames' view to, whose options are the view names (home, clock, photos, …)."
+  screen_entity:
+    name: "Frame screen switch"
+    description: "Optional: the Fully Kiosk integration's Screen switch for the frame, so the add-on can turn the screen on and off while Fully has the page paused."
+  light_all_off_exclude:
+    name: "Left on by All off"
+    description: "Optional: lights and switches the All off buttons leave on, such as a night light."
+  scene_entities:
+    name: "Scenes"
+    description: "Optional: scenes, scripts and automations to run from the Lights page's Scenes card, in this order."
+  calendar_exclude:
+    name: "Hidden calendars"
+    description: "Optional: calendars to leave off the Home card and the Calendar page."
+  stock_tickers:
+    name: "Stock tickers"
+    description: "The Stocks page's tickers, in order: US stocks and ETFs as Finnhub writes them, up to 50. The page needs a Finnhub API key too."

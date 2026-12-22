@@ -24,7 +24,9 @@ import { deviceName } from "./deviceName";
  *   maintained library"): how Safari can be made to tick is the library's to
  *   keep up with, and it rests on how Safari happens to work, not on
  *   anything Apple promises. What is here is which elements get it
- *   (`watchHapticTriggers`).
+ *   (`watchHapticTriggers`), and what the label takes from a button that
+ *   the app must give back: a segment's radio its click (`handOver`), and a
+ *   submit button its form's submit (`submitThrough`).
  */
 
 /** How long the motor runs for a tick: enough to feel, too short to buzz. */
@@ -153,6 +155,46 @@ function handOver(e: MouseEvent) {
   }
 }
 
+// A submit button with no click handler of its own (the Account card's
+// alias tick, the chat's Send) leaves the submitting to the browser — and
+// with the label inside it, the click's target is the label, not the button.
+// Whether a click on a label inside a submit button submits its form is the
+// browser's to decide, and they differ: WebKit (the iPhone this is for) and
+// Chromium up to 156 do; Chromium 161 doesn't — the button hears the click,
+// the switch ticks, and the form is never sent. So the form is watched
+// through the click, and sent here if the browser didn't: once, whichever
+// browser. The submit is heard on the document in the capture phase, ahead
+// of anything that could stop it or prevent its default. The look is a task
+// later, not a microtask: the browser's own submit, where there is one, is
+// the button's activation, after every listener and the microtasks they
+// queue. Nothing is sent for a click whose default was prevented, or once
+// the button is disabled or gone from the page. And the click itself is
+// left alone — its default prevented, the label wouldn't hand its switch
+// the click, and nothing would tick.
+function submitThrough(e: MouseEvent) {
+  const label = e.target;
+  if (!(label instanceof HTMLLabelElement) || !label.hasAttribute(HAPTIC_LABEL))
+    return;
+  const button = label.parentElement;
+  if (!(button instanceof HTMLButtonElement) || button.type !== "submit")
+    return;
+  const form = button.form;
+  if (!form) return;
+  let submitted = false;
+  const heard = (submit: Event) => {
+    if (submit.target === form) submitted = true;
+  };
+  const doc = form.ownerDocument;
+  doc.addEventListener("submit", heard, true);
+  setTimeout(() => {
+    doc.removeEventListener("submit", heard, true);
+    if (submitted || e.defaultPrevented) return;
+    if (!button.isConnected || button.matches(":disabled")) return;
+    if (button.type !== "submit" || button.form !== form) return;
+    form.requestSubmit(button);
+  }, 0);
+}
+
 /**
  * Gives everything pressable its label, now and as the page changes, on a
  * browser that ticks through a switch; does nothing on any other. Returns what undoes
@@ -185,10 +227,12 @@ export function watchHapticTriggers(): () => void {
   observer.observe(document.body, { childList: true, subtree: true });
   decorateWithin(document.body);
   document.addEventListener("click", handOver, true);
+  document.addEventListener("click", submitThrough, true);
 
   return () => {
     observer.disconnect();
     document.removeEventListener("click", handOver, true);
+    document.removeEventListener("click", submitThrough, true);
     for (const label of document.querySelectorAll(`[${HAPTIC_LABEL}]`))
       label.remove();
     style.remove();

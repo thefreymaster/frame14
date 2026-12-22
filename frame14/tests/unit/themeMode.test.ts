@@ -311,7 +311,9 @@ describe("turning from one mode to the other", () => {
     pending.splice(0).forEach((run) => run());
     expect(html.dataset.themeMode).toBe("bright");
     expect(html.classList.contains("dark")).toBe(false);
-    expect(html.style.colorScheme).toBe("only light");
+    // Written "only light"; read back in the property's own order, as a
+    // browser's CSSOM serialises it (jsdom 31's CSS engine).
+    expect(html.style.colorScheme).toBe("light only");
     expect(listener).toHaveBeenCalledTimes(1);
 
     // A palette alone: no crossfade, the change at once.

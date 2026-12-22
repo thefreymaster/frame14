@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import webpush from "web-push";
+import { generateRequestDetails, generateVAPIDKeys } from "web-push";
 import { REPO_URL } from "./config.js";
 import { DATA_DIR } from "./screen.js";
 
@@ -34,7 +34,7 @@ const SEND_TIMEOUT_MS = 10_000;
  * service's status.
  */
 async function postToPushService(subscription, payload, options) {
-  const { endpoint, method, headers, body } = webpush.generateRequestDetails(
+  const { endpoint, method, headers, body } = generateRequestDetails(
     subscription,
     payload,
     options,
@@ -144,7 +144,7 @@ function loadKeys() {
   if (typeof saved?.publicKey === "string" && typeof saved?.privateKey === "string") {
     return saved;
   }
-  const keys = webpush.generateVAPIDKeys();
+  const keys = generateVAPIDKeys();
   writeJson(KEYS_FILE, keys);
   console.log("[push] made the VAPID keys");
   return keys;

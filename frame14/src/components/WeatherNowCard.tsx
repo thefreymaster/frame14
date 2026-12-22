@@ -26,6 +26,9 @@ import { Well } from "./Well";
  * moon.
  */
 const BAND_FROM = "54rem";
+// The container query as a constant: the React Compiler can't lower a
+// template literal as an object's key, and would leave the card uncompiled.
+const AS_BAND = `@container (min-width: ${BAND_FROM})`;
 
 export function WeatherNowCard({
   weather,
@@ -117,7 +120,7 @@ export function WeatherNowCard({
         columnGap="10"
         css={{
           gridTemplateAreas: '"hero" "conditions" "moon"',
-          [`@container (min-width: ${BAND_FROM})`]: {
+          [AS_BAND]: {
             // The left column at the hero's own width, so the condition sits
             // by the temperature; the conditions at the row's far end.
             gridTemplateColumns: "minmax(0, auto) 1fr",

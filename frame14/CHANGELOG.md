@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.191.0
+
+- Added: an Android app for the wall tablet, in place of Fully Kiosk Browser. It shows Frame14 on the whole screen, turns the screen on and off, sets its brightness, reads the room's light, and wakes the screen when the tablet's front camera sees movement. A screen that comes on fades in from black instead of lighting up all at once. It can be the tablet's home app. It is installed on the tablet itself, not through Home Assistant: see [android/README.md](https://github.com/thefreymaster/frame14/blob/main/android/README.md). Fully Kiosk Browser goes on working as before, and no add-on option changed.
+- Added: in that app the wake word is heard with the screen off as well, and hearing it turns the screen on. It is switched on where it always was, on the tablet itself: Settings, the Device tab, the Voice card (with Advanced on). There it needs no https address. Outside the hours the schedule has the screen on, it goes dark again a minute after the talk, or five minutes after the last touch. While another app is open on the lit screen, the listening pauses.
+- Added: that app tells Home Assistant how full the tablet's battery is, and whether it is charging and plugged in. The three show up by themselves as a device named Frame14 tablet, and turn unavailable 15 minutes after the tablet was last heard from. Home Assistant needs its MQTT integration for this; there is no option to set.
+- Added: `GET /api/screen/on` and `/api/screen/off` take `?why=`, a few words that go into the add-on's log beside who asked.
+
 ## 0.190.1
 
 - Fixed: picking a thermostat's mode now goes straight to that mode. Some air conditioners turn on in their last mode before switching to the one you picked, so picking Fan on a unit that was off and last heating used to show Heat ("Heating now") for a moment before Fan.

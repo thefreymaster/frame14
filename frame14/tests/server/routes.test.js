@@ -222,6 +222,22 @@ describe("the screen routes", () => {
     log.mockRestore();
   });
 
+  it("GET /api/screen/:state logs what the Frame14 app says turned the screen (0.191.0)", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const s = screen();
+    const app = "Frame14App/0.1.0 (Android 15; tablet)";
+    await request(screenApp(s)).get("/api/screen/on?why=at+the+tablet").set("User-Agent", app);
+    await vi.waitFor(() => expect(log.mock.calls.flat().join("\n")).toMatch(/ on asked from the Frame14 app \(.*\): at the tablet$/m));
+    // Anything but a few plain words is left out of the log, and the screen is turned all the same.
+    log.mockClear();
+    await request(screenApp(s)).get("/api/screen/off").query({ why: "x\n[screen] 23:00:00 on" }).set("User-Agent", app);
+    await request(screenApp(s)).get("/api/screen/off?why=a&why=b").set("User-Agent", app);
+    await vi.waitFor(() => expect(log).toHaveBeenCalledTimes(2));
+    for (const [line] of log.mock.calls) expect(line).toMatch(/^\[screen\] \d\d:\d\d:\d\d off asked from the Frame14 app \([^)]*\)$/);
+    expect(s.set.mock.calls).toEqual([["on"], ["off"], ["off"]]);
+    log.mockRestore();
+  });
+
   it("names who asked: the person Access names, the kind of client, its address", () => {
     const at = new Date(2026, 11, 12, 23, 53, 25);
     const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 Version/26.1 Mobile/15E148 Safari/604.1";
@@ -235,6 +251,8 @@ describe("the screen routes", () => {
     expect(clientOf("Mozilla/5.0 (Linux; Android 16; Pixel 7) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36")).toBe("an Android phone");
     expect(clientOf("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.1 Safari/605.1.15")).toBe("a Mac");
     expect(clientOf("curl/8.5.0")).toBe("curl");
+    // The app's page: Android's WebView, with the app's name at the end.
+    expect(clientOf("Mozilla/5.0 (Linux; Android 15; 9491G Build/X; wv) AppleWebKit/537.36 Version/4.0 Chrome/159.0 Safari/537.36 Frame14App/0.1.0")).toBe("the Frame14 app");
   });
 
   it("GET /api/screen/:state refuses any other state", async () => {

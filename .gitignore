@@ -32,3 +32,6 @@ coverage
 
 # The screen schedule outside the add-on (frame14/screen.js)
 .data/
+
+# The Android app as built (android/build.sh)
+android/out/

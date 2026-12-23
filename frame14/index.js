@@ -20,12 +20,13 @@ process.on("unhandledRejection", (reason) => {
   process.exit(1);
 });
 
-import { INGRESS_PORT, PORT } from "./config.js";
+import { INGRESS_PORT, PORT, REPO_URL, VERSION } from "./config.js";
 import { allowSocket, refuseCrossSite } from "./origin-guard.js";
 import { lightsConfig, refreshLightAreas, scheduleLightAreasRefresh, vacuumAreaIds } from "./ha-areas.js";
 import {
   startHaSocket,
   turnSwitch,
+  publishMqtt,
   watchEntity,
   getState,
   setLastRoute,
@@ -40,6 +41,7 @@ import { startSeen } from "./seen.js";
 import { startPhotos } from "./photos.js";
 import { startAccess } from "./access.js";
 import { calledBy, startPeople } from "./people.js";
+import { startTablets } from "./tablet.js";
 import { ENTITIES } from "./entities.js";
 import { STOCKS_ENABLED, STOCKS_ROOM, startStocks } from "./stocks.js";
 import healthRouter from "./routes/health.js";
@@ -142,6 +144,8 @@ const people = startPeople({
   onChange: () => io.to(SIGNED_IN).emit("people", people.list()),
 });
 app.locals.people = people;
+// The wall tablet's battery, handed on to Home Assistant (tablet.js, 0.191.0).
+const tablets = startTablets({ publish: publishMqtt, version: VERSION, repoUrl: REPO_URL });
 // The Stocks page's prices (stocks.js, 0.179.0): Finnhub's, while a page is
 // on /stocks; none without a key and a ticker.
 const stocks = STOCKS_ENABLED ? startStocks({ io, tickers: ENTITIES.stocks }) : null;
@@ -184,6 +188,8 @@ io.on("connection", (socket) => {
   // A frame's reading of the room's light (ScreenListener, every ten
   // seconds): with "Adjust to the room" on, the brightness follows it (0.137).
   socket.on("lux_report", (lux) => screen.reportLux(lux));
+  // The wall tablet's app says how its battery is (0.191.0).
+  socket.on("battery_report", (report) => tablets.report(report));
 
   socket.on("change", (view) => {
     console.log({ io: "change", view });
@@ -420,8 +426,12 @@ httpServer.listen(PORT, () => {
   io.emit("ready");
   startHaSocket(io, {
     // The lights by room (ha-areas.js): read HA's registries once the cache is
-    // primed, and again a moment after any of them changes.
-    onPrimed: () => void refreshLightAreas(io),
+    // primed, and again a moment after any of them changes. A Home Assistant
+    // that has just connected is told about the tablet again too.
+    onPrimed: () => {
+      void refreshLightAreas(io);
+      tablets.announce();
+    },
     onRegistryChanged: () => scheduleLightAreasRefresh(io),
     // The lights a page may call: the ones the pages show, rooms and all.
     lights: () => lightsConfig().lights,

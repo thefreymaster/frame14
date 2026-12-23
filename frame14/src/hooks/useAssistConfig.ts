@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { assistantName } from "../lib/assistantName";
+import { appListens } from "../lib/kiosk";
 
 export interface AssistConfig {
   enabled: boolean;
@@ -29,11 +30,21 @@ async function fetchAssistConfig(): Promise<AssistConfig> {
   return res.json() as Promise<AssistConfig>;
 }
 
+const ASK_AGAIN_MS = 5_000;
+
 export function useAssistConfig() {
   return useQuery<AssistConfig>({
     queryKey: ["assist-config"],
     queryFn: fetchAssistConfig,
     staleTime: Infinity,
+    // An app that listens is waiting to be told whether to, and a page that
+    // loads while the add-on restarts has no answer for it yet. Its screen
+    // may be off, so in the background too.
+    refetchInterval: (query) =>
+      appListens() && (query.state.status === "error" || query.state.data?.error === "ha_unreachable")
+        ? ASK_AGAIN_MS
+        : false,
+    refetchIntervalInBackground: true,
   });
 }
 

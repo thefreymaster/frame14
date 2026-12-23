@@ -122,6 +122,9 @@ const pendingResults = new Map(); // id -> { resolve, reject }
 const pendingSubscriptions = new Map(); // id -> { onEvent, onError, onClose }
 
 let haWs = null;
+// Home Assistant has taken the token on `haWs` (0.191.0). Whatever it is sent
+// before that ends the connection.
+let haReady = false;
 // After the fixed subscriptions' ids above (VIEW_EVENT_ID the last): a
 // command given one of theirs would be answered as if it were the event.
 let nextMsgId = VIEW_EVENT_ID + 1;
@@ -301,6 +304,27 @@ export function turnSwitch(entityId, state) {
   return sendServiceCall("switch", `turn_${state}`, { entity_id: entityId });
 }
 
+// The only topics publishMqtt takes: a tablet's discovery config and its
+// battery (tablet.js).
+const MQTT_TOPIC = /^(?:homeassistant\/device\/frame14_[0-9a-f]{8,32}\/config|frame14\/[0-9a-f]{8,32}\/battery)$/;
+const MQTT_PAYLOAD_MAX = 4096;
+
+/**
+ * Publishes over MQTT through Home Assistant's own `mqtt.publish`, for the
+ * server itself (0.191.0, the wall tablet's battery). `false`, and nothing
+ * sent, for another topic, a payload that isn't a string of 4 KB at most, or
+ * while Home Assistant is down or hasn't let the add-on in yet — a tablet
+ * reports by itself as its link comes up, which is just as the add-on starts;
+ * else sendServiceCall's promise. Not a page's call, like turnSwitch: a page
+ * has no way to publish.
+ */
+export function publishMqtt(topic, payload, { retain = false } = {}) {
+  if (typeof topic !== "string" || !MQTT_TOPIC.test(topic)) return false;
+  if (typeof payload !== "string" || Buffer.byteLength(payload) > MQTT_PAYLOAD_MAX) return false;
+  if (!haReady || haWs?.readyState !== 1 /* WebSocket.OPEN */) return false;
+  return sendServiceCall("mqtt", "publish", { topic, payload, retain: retain === true }, { quiet: true });
+}
+
 export function getAllStates() {
   return stateCache;
 }
@@ -311,17 +335,20 @@ export function getAllStates() {
  * answered in 10s. Never rejects — a caller that doesn't wait loses nothing,
  * and the process's unhandledRejection handler exits.
  *
+ * `quiet` (0.191.0): no line for a failure, for a caller that says it once
+ * itself (tablet.js's reports come every few minutes).
+ *
  * `slowIsRunning` (0.165.0): no answer in time counts as ok. Home Assistant
  * answers automation.trigger only once the automation's actions have
  * finished, so one with a delay in it is still running then, not refused.
  */
-function sendServiceCall(domain, service, service_data, { slowIsRunning = false, timeoutMs = SERVICE_TIMEOUT_MS } = {}) {
+function sendServiceCall(domain, service, service_data, { slowIsRunning = false, quiet = false, timeoutMs = SERVICE_TIMEOUT_MS } = {}) {
   return sendCommand("call_service", { domain, service, service_data }, timeoutMs)
     .then(() => ({ ok: true }))
     .catch((e) => {
       const slow = /timed out/.test(e.message);
       if (slow && slowIsRunning) return { ok: true };
-      console.warn(`[ha-socket] ${domain}.${service} failed:`, e.message);
+      if (!quiet) console.warn(`[ha-socket] ${domain}.${service} failed:`, e.message);
       // sendCommand's timeout names the message id; the user needs the gist.
       const error = slow ? "Home Assistant didn't answer within 10s" : e.message;
       return { ok: false, error };
@@ -863,6 +890,7 @@ export function startHaSocket(io, hooks = {}) {
     console.log(`[ha-socket] connecting to ${wsUrl}`);
     const ws = new WebSocket(wsUrl);
     haWs = ws;
+    haReady = false;
 
     ws.on("message", (raw) => {
       let msg;
@@ -885,6 +913,7 @@ export function startHaSocket(io, hooks = {}) {
 
       if (msg.type === "auth_ok") {
         console.log("[ha-socket] authenticated, priming cache + subscribing");
+        haReady = true;
         ws.send(JSON.stringify({ id: GET_STATES_ID, type: "get_states" }));
         ws.send(
           JSON.stringify({
@@ -1036,7 +1065,10 @@ export function startHaSocket(io, hooks = {}) {
     });
 
     ws.on("close", () => {
-      if (haWs === ws) haWs = null;
+      if (haWs === ws) {
+        haWs = null;
+        haReady = false;
+      }
 
       // A run in flight can never complete now — haWs is gone and the handler id
       // died with the connection. Fail them loudly instead of leaving the panel

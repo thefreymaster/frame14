@@ -293,3 +293,208 @@ describe("listening for the wake word", () => {
     expect(sentOf("assist:listen")).toHaveLength(0);
   });
 });
+
+// The Frame14 app for Android listens itself (window.fully.listenForWakeWord):
+// the page tells it whether to, and shows the turns it sends.
+describe("a page whose app listens", () => {
+  let said: string[];
+  let heardOn: EventListenerOrEventListenerObject[];
+  let players: { src: string; paused: boolean; onended: (() => void) | null; fail: (e: unknown) => void }[];
+
+  beforeEach(() => {
+    said = [];
+    players = [];
+    window.fully = {
+      turnScreenOn() {},
+      turnScreenOff() {},
+      listenForWakeWord: (on) => void said.push(`listen ${on}`),
+      voiceOver: () => void said.push("over"),
+      cancelVoice: () => void said.push("cancel"),
+    };
+    // Each case has a module of its own; the last one's listener must not stay.
+    heardOn = [];
+    const add = window.addEventListener.bind(window);
+    vi.spyOn(window, "addEventListener").mockImplementation((type, fn, options) => {
+      if (type === "frame14-app") heardOn.push(fn);
+      add(type, fn, options);
+    });
+    vi.stubGlobal(
+      "Audio",
+      class {
+        src = "";
+        paused = false;
+        onended: (() => void) | null = null;
+        fail: (e: unknown) => void = () => {};
+        constructor() {
+          players.push(this);
+        }
+        play() {
+          return new Promise<void>((_, reject) => (this.fail = reject));
+        }
+        pause() {
+          this.paused = true;
+        }
+      },
+    );
+  });
+
+  afterEach(() => {
+    for (const fn of heardOn) window.removeEventListener("frame14-app", fn);
+    delete window.fully;
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  const app = (detail: unknown) => window.dispatchEvent(new CustomEvent("frame14-app", { detail }));
+  const event = (type: string, data?: unknown) => app({ type: "event", event: { type, data } });
+  const state = () => voice.getVoiceSnapshot().state;
+  const reply = () => event("tts-end", { tts_output: { audioUrl: "/api/assist/tts/1" } });
+
+  it("opens no microphone and says nothing on its socket", async () => {
+    voice.setWakeListening(true);
+    await vi.advanceTimersByTimeAsync(0);
+    setVisibility("hidden");
+    setVisibility("visible");
+    fire("connect");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fake.recorders).toHaveLength(0);
+    expect(fake.sent).toEqual([]);
+    expect(said).toEqual(["listen true"]);
+  });
+
+  it("tells the app the first answer, a no too, and after that only changes", () => {
+    voice.setWakeListening(false);
+    voice.setWakeListening(false);
+    expect(said).toEqual(["listen false"]);
+    voice.setWakeListening(true);
+    voice.setWakeListening(true);
+    voice.setWakeListening(false);
+    expect(said).toEqual(["listen false", "listen true", "listen false"]);
+  });
+
+  it("hears an answer given during its first call", () => {
+    window.fully!.listenForWakeWord = () => app({ type: "listening", status: "listening" });
+    voice.setWakeListening(true);
+    expect(status()).toBe("listening");
+  });
+
+  it("shows the turn the app sends, and says once that it is over", async () => {
+    voice.setWakeListening(true);
+    app({ type: "heard" });
+    expect(state()).toBe("listening");
+    event("stt-vad-end");
+    expect(state()).toBe("transcribing");
+    event("stt-end", { stt_output: { text: "lights on" } });
+    expect(voice.getVoiceSnapshot().transcript).toBe("lights on");
+    event("intent-end", { cue: "success" });
+    event("run-end");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(state()).toBe("idle");
+    expect(said).toEqual(["listen true", "over"]);
+    expect(fake.sent).toEqual([]);
+    expect(fake.recorders).toHaveLength(0);
+  });
+
+  it("moves on after twenty seconds of speech without ending the app's sound", async () => {
+    voice.setWakeListening(true);
+    app({ type: "heard" });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(state()).toBe("transcribing");
+    expect(fake.sent).toEqual([]);
+  });
+
+  it("drops the app's run when the turn is tapped away, and ignores what was still coming", () => {
+    voice.setWakeListening(true);
+    app({ type: "heard" });
+    voice.cancelVoiceTurn();
+    expect(state()).toBe("idle");
+    event("intent-start");
+    app({ type: "error", error: { code: "timeout" } });
+    expect(state()).toBe("idle");
+    expect(said).toEqual(["listen true", "cancel", "over"]);
+    expect(fake.sent).toEqual([]);
+  });
+
+  it("puts a failed turn away by itself, and then says it is over", async () => {
+    voice.setWakeListening(true);
+    app({ type: "heard" });
+    app({ type: "error", error: { code: "disconnected", message: "gone" } });
+    expect(voice.getVoiceSnapshot()).toMatchObject({
+      state: "error",
+      errorMessage: "The Frame14 app has lost its connection to the add-on.",
+    });
+    await vi.advanceTimersByTimeAsync(7_999);
+    expect(said).toEqual(["listen true"]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(state()).toBe("idle");
+    expect(said).toEqual(["listen true", "over"]);
+  });
+
+  it("says a failed turn is over before the mic's own begins", async () => {
+    voice.setWakeListening(true);
+    app({ type: "heard" });
+    app({ type: "error", error: { code: "no-speech" } });
+    const tap = voice.startVoiceTurn();
+    expect(said).toEqual(["listen true", "over"]);
+    await tap;
+    expect(events()).toEqual(["assist:start"]);
+    // A run-end still on its way must not put the tap's turn away.
+    event("run-end");
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(state()).toBe("arming");
+    voice.cancelVoiceTurn();
+    expect(events()).toEqual(["assist:start", "assist:cancel"]);
+    expect(said).toEqual(["listen true", "over"]);
+  });
+
+  it("takes over from a reply still playing, which is stopped for good", async () => {
+    await voice.startVoiceTurn();
+    fire("assist:event", { type: "run-start" });
+    fire("assist:event", { type: "stt-vad-end" });
+    fire("assist:event", { type: "tts-end", data: { tts_output: { audioUrl: "/api/assist/tts/0" } } });
+    const [old] = players;
+    voice.setWakeListening(true);
+    app({ type: "heard" });
+    expect(state()).toBe("listening");
+    expect(old.paused).toBe(true);
+    expect(old.onended).toBeNull();
+    // The pause fails the old play, which must not put the new turn away.
+    old.fail(new Error("AbortError"));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(state()).toBe("listening");
+    expect(voice.getVoiceSnapshot().audioBlocked).toBe(false);
+    reply();
+    expect(players).toHaveLength(2);
+    players[1].onended!();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(state()).toBe("idle");
+    expect(said).toEqual(["listen true", "over"]);
+  });
+
+  it("says how the app's listening is going, and why it isn't", () => {
+    voice.setWakeListening(true);
+    expect(status()).toBe("starting");
+    for (const s of ["starting", "listening", "paused"]) {
+      app({ type: "listening", status: s });
+      expect(voice.getWakeSnapshot()).toEqual({ status: s, message: null });
+    }
+    app({ type: "listening", status: "off" });
+    expect(status()).toBe("starting");
+    const why = (code: string, message?: string) => {
+      app({ type: "listening", status: "error", code, message });
+      expect(status()).toBe("error");
+      return voice.getWakeSnapshot().message;
+    };
+    expect(why("denied")).toBe(
+      "Android hasn't let the Frame14 app use the microphone. Five taps in the top left corner open the app's settings.",
+    );
+    expect(why("no-device")).toBe("The Frame14 app can't open this tablet's microphone.");
+    expect(why("no-answer")).toBe("The add-on didn't answer the Frame14 app.");
+    expect(why("disconnected")).toBe("The Frame14 app has lost its connection to the add-on.");
+    expect(why("listeners")).toBe("Three displays are listening already.");
+    expect(why("run-rejected", "No engine")).toBe("Home Assistant wouldn't listen: No engine");
+    voice.setWakeListening(false);
+    app({ type: "listening", status: "listening" });
+    expect(status()).toBe("off");
+  });
+});

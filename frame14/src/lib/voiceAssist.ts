@@ -11,8 +11,13 @@
  * and streams it to Home Assistant, which listens for the word; when it is
  * heard the turn goes on as a tap's would, on the same microphone. See "The
  * wake word" below.
+ *
+ * The Frame14 app for Android listens itself, with the screen off as well
+ * (`appListens`). There this module only tells it whether to, and shows the
+ * turns it sends; see "The app's listening" at the end.
  */
 
+import { appListens } from "./kiosk";
 import { socket } from "./socket";
 import { MicError, startRecording, type Recorder } from "./voiceRecorder";
 import { playCue, type ReplyCue } from "./voiceCue";
@@ -67,6 +72,8 @@ let recorder: Recorder | null = null;
 let audioEl: HTMLAudioElement | null = null;
 let timers: ReturnType<typeof setTimeout>[] = [];
 let conversationExpiry = 0;
+// The turn on the screen is the app's: its sound and its run are not ours.
+let appTurn = false;
 
 export function getVoiceSnapshot() {
   return snapshot;
@@ -82,7 +89,16 @@ function set(patch: Partial<VoiceSnapshot>) {
   snapshot = { ...snapshot, ...patch };
   for (const fn of listeners) fn(snapshot);
   // A turn over: a device that listens for the wake word listens again.
-  if (was !== "idle" && snapshot.state === "idle" && wakeWanted) scheduleListen(0);
+  if (was !== "idle" && snapshot.state === "idle") {
+    endAppTurn();
+    if (wakeWanted) scheduleListen(0);
+  }
+}
+
+function endAppTurn() {
+  if (!appTurn) return;
+  appTurn = false;
+  window.fully?.voiceOver?.();
 }
 
 function clearTimers() {
@@ -117,7 +133,7 @@ function fail(message: string) {
   stopRecorder();
   set({ state: "error", errorMessage: message, slowHint: "none" });
   void playCue("failure");
-  if (wakeWanted)
+  if (wakeWanted || appTurn)
     later(() => {
       if (snapshot.state === "error") set(IDLE);
     }, WAKE_ERROR_DISMISS_MS);
@@ -131,6 +147,7 @@ const ERROR_TEXT: Record<string, string> = {
   unknown_pipeline: "The configured voice pipeline no longer exists.",
   ha_unreachable: "Home Assistant isn't reachable.",
   "run-rejected": "Home Assistant refused to start the voice pipeline.",
+  disconnected: "The Frame14 app has lost its connection to the add-on.",
 };
 
 /**
@@ -147,9 +164,12 @@ function describeError(code: string, message?: string): string {
 
 function play(url: string) {
   if (!audioEl) audioEl = new Audio();
-  audioEl.src = url;
-  audioEl.onended = () => finish();
-  void audioEl.play().catch(() => {
+  const el = audioEl;
+  el.src = url;
+  el.onended = () => finish();
+  void el.play().catch(() => {
+    // Stopped for a newer turn, which this must not put away.
+    if (el !== audioEl) return;
     // Autoplay should be permitted — the origin has microphone permission and
     // the turn began with a tap — but never lose the answer if it isn't.
     set({ audioBlocked: true });
@@ -167,9 +187,7 @@ function onEvent(event: { type: string; data?: Record<string, unknown> }) {
 
     case "stt-vad-end":
       // Speech ended: close the mic immediately so the model isn't waiting on us.
-      stopRecorder();
-      socket.emit("assist:audio_end");
-      set({ state: "transcribing" });
+      endSpeech();
       break;
 
     case "stt-end": {
@@ -259,10 +277,25 @@ function micErrorText(err: unknown): string {
       : "Could not open the microphone.";
 }
 
+/** What was said is all there is. The app ends its own sound. */
+function endSpeech() {
+  stopRecorder();
+  if (!appTurn) socket.emit("assist:audio_end");
+  set({ state: "transcribing" });
+}
+
+function limitSpeech() {
+  later(() => {
+    if (snapshot.state === "listening") endSpeech();
+  }, MAX_RECORD_MS);
+}
+
 export async function startVoiceTurn() {
   if (snapshot.state !== "idle" && snapshot.state !== "error") return;
   wire();
   clearTimers();
+  // Over an app's failed turn: it is told before ours begins.
+  endAppTurn();
   set({ ...IDLE, state: "arming" });
 
   if (wakeMic) {
@@ -295,13 +328,7 @@ export async function startVoiceTurn() {
     fail(describeError(ack?.code ?? "unknown"));
   });
 
-  later(() => {
-    if (snapshot.state === "listening") {
-      stopRecorder();
-      socket.emit("assist:audio_end");
-      set({ state: "transcribing" });
-    }
-  }, MAX_RECORD_MS);
+  limitSpeech();
 }
 
 export function cancelVoiceTurn() {
@@ -311,7 +338,8 @@ export function cancelVoiceTurn() {
     audioEl.pause();
     audioEl.onended = null;
   }
-  socket.emit("assist:cancel");
+  if (appTurn) window.fully?.cancelVoice?.();
+  else socket.emit("assist:cancel");
   set(IDLE);
 }
 
@@ -366,15 +394,17 @@ export function subscribeWake(fn: (s: WakeSnapshot) => void) {
 function showWake() {
   const next: WakeSnapshot = !wakeWanted
     ? WAKE_OFF
-    : document.visibilityState !== "visible"
-      ? { status: "paused", message: null }
-      : wakeError
-        ? { status: "error", message: wakeError }
-        : wakeMic?.waiting
-          ? { status: "waiting-for-tap", message: null }
-          : wakeMic && (wakeRunUp || snapshot.state !== "idle")
-            ? { status: "listening", message: null }
-            : { status: "starting", message: null };
+    : appListens()
+      ? appWake
+      : document.visibilityState !== "visible"
+        ? { status: "paused", message: null }
+        : wakeError
+          ? { status: "error", message: wakeError }
+          : wakeMic?.waiting
+            ? { status: "waiting-for-tap", message: null }
+            : wakeMic && (wakeRunUp || snapshot.state !== "idle")
+              ? { status: "listening", message: null }
+              : { status: "starting", message: null };
   if (next.status === wake.status && next.message === wake.message) return;
   wake = next;
   for (const fn of wakeListeners) fn(wake);
@@ -383,6 +413,10 @@ function showWake() {
 const WAKE_ERROR_TEXT: Record<string, string> = {
   "no-wake-word": "The voice pipeline has no wake word. Pick one for it in Home Assistant's Voice assistants settings.",
   listeners: "Three displays are listening already.",
+  denied:
+    "Android hasn't let the Frame14 app use the microphone. Five taps in the top left corner open the app's settings.",
+  "no-device": "The Frame14 app can't open this tablet's microphone.",
+  "no-answer": "The add-on didn't answer the Frame14 app.",
   "ha-disconnected": "Home Assistant isn't reachable.",
   ha_unreachable: "Home Assistant isn't reachable.",
 };
@@ -457,13 +491,7 @@ function onWake(msg: { type: string; code?: string; message?: string }) {
     if (!wakeMic) return;
     clearTimers();
     set({ ...IDLE, state: "listening" });
-    later(() => {
-      if (snapshot.state === "listening") {
-        stopRecorder();
-        socket.emit("assist:audio_end");
-        set({ state: "transcribing" });
-      }
-    }, MAX_RECORD_MS);
+    limitSpeech();
     showWake();
     return;
   }
@@ -542,12 +570,86 @@ function wireWake() {
 /**
  * Listen for the wake word, or stop (0.184.0). Layout calls it with this
  * device's setting, where there is a microphone and the pipeline has a word.
+ * In an app that listens, the app is told instead.
  */
 export function setWakeListening(on: boolean) {
+  if (appListens()) {
+    tellApp(on);
+    return;
+  }
   if (on === wakeWanted) return;
   wakeWanted = on;
   wireWake();
   if (on) void openWake();
   else closeWake();
+  showWake();
+}
+
+// ── The app's listening ─────────────────────────────────────────────────────
+//
+// The app holds the microphone and the run, so nothing here opens one or says
+// anything on this page's socket for its turns. It is told whether to listen,
+// when its turn has left the screen and when somebody tapped it away; it
+// sends `frame14-app` events: how the listening goes, the word heard, and
+// the turn's events as the add-on sent them.
+
+type AppMessage =
+  | { type: "listening"; status: Exclude<WakeStatus, "waiting-for-tap">; code?: string; message?: string }
+  | { type: "heard" }
+  | { type: "event"; event: { type: string; data?: Record<string, unknown> } }
+  | { type: "error"; error: { code: string; message?: string } };
+
+const APP_STARTING: WakeSnapshot = { status: "starting", message: null };
+let appWake = APP_STARTING;
+// Null until this page has said: the app must hear the first answer, a "no"
+// too, which is where wakeWanted starts.
+let appTold: boolean | null = null;
+
+function onApp(e: Event) {
+  const msg = (e as CustomEvent<AppMessage>).detail;
+  switch (msg?.type) {
+    case "listening":
+      appWake =
+        msg.status === "error"
+          ? { status: "error", message: wakeErrorText(msg.code ?? "unknown", msg.message) }
+          : msg.status === "off"
+            ? APP_STARTING
+            : { status: msg.status, message: null };
+      showWake();
+      break;
+    case "heard":
+      heardByApp();
+      break;
+    // A turn tapped away, or given up to a tap on the mic, may still have
+    // something on its way.
+    case "event":
+      if (appTurn) onEvent(msg.event);
+      break;
+    case "error":
+      if (appTurn) fail(describeError(msg.error?.code ?? "unknown", msg.error?.message));
+      break;
+  }
+}
+
+function heardByApp() {
+  clearTimers();
+  // An earlier turn's reply may still be playing: this one takes over.
+  if (audioEl) {
+    audioEl.pause();
+    audioEl.onended = null;
+    audioEl = null;
+  }
+  stopRecorder();
+  appTurn = true;
+  set({ ...IDLE, state: "listening" });
+  limitSpeech();
+}
+
+function tellApp(on: boolean) {
+  if (on === appTold) return;
+  appTold = wakeWanted = on;
+  // Before the call: the app answers it.
+  window.addEventListener("frame14-app", onApp);
+  window.fully?.listenForWakeWord?.(on);
   showWake();
 }

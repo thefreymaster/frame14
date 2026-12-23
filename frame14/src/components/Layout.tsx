@@ -22,6 +22,7 @@ import { useWakeWord } from "../hooks/useWakeWord";
 import { setWakeListening } from "../lib/voiceAssist";
 import { getDeviceMode, useAdvanced } from "../lib/deviceMode";
 import { micAvailable } from "../lib/voiceRecorder";
+import { appListens } from "../lib/kiosk";
 import { useNavVisible } from "../lib/navVisibility";
 import { useHomeArranging } from "../lib/homeArranging";
 import { useReleaseSplash } from "../hooks/useReleaseSplash";
@@ -107,15 +108,19 @@ export function Layout() {
   const voiceTap = voice.state === "idle" ? voice.start : voice.cancel;
   // Listening for the wake word (0.184.0), on every page — the nav hidden
   // too —: turned on on this device, with a microphone and a pipeline that
-  // has a word.
+  // has a word. An app that listens has its own microphone.
   const { on: wakeOn } = useWakeWord();
+  const appHears = appListens();
+  // Null while it isn't known, which must not switch the app off: nothing
+  // loaded yet, or the add-on still connecting to Home Assistant.
   const listen =
-    wakeOn &&
-    micAvailable() &&
-    assistConfig?.enabled === true &&
-    assistConfig.wakeWord != null;
+    !wakeOn || !(appHears || micAvailable())
+      ? false
+      : !assistConfig || (appHears && assistConfig.error === "ha_unreachable")
+        ? null
+        : assistConfig.enabled === true && assistConfig.wakeWord != null;
   useEffect(() => {
-    setWakeListening(listen);
+    if (listen !== null) setWakeListening(listen);
   }, [listen]);
   // The page scrolls inside the Box below, not the document. The header
   // draws its bottom edge while the page has scrolled under it.

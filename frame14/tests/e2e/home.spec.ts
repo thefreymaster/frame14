@@ -342,6 +342,9 @@ test("a card dragged while arranging stays where it was dropped, through Done an
   await page.waitForTimeout(150);
   await page.mouse.up();
   await expect.poll(placed).toEqual([second, first, ...before.slice(2)]);
+  // dnd-kit stops every click for 50 ms after a drop. No hand is that quick;
+  // this test was, once it ran on a fast enough machine.
+  await page.waitForTimeout(100);
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
   expect(await placed()).toEqual([second, first, ...before.slice(2)]);

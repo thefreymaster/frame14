@@ -2,6 +2,7 @@
 // cache priming, the state fan-out, the service-call validation and its
 // answers, the registry events, and the watchers that move the frames.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { WebSocketServer } from "ws";
 import { createStub, STUB } from "../stub/stub-ha.mjs";
 
 const PORT = 8399;
@@ -151,6 +152,8 @@ describe("callService", () => {
   it("refuses what the server doesn't pass on", () => {
     const refused = [
       { domain: "lock", service: "unlock", entity_id: "lock.front" },
+      // Publishing over MQTT is the server's alone (publishMqtt).
+      { domain: "mqtt", service: "publish", topic: "frame14/0123456789abcdef/battery", payload: "{}" },
       { domain: "light", service: "explode", entity_id: "light.x" },
       { domain: "light", service: "turn_on", entity_id: "switch.x" },
       { domain: "light", service: "turn_on", entity_id: "light.Bad Id" },
@@ -395,6 +398,78 @@ describe("the screen's switch (0.185.0)", () => {
     expect(ha.turnSwitch(SCREEN, "on")).toBe(false);
     stub.setState(SCREEN, "on");
     await until(() => ha.getState(SCREEN)?.state === "on");
+  });
+});
+
+describe("publishing over MQTT (0.191.0: the tablet's battery)", () => {
+  const STATE = "frame14/0123456789abcdef/battery";
+  const CONFIG = "homeassistant/device/frame14_0123456789abcdef/config";
+
+  it("publishMqtt calls mqtt.publish with the topic, the payload and whether it is retained", async () => {
+    stub.reset();
+    await expect(ha.publishMqtt(CONFIG, '{"a":1}', { retain: true })).resolves.toEqual({ ok: true });
+    await expect(ha.publishMqtt(STATE, '{"level":78}')).resolves.toEqual({ ok: true });
+    expect(stub.calls()).toEqual([
+      { domain: "mqtt", service: "publish", data: { topic: CONFIG, payload: '{"a":1}', retain: true } },
+      { domain: "mqtt", service: "publish", data: { topic: STATE, payload: '{"level":78}', retain: false } },
+    ]);
+  });
+
+  it("takes no other topic, and no payload but a string of 4 KB at most", () => {
+    stub.reset();
+    for (const topic of [
+      "frame14/0123456789abcdef/config",
+      "frame14/0123456789ABCDEF/battery",
+      "frame14/0123/battery",
+      "frame14/0123456789abcdef/battery/set",
+      "x/frame14/0123456789abcdef/battery",
+      "homeassistant/device/other/config",
+      "homeassistant/switch/frame14_0123456789abcdef/config",
+      "zigbee2mqtt/lock/set",
+      undefined,
+    ]) {
+      expect(ha.publishMqtt(topic, "{}"), String(topic)).toBe(false);
+    }
+    expect(ha.publishMqtt(STATE, { level: 1 })).toBe(false);
+    expect(ha.publishMqtt(STATE, "x".repeat(4097))).toBe(false);
+    expect(stub.calls()).toEqual([]);
+  });
+
+  it("is false while Home Assistant is down", async () => {
+    // A copy of the module that was never connected.
+    vi.resetModules();
+    const down = await import("../../ha-socket.js");
+    expect(down.publishMqtt(STATE, "{}")).toBe(false);
+  });
+
+  it("is false until Home Assistant has taken the token: it hangs up on anything sent before", async () => {
+    const server = new WebSocketServer({ port: PORT + 1 });
+    const heard = [];
+    const connected = new Promise((resolve) => server.on("connection", (ws) => {
+      ws.on("message", (raw) => heard.push(JSON.parse(raw).type));
+      resolve(ws);
+    }));
+    vi.resetModules();
+    vi.doMock("../../config.js", async (orig) => ({ ...(await orig()), HA_URL: `http://127.0.0.1:${PORT + 1}`, HA_TOKEN: "t" }));
+    try {
+      const early = await import("../../ha-socket.js");
+      early.startHaSocket(io, {});
+      const ws = await connected;
+      await until(() => early.isHaConnected());
+      expect(early.publishMqtt(STATE, "{}")).toBe(false);
+      ws.send(JSON.stringify({ type: "auth_required" }));
+      await until(() => heard.length > 0);
+      expect(early.publishMqtt(STATE, "{}")).toBe(false);
+      expect(heard).toEqual(["auth"]);
+      ws.send(JSON.stringify({ type: "auth_ok" }));
+      await until(() => heard.includes("get_states"));
+      early.publishMqtt(STATE, "{}");
+      await until(() => heard.includes("call_service"));
+    } finally {
+      vi.doUnmock("../../config.js");
+      server.close();
+      for (const ws of server.clients) ws.terminate();
+    }
   });
 });
 

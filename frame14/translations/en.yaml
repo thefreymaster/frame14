@@ -129,7 +129,7 @@ configuration:
     description: "Optional: an input_select the add-on writes the frames' view to, whose options are the view names (home, clock, photos, …)."
   screen_entity:
     name: "Frame screen switch"
-    description: "Optional: the Fully Kiosk integration's Screen switch for the frame, so the add-on can turn the screen on and off while Fully has the page paused."
+    description: "Optional: the Fully Kiosk integration's Screen switch for the frame, so the add-on can turn the screen on and off while Fully has the page paused. Leave it empty for a tablet that runs the Frame14 app."
   light_all_off_exclude:
     name: "Left on by All off"
     description: "Optional: lights and switches the All off buttons leave on, such as a night light."

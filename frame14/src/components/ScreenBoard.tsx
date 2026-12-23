@@ -27,8 +27,8 @@ const DRAG_SEND_MS = 150;
 
 /**
  * /control's Screen card (0.129): the frames' screen. A switch turns it off
- * and on now, through Fully Kiosk Browser on each frame — the call a Home
- * Assistant automation makes, GET /api/screen/:state — and a schedule sets
+ * and on now, through the Frame14 app or Fully Kiosk Browser on each frame —
+ * the call a Home Assistant automation makes, GET /api/screen/:state — and a schedule sets
  * the hours it is on, which the add-on keeps and runs itself (screen.js):
  * the screen goes on and off at those times, and the switch works in
  * between. On a phone and on the frame itself (not a desktop, 0.131) there
@@ -132,9 +132,9 @@ export function ScreenBoard() {
             Screen on
           </Switch>
           <Field.HelperText>
-            The frames&apos; screen, through Fully Kiosk Browser. Off, it stays
-            dark until it&apos;s turned on again here, by the schedule, or by
-            Home Assistant.
+            The frames&apos; screen, in the Frame14 app or Fully Kiosk Browser.
+            Off, it stays dark until it&apos;s turned on again here, by the
+            schedule, by Home Assistant, or by someone at the tablet.
           </Field.HelperText>
         </Field.Root>
 
@@ -166,8 +166,8 @@ export function ScreenBoard() {
               </Text>
             </HStack>
             <Field.HelperText>
-              The frames&apos; brightness, through Fully. For a level to hold,
-              the tablet&apos;s adaptive brightness has to be off.
+              The frames&apos; brightness. In Fully Kiosk Browser a level only
+              holds with the tablet&apos;s adaptive brightness off.
             </Field.HelperText>
           </Field.Root>
         )}

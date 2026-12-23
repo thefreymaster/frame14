@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+<title>Frame14 settings</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #09090b; --card: #1c1c1e; --well: #2c2c2e; --rule: #38383a;
+    --words: #fafafa; --quiet: #a1a1aa; --brand: #18a0ff; --good: #30d158; --bad: #ff6961; --wait: #ff9f0a;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: clamp(16px, 1.75vmin, 28px); }
+  body { margin: 0; background: var(--page); color: var(--words); font: 1rem/1.45 system-ui, sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: grid; gap: 1rem; }
+  header { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.25rem; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  #version { color: var(--quiet); flex: 1; }
+  section { background: var(--card); border-radius: 0.9rem; padding: 1.1rem 1.25rem; }
+  .back { padding: 0 0.25rem; margin-top: -0.6rem; }
+  h2 { font-size: 1.1rem; margin: 0 0 0.35rem; }
+  p { margin: 0; color: var(--quiet); font-size: 0.9rem; }
+  label.field { display: block; font-weight: 600; margin-top: 0.9rem; }
+  input[type="url"] {
+    display: block; width: 100%; margin: 0.35rem 0; padding: 0.65rem 0.8rem; font: inherit; color: inherit;
+    background: var(--well); border: 1px solid var(--rule); border-radius: 0.6rem;
+  }
+  button {
+    font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0.4rem 1.1rem; border: 0; border-radius: 0.6rem;
+    background: var(--well); color: var(--words);
+  }
+  button.main { background: var(--brand); color: #000; }
+  button:active { filter: brightness(0.8); }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .row { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 0; border-top: 1px solid var(--rule); }
+  .row:first-of-type { border-top: 0; }
+  .row > div { flex: 1; min-width: 0; }
+  .row strong { display: block; }
+  .row button, .row .switch, .allowed { flex: none; }
+  .allowed { color: var(--good); font-weight: 600; }
+  #restricted { margin-top: 0.9rem; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
+  .good { color: var(--good); } .bad { color: var(--bad); } .wait { color: var(--wait); }
+  .switch { width: 3.4rem; min-height: 0; height: 2rem; padding: 0.15rem; border-radius: 1rem; background: #48484a; }
+  .switch::before { content: ""; display: block; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+  .switch[aria-checked="true"] { background: var(--good); }
+  .switch[aria-checked="true"]::before { transform: translateX(1.4rem); }
+  .levels { display: flex; background: var(--well); border-radius: 0.6rem; padding: 0.2rem; }
+  .levels button { flex: 1; min-height: 2.4rem; background: none; color: var(--quiet); }
+  .levels button[aria-checked="true"] { background: #636366; color: var(--words); }
+  #meter { position: relative; height: 0.9rem; border-radius: 0.45rem; background: var(--well); margin: 0.9rem 0 0.4rem; overflow: hidden; }
+  #moved { position: absolute; inset: 0; background: var(--quiet); transform-origin: left; transform: scaleX(0); transition: transform 0.2s linear; }
+  #moved.over { background: var(--good); }
+  #bar { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--words); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; margin: 0.9rem 0 0; }
+  dt { color: var(--quiet); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { .switch::before, #moved { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Frame14</h1><span id="version"></span>
+    <button class="main" id="done">Done</button>
+  </header>
+  <p class="back">Five taps in the top left corner of Frame14 bring you back here.</p>
+
+  <form id="addresses" novalidate>
+    <section>
+      <h2>Where Frame14 is</h2>
+      <p id="link" role="status"></p>
+      <label class="field" for="address">On your home network</label>
+      <input type="url" id="address" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.10:4000" />
+      <p id="address-says">The add-on's own address. The app stays connected to it with the screen off, so Frame14 can turn it on.</p>
+      <label class="field" for="secure">Its https address, if it has one</label>
+      <input type="url" id="secure" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://frame14.example.com" />
+      <p id="secure-says">The page opens from here instead. The mic button needs it: only an https page gets the microphone.</p>
+      <div class="buttons"><button class="main" type="submit">Save</button></div>
+    </section>
+  </form>
+
+  <section id="allow">
+    <h2>What Android has to allow</h2>
+    <div class="row"><div><strong>Home app</strong><p>The Home button, and a restart, come back to Frame14.</p></div><button data-ask="home">Choose</button></div>
+    <div class="row"><div><strong>Turning the screen off</strong><p>Android calls this a device admin.</p></div><button data-ask="admin">Allow</button></div>
+    <div class="row"><div><strong>Coming back to the front</strong><p>When Frame14 turns the screen on, it is what the screen shows, whatever was left open. Android calls this displaying over other apps.</p></div><button data-ask="front">Allow</button></div>
+    <div class="row"><div><strong>Camera</strong><p>Sees movement while the screen is off. The pictures stay on the tablet, and none is kept.</p></div><button data-ask="camera">Allow</button></div>
+    <div class="row"><div><strong>Microphone</strong><p>For the voice assistant: the wake word is heard with the screen off as well.</p></div><button data-ask="microphone">Allow</button></div>
+    <div class="row"><div><strong>Running without battery limits</strong><p>So Android leaves the app going with the screen off.</p></div><button data-ask="battery">Allow</button></div>
+    <p id="restricted">If Android says “Restricted setting”, open App info, tap ⋮, then Allow restricted settings, and try again.</p>
+    <div class="buttons"><button data-go="app">App info</button></div>
+  </section>
+
+  <section>
+    <h2>Screen</h2>
+    <div class="row">
+      <div><strong id="wake-name">Wake on movement</strong><p>While the screen is off, during the hours Frame14 keeps it on.</p></div>
+      <button class="switch" id="wake" role="switch" aria-labelledby="wake-name"></button>
+    </div>
+    <div class="levels" id="sensitivity" role="radiogroup" aria-label="Sensitivity">
+      <button role="radio" value="0">Low</button><button role="radio" value="1">Medium</button><button role="radio" value="2">High</button>
+    </div>
+    <div id="meter" aria-hidden="true"><div id="moved"></div><div id="bar"></div></div>
+    <p id="seeing"></p>
+    <dl>
+      <dt>Light in the room</dt><dd id="lux"></dd>
+      <dt>Brightness set by Frame14</dt><dd id="brightness"></dd>
+    </dl>
+    <div class="buttons"><button id="blink">Turn the screen off for five seconds</button></div>
+    <p id="blink-says"></p>
+  </section>
+
+  <section>
+    <h2>The rest of the tablet</h2>
+    <div class="row">
+      <div><strong id="lock-name">Lock the tablet to Frame14</strong><p id="lock-says"></p></div>
+      <button class="switch" id="lock" role="switch" aria-labelledby="lock-name"></button>
+    </div>
+    <div class="buttons">
+      <button data-go="launcher">The tablet's own home screen</button><button data-go="settings">Android's settings</button>
+      <button id="give-up" hidden>Stop owning the tablet</button>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+/* `kiosk` is SetupActivity's: everything here is asked of it, and drawn from its state(). */
+const $ = (id) => document.getElementById(id);
+
+const LINK = {
+  up: ["good", "Connected"],
+  connecting: ["wait", "Connecting…"],
+  sign_in: ["wait", "Waiting for a sign-in. Open Frame14 and sign in there."],
+  down: ["bad", "Not answering. Trying again by itself."],
+};
+const NAMES = { address: "On your home network", secure: "Its https address" };
+const LOCK = {
+  asks: "Home, Recents and notifications stop working. Android asks you to confirm, and tells you the way out. Leave it off to put another app beside Frame14.",
+  owns: "Home, Recents and notifications stop working. These settings are the only way out.",
+};
+
+/** Text and its tone; only when it changed, so a screen reader hears it once. */
+function say(id, text, tone = "") {
+  const at = $(id);
+  if (at.textContent !== text) at.textContent = text;
+  at.className = tone;
+}
+
+/** How far along the meter a share of the picture is: small ones matter most. */
+const along = (share) => Math.min(1, Math.sqrt(share) / 0.6);
+
+function draw(s) {
+  $("version").textContent = s.version;
+  if (!s.address) say("link", "Not set up yet", "wait");
+  else {
+    const [tone, text] = LINK[s.link] ?? LINK.connecting;
+    say("link", text, tone);
+  }
+
+  for (const button of document.querySelectorAll("[data-ask]")) {
+    const allowed = s[button.dataset.ask];
+    const row = button.parentElement;
+    button.hidden = allowed;
+    let mark = row.querySelector(".allowed");
+    if (allowed && !mark) {
+      mark = document.createElement("span");
+      mark.className = "allowed";
+      mark.textContent = "✓ Yes";
+      row.append(mark);
+    } else if (!allowed && mark) mark.remove();
+  }
+  $("restricted").hidden = s.admin && s.front;
+
+  $("wake").setAttribute("aria-checked", s.wakeOnMotion);
+  for (const level of $("sensitivity").children)
+    level.setAttribute("aria-checked", Number(level.value) === s.sensitivity);
+  const moved = s.seeing === "watching" ? (s.moved ?? 0) : 0;
+  $("moved").style.transform = `scaleX(${along(moved)})`;
+  $("moved").classList.toggle("over", moved >= s.bar);
+  $("bar").style.left = `${along(s.bar) * 100}%`;
+  if (!s.camera) say("seeing", "The camera isn't allowed yet.", "wait");
+  else if (s.seeing === "watching") say("seeing", moved >= s.bar ? "Movement: this would wake the screen." : "Nothing moving. Walk past to try it.");
+  else if (s.seeing === "dark") say("seeing", "Too dark for the camera to see anything.", "wait");
+  else if (s.seeing === "off" || s.seeing === "starting" || !s.seeing) say("seeing", "Starting the camera…");
+  else say("seeing", `${s.seeing}. Trying again by itself.`, "bad");
+
+  say("lux", s.lux >= 0 ? `${s.lux} lux` : "No reading");
+  say("brightness", s.brightness >= 0 ? `${Math.round((s.brightness / 255) * 100)}%` : "Not set");
+  $("lock").setAttribute("aria-checked", s.locked);
+  say("lock-says", s.owner ? LOCK.owns : LOCK.asks);
+  $("give-up").hidden = !s.owner;
+}
+
+let state = JSON.parse(kiosk.state());
+$("address").value = state.address ?? "";
+$("secure").value = state.secure ?? "";
+draw(state);
+setInterval(() => draw((state = JSON.parse(kiosk.state()))), 300);
+
+$("addresses").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const kept = JSON.parse(kiosk.save($("address").value, $("secure").value));
+  if (kept.wrong) {
+    const text = kept.wrong === "secure" ? "This has to start with https://" : "That isn't an address. It looks like http://192.168.1.10:4000";
+    say(`${kept.wrong}-says`, text, "bad");
+    $(kept.wrong).focus();
+    return;
+  }
+  document.activeElement.blur();
+  for (const which of ["address", "secure"]) {
+    $(which).value = kept[which] ?? "";
+    if (!kept[which]) say(`${which}-says`, "Not used.");
+    else {
+      say(`${which}-says`, "Asking…", "wait");
+      kiosk.check(which, kept[which]);
+    }
+  }
+});
+
+/** SetupActivity's answer to `check`: what an address said when asked for Frame14's /api. */
+function checked(answer) {
+  if (answer.address !== undefined && answer.address !== $(answer.which).value) return;
+  const [text, tone] = verdict(answer);
+  say(`${answer.which}-says`, text, tone);
+}
+
+function verdict({ which, status, body, error }) {
+  if (error !== undefined) return [`No answer: ${error}`, "bad"];
+  let version;
+  try {
+    version = JSON.parse(body).version;
+  } catch {
+    /* Not Frame14's. */
+  }
+  if (status === 200 && version) return [`Frame14 ${version} is there.`, "good"];
+  if (status === 401 || status === 403 || (status >= 300 && status < 400))
+    return which === "secure"
+      ? ["It wants you to sign in first. The page will ask, once.", "good"]
+      : ["It wants a sign-in, so the app is cut off whenever that runs out. The add-on's own address is better here.", "wait"];
+  return [`Something else answered (${status}).`, "bad"];
+}
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const { ask, go } = button.dataset;
+  if (ask || go) kiosk.ask(ask ?? go);
+});
+$("done").addEventListener("click", () => kiosk.done());
+$("wake").addEventListener("click", () => kiosk.setWakeOnMotion(!state.wakeOnMotion));
+$("sensitivity").addEventListener("click", (event) => {
+  if (event.target.value) kiosk.setSensitivity(Number(event.target.value));
+});
+$("lock").addEventListener("click", () => kiosk.setLocked(!state.locked));
+$("blink").addEventListener("click", () => {
+  if (!state.admin) return say("blink-says", "Allow turning the screen off first.", "wait");
+  say("blink-says", "");
+  kiosk.blink();
+});
+$("give-up").addEventListener("click", () => {
+  const button = $("give-up");
+  if (button.dataset.sure) kiosk.giveUpOwner();
+  else {
+    button.dataset.sure = "yes";
+    button.textContent = "Sure? Taking it back needs a computer";
+  }
+});
+</script>
+</body>
+</html>

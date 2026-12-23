@@ -57,7 +57,7 @@ export const openApiDocument = {
     {
       name: "Screen",
       description:
-        "The frames' screen, on or off, through Fully Kiosk Browser's JavaScript interface on each frame.",
+        "The frames' screen, on or off, through the Frame14 app or Fully Kiosk Browser on each frame.",
     },
     {
       name: "Energy",
@@ -1584,7 +1584,7 @@ export const openApiDocument = {
         operationId: "setScreenBrightness",
         summary: "Set the frames' screen brightness",
         description:
-          "Emits a `brightness` Socket.IO event to all connected clients, and a frame running in Fully Kiosk Browser sets its screen's brightness through Fully's JavaScript interface. The add-on keeps the level: it comes back when the dark hours end and goes with the screen whenever it is turned on outside them. For a Home Assistant `rest_command`, and the Settings page's slider.",
+          "Emits a `brightness` Socket.IO event to all connected clients, and a frame running in the Frame14 app or in Fully Kiosk Browser sets its screen's brightness. The add-on keeps the level: it comes back when the dark hours end and goes with the screen whenever it is turned on outside them. For a Home Assistant `rest_command`, and the Settings page's slider.",
         parameters: [
           {
             name: "level",
@@ -1615,7 +1615,7 @@ export const openApiDocument = {
         operationId: "setScreen",
         summary: "Turn the frames' screen on or off",
         description:
-          "Emits a `screen` Socket.IO event to all connected clients. A frame running in Fully Kiosk Browser turns its screen on or off through Fully's JavaScript interface; a remote and any other browser ignore it. For a Home Assistant automation, in place of Fully's Remote Admin API.",
+          "Emits a `screen` Socket.IO event to all connected clients. A frame running in the Frame14 app or in Fully Kiosk Browser turns its screen on or off; a remote and any other browser ignore it. For a Home Assistant automation, in place of Fully's Remote Admin API.",
         parameters: [
           {
             name: "state",
@@ -1626,6 +1626,14 @@ export const openApiDocument = {
               type: "string",
               enum: ["on", "off"],
             },
+          },
+          {
+            name: "why",
+            in: "query",
+            required: false,
+            description:
+              "What asked, for the add-on's log: up to 40 letters, digits, spaces and hyphens. Anything else is left out.",
+            schema: { type: "string", example: "motion" },
           },
         ],
         responses: {

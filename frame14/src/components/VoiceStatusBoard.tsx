@@ -5,6 +5,7 @@ import { useAssistConfig } from "../hooks/useAssistConfig";
 import { useWakeWord } from "../hooks/useWakeWord";
 import type { WakeSnapshot } from "../lib/voiceAssist";
 import { micAvailable } from "../lib/voiceRecorder";
+import { appListens } from "../lib/kiosk";
 import { DataListItem, DataListRoot } from "./ui/data-list";
 import { Switch } from "./ui/switch";
 import { IoMicOutline } from "react-icons/io5";
@@ -30,14 +31,16 @@ function Notice({
 }
 
 /** How this device's listening for the wake word is going, in words. */
-function wakeStatusText({ status, message }: WakeSnapshot, word: string): string {
+function wakeStatusText({ status, message }: WakeSnapshot, word: string, appHears: boolean): string {
   switch (status) {
     case "listening":
       return `Listening for “${word}”.`;
     case "waiting-for-tap":
       return "Tap the screen once to start listening: the browser holds the microphone's sound back until the page is touched. (In Fully Kiosk, its autoplay setting lifts that.)";
     case "paused":
-      return "Paused while the page isn't on the screen.";
+      return appHears
+        ? "Paused while another app is on the screen."
+        : "Paused while the page isn't on the screen.";
     case "error":
       return message ?? "Not listening.";
     default:
@@ -57,6 +60,7 @@ function wakeStatusText({ status, message }: WakeSnapshot, word: string): string
 export function VoiceStatusBoard() {
   const { data, isPending } = useAssistConfig();
   const hasMic = micAvailable();
+  const appHears = appListens();
   const wake = useWakeWord();
   const word = data?.wakeWord?.name ?? data?.wakeWord?.id ?? null;
 
@@ -97,7 +101,7 @@ export function VoiceStatusBoard() {
                 specific one.
               </Text>
             )}
-            <Field.Root disabled={!hasMic || !word}>
+            <Field.Root disabled={!(hasMic || appHears) || !word}>
               <Switch
                 checked={wake.on}
                 onCheckedChange={(e) => wake.setOn(e.checked)}
@@ -106,9 +110,11 @@ export function VoiceStatusBoard() {
                 {word ? `Listen for “${word}”` : "Listen for the wake word"}
               </Switch>
               <Field.HelperText>
-                {word
-                  ? "On this device: its microphone stays on while the page is on the screen, and Home Assistant listens for the word in what it hears. Say it, then what you want, as after a tap on the mic."
-                  : "The voice pipeline has no wake word. Pick one for it in Home Assistant's Voice assistants settings."}
+                {!word
+                  ? "The voice pipeline has no wake word. Pick one for it in Home Assistant's Voice assistants settings."
+                  : appHears
+                    ? "On this device: the Frame14 app keeps the tablet's microphone on, with the screen off as well, and Home Assistant listens for the word in what it hears. The word turns the screen on. Say it, then what you want, as after a tap on the mic."
+                    : "On this device: its microphone stays on while the page is on the screen, and Home Assistant listens for the word in what it hears. Say it, then what you want, as after a tap on the mic."}
               </Field.HelperText>
               {wake.on && word && wake.status !== "off" && (
                 <Text
@@ -116,7 +122,7 @@ export function VoiceStatusBoard() {
                   color={wake.status === "error" ? "fg.error" : "fg.muted"}
                   data-wake-status={wake.status}
                 >
-                  {wakeStatusText(wake, word)}
+                  {wakeStatusText(wake, word, appHears)}
                 </Text>
               )}
             </Field.Root>

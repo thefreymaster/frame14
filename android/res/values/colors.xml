@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind the page while it loads: the dark theme's own page. -->
+    <color name="behind">#09090B</color>
+    <color name="words">#FAFAFA</color>
+    <color name="quiet">#A1A1AA</color>
+    <color name="brand">#18A0FF</color>
+</resources>

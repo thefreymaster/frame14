@@ -83,7 +83,9 @@ A printer, vacuums or TeamTracker sensors left empty take out their page and Hom
 
 - `motion_entity` — optional: a motion sensor that, turning on, puts the frames back on the view they were last sent to.
 - `route_entity` — optional: an `input_select` the add-on writes that view to, whose options are the view names (`home`, `clock`, `photos`, …). A view that isn't one of its options isn't kept.
-- `screen_entity` — optional: the Fully Kiosk integration's **Screen** switch for the frame. With its screen off Fully pauses the page, so with this set the add-on turns the screen on and off through the switch as well.
+- `screen_entity` — optional: the Fully Kiosk integration's **Screen** switch for the frame. With its screen off Fully pauses the page, so with this set the add-on turns the screen on and off through the switch as well. Leave it empty for a tablet that runs the Frame14 app.
+
+An Android tablet on the wall can run the [Frame14 app](https://github.com/thefreymaster/frame14/tree/main/android#readme) in place of Fully Kiosk Browser: it turns the screen on and off for the add-on, sets its brightness, reads the room's light, wakes the screen when its front camera sees movement, and hears the wake word with the screen off. With Home Assistant's MQTT integration set up, the tablet's battery appears there by itself, as a device named **Frame14 tablet**.
 
 ## More
 

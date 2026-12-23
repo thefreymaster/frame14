@@ -16,6 +16,8 @@ const STATES = new Set(["on", "off"]);
 export function clientOf(ua) {
   const agent = typeof ua === "string" ? ua : "";
   if (/^HomeAssistant\//.test(agent)) return "Home Assistant";
+  // android/'s app: its own link's agent, and its page's (0.191.0).
+  if (/\bFrame14App\//.test(agent)) return "the Frame14 app";
   if (/iPhone/.test(agent)) return "an iPhone";
   if (/iPad/.test(agent)) return "an iPad";
   if (/Android/.test(agent)) return /Mobile/.test(agent) ? "an Android phone" : "an Android tablet";
@@ -31,12 +33,15 @@ export function clientOf(ua) {
  * kind of client and its address — so a screen that comes on in the night
  * says what turned it on.
  */
-export function screenAskedLine(state, { at, user, ua, address }) {
+export function screenAskedLine(state, { at, user, ua, address, why }) {
   const time = at.toTimeString().slice(0, 8);
   const who = [user?.email ? `by ${user.email}` : null, `from ${clientOf(ua)}`, address ? `(${address})` : null]
     .filter(Boolean)
     .join(" ");
-  return `[screen] ${time} ${state} asked ${who}`;
+  // Why, in the caller's words (the Frame14 app says what turned the tablet's
+  // screen): a few plain ones, so a line of the log stays the log's.
+  const reason = typeof why === "string" && /^[\w -]{1,40}$/.test(why) ? `: ${why}` : "";
+  return `[screen] ${time} ${state} asked ${who}${reason}`;
 }
 
 /**
@@ -59,6 +64,7 @@ export function screenAskedLine(state, { at, user, ua, address }) {
  *                                       Fully Kiosk integration polls and kept
  *                                       losing — and the Settings page's
  *                                       switch (ScreenBoard).
+ *                                       `?why=` goes into the log's line.
  *   GET /api/screen/brightness/:level — 0 to 255, now and kept: the server
  *                                       sends `brightness` the same way, and
  *                                       the screen comes back to this level
@@ -146,10 +152,11 @@ router.get("/screen/:state", (req, res) => {
   const at = new Date();
   const ua = req.get("user-agent");
   const address = req.get("cf-connecting-ip") ?? req.ip;
+  const { why } = req.query;
   const access = req.app.locals.access;
   void Promise.resolve(access?.enabled ? access.identify(req.headers) : null)
     .catch(() => null)
-    .then((user) => console.log(screenAskedLine(state, { at, user, ua, address })));
+    .then((user) => console.log(screenAskedLine(state, { at, user, ua, address, why })));
   req.app.locals.screen.set(state);
   res.sendStatus(200);
 });

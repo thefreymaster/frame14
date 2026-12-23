@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { Socket } from "node:net";
 import { expect, test, type Page } from "@playwright/test";
 import WebSocket from "ws";
@@ -189,6 +190,39 @@ test("the server compresses every message on the socket, the small ones too", as
     // Uncompressed the wire is the payload and a frame's header each, more
     // than the payload; deflated against each other the states are a fraction.
     expect(wire).toBeLessThan(payload / 2);
+  } finally {
+    ws.close();
+  }
+});
+
+// The wall tablet's battery (0.191.0): the app says it on its own socket, and
+// Home Assistant is told over MQTT with its own publish action.
+test("a tablet's battery report reaches Home Assistant over MQTT", async ({ request, isMobile }) => {
+  test.skip(isMobile, "the server's, not a device's");
+  // New each run: a server that has announced a tablet doesn't again.
+  const id = randomBytes(8).toString("hex");
+  const report = { id, level: 78, charging: false, plugged: true, maker: "TCL", model: "9491G", version: "0.2.0" };
+  const ws = new WebSocket(`${APP_URL.replace(/^http/, "ws")}/socket.io/?EIO=4&transport=websocket`);
+  ws.on("message", (data) => {
+    const text = String(data);
+    if (text.startsWith("0{")) ws.send("40");
+    if (text === "2") ws.send("3");
+    if (text.startsWith("40{")) ws.send(`42${JSON.stringify(["battery_report", report])}`);
+  });
+  const published = async () => {
+    const calls = (await (await request.get(`${STUB_URL}/_stub/calls`)).json()) as {
+      domain: string;
+      service: string;
+      data: { topic?: string; payload?: string; retain?: boolean };
+    }[];
+    return calls.filter((c) => c.domain === "mqtt" && c.data.topic?.includes(id)).map((c) => c.data);
+  };
+  try {
+    await expect.poll(async () => (await published()).length).toBeGreaterThanOrEqual(2);
+    const [config, state] = await published();
+    expect(config).toMatchObject({ topic: `homeassistant/device/frame14_${id}/config`, retain: true });
+    expect(state).toMatchObject({ topic: `frame14/${id}/battery`, retain: false });
+    expect(JSON.parse(state.payload!)).toEqual({ level: 78, charging: false, plugged: true });
   } finally {
     ws.close();
   }

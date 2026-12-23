@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo's house, shape for shape as src/lib/launchImage.ts has it (LOGO): a 512 box on the 72dp a launcher shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.140625"
+        android:scaleY="0.140625"
+        android:translateX="18"
+        android:translateY="18">
+        <path android:fillColor="#A6DAFC" android:pathData="M190 221H322V357H190Z" />
+        <path android:fillColor="#5EBDFC" android:pathData="M188 300L220 279L268 312V360H188Z" />
+        <path android:fillColor="#3AABFC" android:pathData="M188 330L240 296L296 266L324 284V360H188Z" />
+        <path android:fillColor="#087BDD" android:pathData="M188 343L324 270V360H188Z" />
+        <path
+            android:pathData="M199 216H313A14 14 0 0 1 327 230V348A14 14 0 0 1 313 362H199A14 14 0 0 1 185 348V230A14 14 0 0 1 199 216Z"
+            android:strokeWidth="15"
+            android:strokeColor="#FFFFFF" />
+        <path android:fillColor="#FFFFFF" android:pathData="M337 137H361A3 3 0 0 1 364 140V204A3 3 0 0 1 361 207H337A3 3 0 0 1 334 204V140A3 3 0 0 1 337 137Z" />
+        <path
+            android:pathData="M126 236L256 120L386 236"
+            android:strokeWidth="21"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M151 214V374A20 20 0 0 0 171 394H341A20 20 0 0 0 361 374V214"
+            android:strokeWidth="20"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

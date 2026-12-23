@@ -5,8 +5,10 @@ interface Window {
   /**
    * Fully Kiosk Browser's JavaScript interface, on the page while "Enable
    * JavaScript Interface" is on in Fully's Advanced Web Settings — the calls
-   * ScreenListener makes (0.129; brightness 0.131). Absent in any other
-   * browser.
+   * ScreenListener makes (0.129; brightness 0.131). The Frame14 app for
+   * Android (android/, 0.191.0) gives its page the same object, by the same
+   * name: a call the page starts making goes into its Bridge.java too
+   * (androidApp.test). Absent in any other browser.
    */
   fully?: {
     turnScreenOn(): void;
@@ -19,5 +21,11 @@ interface Window {
     getSensorValue?(type: number): number;
     /** The device's sensors, as JSON. */
     getSensorInfo?(): string;
+    /** The Frame14 app's alone: whether it should listen for the wake word. */
+    listenForWakeWord?(on: boolean): void;
+    /** The Frame14 app's alone: the turn it began has left the screen. */
+    voiceOver?(): void;
+    /** The Frame14 app's alone: that turn was tapped away, so drop its run. */
+    cancelVoice?(): void;
   };
 }

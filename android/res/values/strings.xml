@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="version" translatable="false">0.2.1</string>
+    <string name="app_name" translatable="false">Frame14</string>
+    <string name="setup">Frame14 settings</string>
+    <string name="notice_channel">Running</string>
+    <string name="notice">Looking after the screen</string>
+    <string name="admin_why">Frame14 uses this for one thing: turning the screen off.</string>
+    <string name="no_address">Where is Frame14?</string>
+    <string name="no_answer">Frame14 isn\'t answering</string>
+    <string name="status">It answered with an error (%1$d).</string>
+    <string name="bad_tls">Its certificate isn\'t valid.</string>
+    <string name="retry">Try again</string>
+    <string name="no_such_screen">This tablet has no screen for that.</string>
+    <string name="no_launcher">There is no other home app on this tablet.</string>
+</resources>

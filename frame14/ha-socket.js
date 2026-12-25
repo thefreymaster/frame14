@@ -23,8 +23,9 @@ import { printerEntities } from "./printer-entities.js";
 
 // The house's helpers, options since 0.145.0 (`motion_entity`,
 // `route_entity`; hard-coded to the first house's before). Each empty turns
-// its feature off: no wake on motion, no remembered route. (The album was a
-// helper too until 0.162.0; photos.js keeps it now.)
+// its feature off: no wake on motion, and with no route helper the add-on
+// remembers the view itself (lastRoute, below), until it restarts. (The album
+// was a helper too until 0.162.0; photos.js keeps it now.)
 const MOTION_ENTITY = ENTITIES.motion ?? "";
 const ROUTE_ENTITY = ENTITIES.route ?? "";
 const RECONNECT_DELAY_MS = 5_000;
@@ -68,13 +69,13 @@ const FOOTBALL_FINAL_HOLD_MS = 5 * 60 * 1000;
 /**
  * Views that must never be persisted as the "last route".
  *
- * setLastRoute() writes ROUTE_ENTITY, which the motion watcher reads back on
- * wake. Persisting a transient view would strand the frame there long after the
- * reason for showing it is gone — a finished game, a stopped movie, or
- * Halloween (0.128: the page is offered on Oct 30 and 31 only, and a frame
- * woken onto it in November would be stuck there). The watcher also leaves a
- * frame alone while it is on one of these — blank apart, which is what it
- * wakes from — since 0.129.0: see onMotionOn.
+ * setLastRoute() writes ROUTE_ENTITY (or, with none, the add-on's own memory),
+ * which the motion watcher reads back on wake. Persisting a transient view
+ * would strand the frame there long after the reason for showing it is gone —
+ * a finished game, a stopped movie, or Halloween (0.128: the page is offered
+ * on Oct 30 and 31 only, and a frame woken onto it in November would be stuck
+ * there). The watcher also leaves a frame alone while it is on one of these —
+ * blank apart, which is what it wakes from — since 0.129.0: see onMotionOn.
  */
 export const TRANSIENT_VIEWS = new Set([
   "blank",
@@ -523,14 +524,22 @@ export function refreshEntity(entityId) {
 /**
  * The add-on's release notes as Home Assistant has them (`update/release_notes`,
  * the update dialog's command): for a Supervisor add-on its whole CHANGELOG.md
- * as one string, or null. For the server's own id (routes/software.js, which
+ * as one string, or null. Home Assistant answered with that string itself up to
+ * 2026.11; from 2026.12.0 it answers `{ release_notes, messages }`, so this
+ * resolves to the text whichever way it comes (an object whose `release_notes`
+ * isn't a string is null). For the server's own id (routes/software.js, which
  * picks the latest version's section out).
  */
 export function fetchReleaseNotes(entityId) {
   if (typeof entityId !== "string" || !entityId.startsWith("update.")) {
     return Promise.reject(new Error("not an update entity"));
   }
-  return sendCommand("update/release_notes", { entity_id: entityId }, 10_000);
+  return sendCommand("update/release_notes", { entity_id: entityId }, 10_000).then(
+    (answer) => {
+      if (typeof answer === "string") return answer;
+      return typeof answer?.release_notes === "string" ? answer.release_notes : null;
+    },
+  );
 }
 
 export function sendCommand(type, payload, timeoutMs = 15_000) {
@@ -661,8 +670,12 @@ export function forgetPipelineRun(runId) {
   pendingSubscriptions.delete(runId);
 }
 
+// The last view when there is no route helper: kept here, so it is lost with a
+// restart of the add-on, which the helper outlives.
+let lastRoute = "home";
+
 async function getLastRoute() {
-  if (!ROUTE_ENTITY) return "home";
+  if (!ROUTE_ENTITY) return lastRoute;
   try {
     const res = await fetch(`${HA_URL}/api/states/${ROUTE_ENTITY}`, {
       headers: { Authorization: `Bearer ${HA_TOKEN}` },
@@ -691,7 +704,11 @@ export function eventView(data) {
 }
 
 export async function setLastRoute(route) {
-  if (!HA_TOKEN || !ROUTE_ENTITY) return;
+  if (!ROUTE_ENTITY) {
+    lastRoute = route;
+    return;
+  }
+  if (!HA_TOKEN) return;
   try {
     const res = await fetch(
       `${HA_URL}/api/services/input_select/select_option`,
@@ -906,7 +923,9 @@ export function startHaSocket(io, hooks = {}) {
       }
 
       if (msg.type === "auth_invalid") {
-        console.error("[ha-socket] auth failed — check HA_TOKEN");
+        console.error(
+          `[ha-socket] ${HA_URL} refused the token — check ha_token, and that ha_url is Home Assistant's own address`,
+        );
         ws.close();
         return;
       }

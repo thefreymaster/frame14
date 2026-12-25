@@ -44,11 +44,23 @@ describe("featuresOf", () => {
     expect(on({ stocks: undefined })).toEqual([]);
   });
 
-  it("needs both power-now sensors for solar, and either solar or a circuit for Energy", () => {
-    expect(on({ energy: { ...EMPTY.energy, currentProduction: "sensor.p" } })).toEqual([]);
-    expect(on({ energy: { ...EMPTY.energy, currentProduction: "sensor.p", currentConsumption: "sensor.c" } })).toEqual(["energy", "solar"]);
-    // The today sensors alone aren't enough: /api/energy needs the power now.
-    expect(on({ energy: { ...EMPTY.energy, productionToday: "sensor.pt", consumptionToday: "sensor.ct" } })).toEqual([]);
+  it("needs both power-now sensors and a pair of totals for solar, and either solar or a circuit for Energy", () => {
+    const live = { currentProduction: "sensor.p", currentConsumption: "sensor.c" };
+    const today = { productionToday: "sensor.pt", consumptionToday: "sensor.ct" };
+    const lifetime = { lifetimeProduction: "sensor.pl", lifetimeConsumption: "sensor.cl" };
+    const energy = (parts: Record<string, string>) => on({ energy: { ...EMPTY.energy, ...parts } });
+    expect(energy({ currentProduction: "sensor.p" })).toEqual([]);
+    // The live pair alone: /api/energy answers 503 without totals.
+    expect(energy(live)).toEqual([]);
+    expect(energy({ ...live, ...today })).toEqual(["energy", "solar"]);
+    expect(energy({ ...live, ...lifetime })).toEqual(["energy", "solar"]);
+    // Half of each is no pair.
+    expect(energy({ ...live, productionToday: "sensor.pt", lifetimeConsumption: "sensor.cl" })).toEqual([]);
+    expect(energy({ ...live, lifetimeProduction: "sensor.pl", consumptionToday: "sensor.ct" })).toEqual([]);
+    // A pair of totals without the live sensors: nothing to show now.
+    expect(energy(today)).toEqual([]);
+    expect(energy(lifetime)).toEqual([]);
+    expect(energy({ ...today, currentProduction: "sensor.p" })).toEqual([]);
     expect(on({ circuits: { main: "sensor.main", items: [{ name: "Oven", power: "sensor.oven" }] } })).toEqual(["circuits", "energy"]);
     // A main sensor without circuits has no Circuits tab to show.
     expect(on({ circuits: { main: "sensor.main", items: [] } })).toEqual([]);

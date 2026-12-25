@@ -1923,7 +1923,7 @@ export const openApiDocument = {
           homeAssistant: {
             type: "object",
             properties: {
-              host: { type: "string", example: "supervisor" },
+              host: { type: "string", example: "homeassistant:8123" },
               connected: { type: "boolean", example: true },
             },
           },

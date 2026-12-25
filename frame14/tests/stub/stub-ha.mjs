@@ -12,8 +12,12 @@
 //
 // Test-only endpoints, for a test to steer it:
 //   POST /_stub/state    {"entity_id", "state", "attributes"} — set a state
-//   POST /_stub/service  {"delay_ms", "fail": {"light.x": "why"}, "silent": [ids]}
-//                        — slow, refuse, or swallow service calls
+//   POST /_stub/service  {"delay_ms", "fail": {"light.x": "why"}, "silent": [ids],
+//                        "plain_release_notes"}
+//                        — slow, refuse, or swallow service calls; and answer
+//                        update/release_notes the way Home Assistant did up to
+//                        2026.11 (the bare text) instead of 2026.12's
+//                        { release_notes, messages }
 //   POST /_stub/registry {"entity_id", "area_id", "options"} — move an entity
 //                        to an area, or give it options (a vacuum's rooms:
 //                        `{ vacuum: { area_mapping, last_seen_segments } }`)
@@ -699,6 +703,7 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
   let serviceDelayMs = 0;
   let failing = new Map();
   let silent = new Set();
+  let plainReleaseNotes = false;
   const sockets = new Set();
   // The stand-in push service's deliveries (POST /_stub/push/:id).
   let pushes = [];
@@ -1024,6 +1029,7 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
     serviceDelayMs = 0;
     failing = new Map();
     silent = new Set();
+    plainReleaseNotes = false;
     finnhubFresh();
   }
 
@@ -1060,7 +1066,8 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
       if (body.delay_ms != null) serviceDelayMs = Number(body.delay_ms) || 0;
       if (body.fail != null) failing = new Map(Object.entries(body.fail));
       if (body.silent != null) silent = new Set(body.silent);
-      return json(res, 200, { delay_ms: serviceDelayMs, fail: Object.fromEntries(failing), silent: [...silent] });
+      if (body.plain_release_notes != null) plainReleaseNotes = Boolean(body.plain_release_notes);
+      return json(res, 200, { delay_ms: serviceDelayMs, fail: Object.fromEntries(failing), silent: [...silent], plain_release_notes: plainReleaseNotes });
     }
     if (req.method === "POST" && p === "/_stub/state") {
       const { entity_id, state, attributes } = await readBody(req);
@@ -1319,7 +1326,9 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
           // a section for the store's version and one for the installed.
           const s = states.get(msg.entity_id);
           const a = s?.attributes ?? {};
-          return reply(
+          // 2026.12 answers { release_notes, messages }; up to 2026.11 the text.
+          const notes = (text) => reply(plainReleaseNotes ? text : { release_notes: text, messages: [] });
+          return notes(
             s
               ? [
                   "# Changelog",
@@ -1400,9 +1409,10 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
         calls: () => calls,
         /** A trade to Finnhub's subscribed sockets; how many got it. */
         finnhubTrade,
-        /** Steer service calls: `{ delay_ms, fail: { id: why }, silent: [ids] }`. */
-        setServiceBehaviour({ delay_ms = 0, fail = {}, silent: quiet = [] } = {}) {
+        /** Steer service calls: `{ delay_ms, fail: { id: why }, silent: [ids], plain_release_notes }`. */
+        setServiceBehaviour({ delay_ms = 0, fail = {}, silent: quiet = [], plain_release_notes = false } = {}) {
           serviceDelayMs = delay_ms;
+          plainReleaseNotes = plain_release_notes;
           failing = new Map(Object.entries(fail));
           silent = new Set(quiet);
         },

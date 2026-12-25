@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.191.1
+
+- Fixed: the Install prompt on Settings' Software card lists what's new again. Home Assistant 2026.12 hands over an update's notes in a new form, and the list had gone missing.
+- Fixed: a new install can reach Home Assistant with the address it starts with. `ha_url` now starts as `http://homeassistant:8123`. It was `http://supervisor/core`, which turns a long-lived token away, and the setup guide said to keep it. If yours still says `http://supervisor/core`, change it on the add-on's Configuration tab.
+- Fixed: with Watchdog on, Frame14 is no longer restarted every few minutes when another program on the same machine uses port 8099. Home Assistant now goes by a check of the dashboard itself, on the port you set, and restarts the add-on once three checks in a row, a minute apart, get no answer.
+- Fixed: without a `route_entity`, motion now puts the frames back on the view they were last sent to. It used to send them Home every time. The add-on remembers that view until it restarts; a `route_entity` keeps it through a restart, as before.
+- Fixed: the Energy card no longer reads 0% and 0 kWh when only the two live solar sensors are set. The solar views also need a pair of totals, either today's or the lifetime meters', and are left out until they have one. The Documentation and Configuration tabs now say so.
+
 ## 0.191.0
 
 - Added: an Android app for the wall tablet, in place of Fully Kiosk Browser. It shows Frame14 on the whole screen, turns the screen on and off, sets its brightness, reads the room's light, and wakes the screen when the tablet's front camera sees movement. A screen that comes on fades in from black instead of lighting up all at once. It can be the tablet's home app. It is installed on the tablet itself, not through Home Assistant: see [android/README.md](https://github.com/thefreymaster/frame14/blob/main/android/README.md). Fully Kiosk Browser goes on working as before, and no add-on option changed.

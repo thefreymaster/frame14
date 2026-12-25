@@ -1,14 +1,17 @@
 // The Dockerfile's runtime stage copies the server's root files by name, and
 // a root module left off that list kills the add-on at start — on the house's
 // Home Assistant, after the update, with nothing in CI to notice. This walks
-// the static imports from index.js (through routes/ too) and holds every
+// the static imports from index.js (through routes/ too), and from the script
+// the image's HEALTHCHECK runs, which nothing imports, and holds every
 // root-level file reached, and the data files the server opens by path
 // (config.yaml, frame14.json), to that list; and every name in the list to a
-// file that is there.
+// file that is there. The HEALTHCHECK itself is held too, and config.yaml's
+// lack of a `watchdog:` URL.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { parseYaml } from "./helpers/miniYaml.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -30,11 +33,18 @@ function runtimeCopies(dockerfile) {
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s[^;]*?from\s*["'](\.{1,2}\/[^"']+)["']|(?:^|\n)\s*import\s*["'](\.{1,2}\/[^"']+)["']/g;
 const DATA_FILE = /["'](?:\.\/)?([\w-]+\.(?:json|ya?ml))["']/g;
 
-/** Every file reached from index.js by static relative imports, as paths under ROOT. */
-function reached() {
+/** The script the runtime stage's HEALTHCHECK runs, or null without one. */
+function healthcheckScript(dockerfile) {
+  const text = dockerfile.replace(/\\\r?\n/g, " ");
+  const runtime = text.split(/^FROM\s/m).pop();
+  return runtime.match(/^HEALTHCHECK\s.*\bCMD\s*\[\s*"node"\s*,\s*"([^"]+)"\s*\]/m)?.[1] ?? null;
+}
+
+/** Every file reached from the given ones by static relative imports, as paths under ROOT. */
+function reached(roots) {
   const seen = new Set();
   const data = new Set();
-  const queue = ["index.js"];
+  const queue = [...roots];
   while (queue.length) {
     const file = queue.shift();
     if (seen.has(file)) continue;
@@ -63,8 +73,11 @@ function covered(file, sources) {
 }
 
 const dockerfilePath = process.env.FRAME14_DOCKERFILE ?? path.join(ROOT, "Dockerfile");
-const sources = runtimeCopies(fs.readFileSync(dockerfilePath, "utf-8"));
-const { modules, data } = reached();
+const dockerfile = fs.readFileSync(dockerfilePath, "utf-8");
+const sources = runtimeCopies(dockerfile);
+const health = healthcheckScript(dockerfile);
+// The health check's script is nothing's import: the walk starts from it too.
+const { modules, data } = reached(["index.js", ...(health && fs.existsSync(path.join(ROOT, health)) ? [health] : [])]);
 
 describe("the image's files", () => {
   it("finds the server's modules and data files", () => {
@@ -87,5 +100,18 @@ describe("the image's files", () => {
       return !fs.readdirSync(ROOT).some((name) => re.test(name));
     });
     expect(absent).toEqual([]);
+  });
+
+  it("has a HEALTHCHECK that runs a script that is there", () => {
+    expect(health).not.toBeNull();
+    expect(fs.existsSync(path.join(ROOT, health))).toBe(true);
+    expect(modules).toContain(health);
+  });
+
+  it("has no `watchdog:` URL in config.yaml: the image's health check says how it is", () => {
+    // The Supervisor asks such a URL's port on the host's network, where any
+    // program may hold the ingress port, and restarted a healthy add-on.
+    const config = parseYaml(fs.readFileSync(path.join(ROOT, "config.yaml"), "utf-8"));
+    expect(config).not.toHaveProperty("watchdog");
   });
 });

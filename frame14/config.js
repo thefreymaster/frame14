@@ -30,7 +30,7 @@ function get(addonKey, envKey, fallback = "") {
   return process.env[envKey] ?? fallback;
 }
 
-export const HA_URL = get("ha_url", "HA_URL", "http://supervisor/core");
+export const HA_URL = get("ha_url", "HA_URL", "http://homeassistant:8123");
 export const HA_TOKEN = get("ha_token", "HA_TOKEN", "");
 // export const HA_TOKEN = process.env.HA_TOKEN ?? "";
 export const PLEX_URL = get("plex_url", "PLEX_URL", "").replace(/\/+$/, "");

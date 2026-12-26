@@ -20,6 +20,11 @@ async function withConfig(page: Page, change: (config: Config) => void) {
   });
 }
 
+// A test can end while a page it just opened is still asking for the config:
+// the response goes with the context, and the handler's error then fails a
+// test that had passed.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const noSolar = (c: Config) => {
   c.energy = { currentProduction: "", currentConsumption: "", productionToday: "", consumptionToday: "" };
 };
@@ -121,6 +126,34 @@ test.describe("a feature without its entities", () => {
     await splashGone(page);
     await expect(page.locator('[data-card="climate"]')).toBeVisible();
     await expect(page.locator('[data-card="energy"]')).toHaveCount(0);
+  });
+
+  test("Energy with the live sensors alone, no totals and no circuits: no card, no page", async ({ page }) => {
+    // /api/energy answers 503 without a pair of totals, so the card would read
+    // 0% and 0 kWh: the feature is left out instead.
+    await withConfig(page, (c) => {
+      c.energy = {
+        currentProduction: c.energy.currentProduction,
+        currentConsumption: c.energy.currentConsumption,
+        productionToday: "",
+        consumptionToday: "",
+        lifetimeProduction: "",
+        lifetimeConsumption: "",
+      };
+      noCircuits(c);
+    });
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      const path = new URL(r.url()).pathname;
+      if (/^\/api\/(energy|circuits)/.test(path)) asked.push(path);
+    });
+    await page.goto("/home");
+    await splashGone(page);
+    await expect(page.locator('[data-card="climate"]')).toBeVisible();
+    await expect(page.locator('[data-card="energy"]')).toHaveCount(0);
+    await page.goto("/energy");
+    await expect(page).toHaveURL(/\/home$/);
+    expect(asked).toEqual([]);
   });
 
   test("Energy with solar alone: no Circuits tab on the page or in the Home card's detail", async ({ page }) => {

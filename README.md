@@ -67,7 +67,7 @@ A new install starts with nothing of anyone's house: every option is empty but `
 
 | Option | Description | Default |
 |---|---|---|
-| `ha_url` | Home Assistant's URL | `http://supervisor/core` |
+| `ha_url` | Home Assistant's address. The default works as it is; change it only if Home Assistant uses another port or serves https itself, to the address you open it at | `http://homeassistant:8123` |
 | `ha_token` | A long-lived access token (Profile → Security). An administrator's: the Software card's *Check for updates* asks the Supervisor to reload the store | |
 | `port` | The port the dashboard listens on | `4000` |
 | `web_ui_url` | Where **Open Web UI** and the sidebar entry send the browser — the add-on's address as your devices reach it, e.g. `http://192.168.1.10:4000`. Ingress only redirects there | `http://192.0.2.10:4000`, a placeholder |
@@ -84,7 +84,7 @@ A new install starts with nothing of anyone's house: every option is empty but `
 | `assist_pipeline_id` | Optional: the Assist pipeline the mic, the wake word and the Chat page run; empty uses Home Assistant's preferred one. The wake word is the pipeline's own, set in Home Assistant's Voice assistants settings | |
 | `assist_speaker` | Optional: a `media_player` that also speaks the reply | |
 
-The photos come through **Home Assistant's Immich integration** (Settings → Devices & services → Add integration → Immich), signed in with `ha_token`: the add-on has no Immich address or key of its own. An album's id is the last part of its address in Immich (`…/albums/<id>`). Home Assistant lists up to 2,000 photos of an album, newest first; videos are left out. `ha_url` has to be Home Assistant's own address (such as `http://homeassistant.local:8123`), because the pictures come from Home Assistant's `/immich` path rather than its API.
+The photos come through **Home Assistant's Immich integration** (Settings → Devices & services → Add integration → Immich), signed in with `ha_token`: the add-on has no Immich address or key of its own. An album's id is the last part of its address in Immich (`…/albums/<id>`). Home Assistant lists up to 2,000 photos of an album, newest first; videos are left out. `ha_url` has to be Home Assistant's own address, as it is by default, because the pictures come from Home Assistant's `/immich` path rather than its API.
 
 ### Weather
 
@@ -117,15 +117,15 @@ Each left empty takes its page and Home card out: no lights, light areas or scen
 |---|---|---|
 | `energy_current_production` | Live solar production | `sensor.envoy_xxx_current_power_production` |
 | `energy_current_consumption` | Live consumption | `sensor.envoy_xxx_current_power_consumption` |
-| `energy_production_today` | Today's production total | `sensor.envoy_xxx_energy_production_today` |
-| `energy_consumption_today` | Today's consumption total | `sensor.envoy_xxx_energy_consumption_today` |
-| `energy_lifetime_production` | Optional: the lifetime production meter — today's total is taken from it, which is steadier than an inverter's own "today" sensor | `sensor.envoy_xxx_lifetime_energy_production` |
-| `energy_lifetime_consumption` | Optional: the lifetime consumption meter | `sensor.envoy_xxx_lifetime_energy_consumption` |
+| `energy_production_today` | Today's production total. Needed unless both lifetime meters are set | `sensor.envoy_xxx_energy_production_today` |
+| `energy_consumption_today` | Today's consumption total. Needed unless both lifetime meters are set | `sensor.envoy_xxx_energy_consumption_today` |
+| `energy_lifetime_production` | The lifetime production meter. With both lifetime meters set, today's total is taken from them, which is steadier than an inverter's own "today" sensor. They can stand in for today's pair once Home Assistant has a day of their history | `sensor.envoy_xxx_lifetime_energy_production` |
+| `energy_lifetime_consumption` | The lifetime consumption meter. Set both or neither | `sensor.envoy_xxx_lifetime_energy_consumption` |
 | `circuit_main_entity` | The whole-house power sensor, for the Circuits tab | `sensor.vueenergymonitor_power_minute_average` |
 | `circuit_balance_entity` | Optional: the unmonitored balance | `sensor.balance_power_minute_average` |
 | `circuit_entities` | The circuits, a `name` and a `power` sensor each | see below |
 
-Without both power-now sensors (`energy_current_production` and `energy_current_consumption`) the Home Energy card and the Energy page's Now card and Solar tab are left out; without `circuit_entities`, the Circuits tab. With neither, there's no Energy page.
+The solar views — the Home Energy card, and the Energy page's Now card and Solar tab — need both power-now sensors (`energy_current_production` and `energy_current_consumption`) and a pair of totals: today's two, or the two lifetime meters. Without them they are left out, as the Circuits tab is without `circuit_entities`. With neither, there's no Energy page.
 
 ### Devices and cameras
 
@@ -157,7 +157,7 @@ A tap on a ticker's card opens its drawer — from the right on a desktop, from 
 | Option | Description | Example |
 |---|---|---|
 | `motion_entity` | Optional: a motion sensor that, turning on, puts the frames back on the view they were last sent to | `binary_sensor.kitchen_motion_sensor_motion` |
-| `route_entity` | Optional: an `input_select` the add-on writes that view to, whose options are the view names (`home`, `clock`, `photos`, …). A view that isn't one of its options isn't kept — add `stocks`, `energy` and so on for the ones motion should bring back | `input_select.frame14_route` |
+| `route_entity` | Optional: an `input_select` that keeps that view through a restart of the add-on, whose options are the view names (`home`, `clock`, `photos`, …). A view that isn't one of its options isn't kept — add `stocks`, `energy` and so on for the ones motion should bring back. Empty: the add-on remembers the view itself, until it restarts | `input_select.frame14_route` |
 
 ### The frames' screen
 
@@ -253,7 +253,7 @@ Light names and icons are derived from entity IDs — `light.kitchen_main_lights
 
 ## Home Assistant automation (motion)
 
-`frame14/ha-automation.yaml` is a reference automation: it calls `GET /api/change/:view` to switch the frames' view when motion is detected or times out. The add-on's own motion watcher also puts the frames back on the view they were last sent to (`route_entity`) when the `motion_entity` sensor trips — unless they are on a game, a movie poster or the Halloween page, which stay up until they end on their own.
+`frame14/ha-automation.yaml` is a reference automation: it calls `GET /api/change/:view` to switch the frames' view when motion is detected or times out. The add-on's own motion watcher also puts the frames back on the view they were last sent to when the `motion_entity` sensor trips — unless they are on a game, a movie poster or the Halloween page, which stay up until they end on their own. With no `route_entity` the add-on remembers that view itself, until it restarts; the helper keeps it through a restart.
 
 The frames' screen can be turned off and on the same way, with `GET /api/screen/off` and `GET /api/screen/on`. An Android tablet can carry that out in two ways: the [Frame14 app](android/README.md) (0.191.0), made for it, which also wakes the screen when its front camera sees movement or somebody says the wake word, and needs nothing set in the add-on; or Fully Kiosk Browser, through Fully's JavaScript interface, over the frame's own connection to the add-on. In Fully, turn on **Enable JavaScript Interface** (Settings › Advanced Web Settings) and **Prevent Device from Sleep while Screen Off** (Settings › Power). With the screen off, though, Fully's web view pauses the page — Fully's own documentation: "you likely can't keep your website 'alive' once the screen is off" — so a page whose screen is dark may never hear `on`. Set `screen_entity` to the Fully Kiosk integration's Screen switch and the add-on turns the screen through it too: Fully's Remote Admin, which keeps running while the page sleeps (0.185.0). Then, in `configuration.yaml`:
 

@@ -9,8 +9,10 @@
 # Assistant pointed at an address nothing answers on, as it will be here),
 # mounts it at /data/options.json, and checks that the server comes up and
 # stays up: GET /api says ok and config.yaml's version, the page and one of
-# its hashed files are served (the dist/ copy), the ingress port the
-# Supervisor's watchdog polls answers, and /api/entities answers.
+# its hashed files are served (the dist/ copy), the ingress port answers (it
+# opens only once the options file has been read), /api/entities answers, and
+# the image's own health check goes healthy, which is what the Supervisor's
+# Watchdog restarts a container by.
 #
 # On a push to main, once that passes, "Publish" builds the image natively for
 # each architecture config.yaml lists — amd64 on ubuntu-latest, aarch64 on
@@ -113,7 +115,7 @@ jobs:
           JSON
           jq empty "$options"
           # The app's port and the ingress port (config.yaml's ingress_port),
-          # which the Supervisor's watchdog polls.
+          # which Home Assistant's sidebar opens.
           docker run --detach --name "$CONTAINER" \
             --volume "$options:/data/options.json:ro" \
             --publish 127.0.0.1:4000:4000 \
@@ -137,6 +139,33 @@ jobs:
             sleep 1
           done
           echo "::error::The server didn't answer on port 4000 within a minute"
+          exit 1
+
+      - name: Wait for the image's own health check
+        run: |
+          set -euo pipefail
+          # Docker runs the Dockerfile's HEALTHCHECK; the Supervisor's
+          # Watchdog restarts a container that goes unhealthy. An image with
+          # no HEALTHCHECK has no .State.Health, which fails the read below.
+          # Up to 90 seconds, a second at a time.
+          for attempt in $(seq 1 90); do
+            if ! status=$(docker inspect --format '{{.State.Health.Status}}' "$CONTAINER"); then
+              echo "::error::The image has no health check (no HEALTHCHECK in the Dockerfile)"
+              exit 1
+            fi
+            if [ "$status" = "healthy" ]; then
+              echo "The health check said healthy after ${attempt} tries"
+              exit 0
+            fi
+            if [ "$status" = "unhealthy" ]; then
+              echo "::error::The image's health check says unhealthy"
+              docker inspect --format '{{json .State.Health}}' "$CONTAINER"
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "::error::The image's health check wasn't healthy within 90 seconds"
+          docker inspect --format '{{json .State.Health}}' "$CONTAINER"
           exit 1
 
       - name: Check what it serves
@@ -180,7 +209,8 @@ jobs:
             exit 1
           fi
 
-          # GET / on the ingress port: the watchdog's own request.
+          # GET / on the ingress port. It opens only once the options file has
+          # been read, so a 200 here proves that.
           status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8099/ || true)
           echo "GET / on the ingress port: $status"
           if [ "$status" != "200" ]; then

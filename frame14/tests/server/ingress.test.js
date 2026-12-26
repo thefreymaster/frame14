@@ -1,8 +1,7 @@
 // routes/ingress.js, served alone on ingress_port (8099). It answers every
-// request with the page that sends the tab on to web_ui_url — and the add-on's
-// watchdog depends on it: config.yaml's `watchdog: "http://[HOST]:[PORT:8099]/"`
-// has the Supervisor ask GET / on this port and restart the add-on after two
-// answers that aren't under 300. A 200 here is the add-on being up.
+// request with the page that sends the tab on to web_ui_url — Home Assistant's
+// sidebar entry and its Open Web UI button open it, so it must always be a 200
+// page, whatever path the ingress proxy adds.
 import express from "express";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
@@ -18,7 +17,7 @@ const app = express();
 app.use(ingressRouter);
 
 describe("the ingress port", () => {
-  it("answers GET / with a 200 page, as the watchdog needs", async () => {
+  it("answers GET / with a 200 page, as the sidebar and Open Web UI need", async () => {
     const res = await request(app).get("/");
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/text\/html/);

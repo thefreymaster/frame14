@@ -8,8 +8,10 @@ import type { EntitiesConfig } from "../hooks/useEntitiesConfig";
  * and Settings' Navigation row, a remote's Views tile, its Home card, its
  * page (RequireFeature sends a visit home) and its queries.
  *
- * - `solar`: both power-now sensors (what /api/energy needs); `circuits`: a
- *   monitored circuit; `energy`, the Energy page: either.
+ * - `solar`: both power-now sensors and a pair of totals, today's two or the
+ *   two lifetime meters (all of what /api/energy needs, which answers 503
+ *   without any of them); `circuits`: a monitored circuit; `energy`, the
+ *   Energy page: either.
  * - `lights`: a configured light or switch, a light area, or a scene (the
  *   Lights page holds the scenes, 0.165.0).
  * - `cameras`: the Cameras page has something — a camera, the printer's, or
@@ -70,8 +72,15 @@ const some = (list: readonly unknown[] | undefined) => (list?.length ?? 0) > 0;
 
 export function featuresOf(config: EntitiesConfig | undefined): Features {
   if (!config) return FEATURES_UNTIL_LOADED;
+  const e = config.energy;
+  // What /api/energy (routes/energy.js) answers without a 503 for: the live
+  // pair and either whole pair of totals. One lifetime meter beside the other
+  // quantity's today sensor is no pair.
   const solar = Boolean(
-    config.energy?.currentProduction && config.energy?.currentConsumption,
+    e?.currentProduction &&
+      e?.currentConsumption &&
+      ((e.lifetimeProduction && e.lifetimeConsumption) ||
+        (e.productionToday && e.consumptionToday)),
   );
   const circuits = some(config.circuits?.items);
   const printer = Boolean(config.printer);

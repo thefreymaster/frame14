@@ -535,8 +535,14 @@ describe("the rest", () => {
     expect(ha.refreshEntity(STUB.addonUpdate)).toBe(true);
     expect(ha.refreshEntity("not an id")).toBe(false);
     await expect(ha.reloadAddonStore()).resolves.toEqual({});
+  });
+
+  it("fetchReleaseNotes gives the changelog's text whether Home Assistant answers with the object (2026.12) or the bare text (up to 2026.11)", async () => {
     // The stub's changelog, whole, as the Supervisor's release notes (0.136).
-    await expect(ha.fetchReleaseNotes(STUB.addonUpdate)).resolves.toMatch(/^# Changelog\n/);
+    const now = await ha.fetchReleaseNotes(STUB.addonUpdate);
+    expect(now).toMatch(/^# Changelog\n/);
+    stub.setServiceBehaviour({ plain_release_notes: true });
+    await expect(ha.fetchReleaseNotes(STUB.addonUpdate)).resolves.toBe(now);
     await expect(ha.fetchReleaseNotes("light.x")).rejects.toThrow(/update entity/);
   });
 });

@@ -2,11 +2,11 @@
 // add-on that is nothing of anyone's house (1.0.0): no entity id and no
 // Immich album, every entity option empty — a feature without its entities is
 // left out everywhere — and only the generic values kept (Home Assistant's
-// address through the Supervisor, the port, a documentation-range web_ui_url,
+// address, the port, a documentation-range web_ui_url,
 // the example tickers). Until 0.190.0 they were the author's own house.
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseYaml } from "./helpers/miniYaml.js";
 
 const manifest = parseYaml(
@@ -53,5 +53,39 @@ describe("config.yaml's defaults", () => {
       else if (value === "" && !/\?$|^password$/.test(String(type))) wrong.push(`${name}: empty but ${type}`);
     }
     expect(wrong).toEqual([]);
+  });
+});
+
+const HA_ADDRESS = "http://homeassistant:8123";
+
+describe("the ha_url a new install starts with", () => {
+  it("is Home Assistant's own address, not the Supervisor's proxy (which refuses a long-lived token)", () => {
+    expect(manifest.options.ha_url).toBe(HA_ADDRESS);
+    expect(new URL(manifest.options.ha_url).hostname).not.toBe("supervisor");
+  });
+
+  describe("in config.js", () => {
+    afterEach(() => {
+      vi.doUnmock("dotenv");
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    });
+
+    it("is the fallback when neither the option nor the environment sets one", async () => {
+      vi.resetModules();
+      // A developer's own .env must not answer.
+      vi.doMock("dotenv", () => ({ config: () => ({}) }));
+      vi.stubEnv("HA_URL", undefined);
+      const config = await import("../../config.js");
+      expect(config.HA_URL).toBe(HA_ADDRESS);
+    });
+  });
+
+  it("is what DOCS.md, the README and the Configuration tab's text name, none of them recommending supervisor/core", () => {
+    for (const file of ["../../DOCS.md", "../../../README.md", "../../translations/en.yaml"]) {
+      const text = fs.readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf-8");
+      expect(text, file).toContain(HA_ADDRESS);
+      expect(text, file).not.toContain("supervisor/core");
+    }
   });
 });

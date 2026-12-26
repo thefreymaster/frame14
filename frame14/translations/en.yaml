@@ -1,7 +1,7 @@
 configuration:
   ha_url:
     name: "Home Assistant URL"
-    description: "Home Assistant's address. Keep http://supervisor/core, unless you show Immich photos: then use Home Assistant's own address (such as http://homeassistant.local:8123), since the pictures come from its /immich path."
+    description: "Home Assistant's address. http://homeassistant:8123 works as it is; change it only if Home Assistant uses another port or serves https itself, to the address you open it at (such as https://home.example.com:8123)."
   ha_token:
     name: "Long-lived access token"
     description: "An administrator's long-lived access token (Profile → Security). It stays on the add-on and is never sent to a browser."
@@ -65,22 +65,22 @@ configuration:
         description: "The label to show for it."
   energy_current_production:
     name: "Solar production now"
-    description: "The live solar production sensor. With the live consumption sensor, it brings the Home energy card and the Energy page's Now card and Solar tab."
+    description: "The live solar production sensor. The solar views (the Home energy card, the Energy page's Now card and Solar tab) need both live sensors and a pair of totals: today's two, or the two lifetime meters."
   energy_current_consumption:
     name: "Consumption now"
-    description: "The live consumption sensor."
+    description: "The live consumption sensor. The solar views need it too."
   energy_production_today:
     name: "Production today"
-    description: "Today's production total."
+    description: "Today's production total. Needed, with today's consumption total, unless both lifetime meters are set."
   energy_consumption_today:
     name: "Consumption today"
-    description: "Today's consumption total."
+    description: "Today's consumption total. Needed, with today's production total, unless both lifetime meters are set."
   energy_lifetime_production:
     name: "Lifetime production"
-    description: "Optional: the lifetime production meter. Today's total is taken from it, which is steadier than an inverter's own today sensor."
+    description: "The lifetime production meter. With both lifetime meters set, today's total is taken from them, which is steadier than an inverter's own today sensor. They can stand in for today's pair once Home Assistant has a day of their history."
   energy_lifetime_consumption:
     name: "Lifetime consumption"
-    description: "Optional: the lifetime consumption meter."
+    description: "The lifetime consumption meter. Set both lifetime meters or neither."
   circuit_main_entity:
     name: "Whole-house power"
     description: "The whole-house power sensor, for the Energy page's Circuits tab."
@@ -126,7 +126,7 @@ configuration:
     description: "Optional: a motion sensor that, turning on, puts the frames back on the view they were last sent to."
   route_entity:
     name: "Last view helper"
-    description: "Optional: an input_select the add-on writes the frames' view to, whose options are the view names (home, clock, photos, …)."
+    description: "Optional: an input_select that keeps that view through a restart of the add-on. Its options are the view names (home, clock, photos, …). Empty: the add-on remembers the view itself, until it restarts."
   screen_entity:
     name: "Frame screen switch"
     description: "Optional: the Fully Kiosk integration's Screen switch for the frame, so the add-on can turn the screen on and off while Fully has the page paused. Leave it empty for a tablet that runs the Frame14 app."

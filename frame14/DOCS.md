@@ -5,7 +5,7 @@ Frame14 turns a wall-mounted tablet into your home's display and your phone into
 ## First setup
 
 1. **Make a token.** In Home Assistant, open your profile, then **Security**, and create a long-lived access token. Use an administrator's: the Software card's *Check for updates* asks the Supervisor to reload the store. Paste it into `ha_token`. It stays on the add-on and is never sent to a browser.
-2. **Check `ha_url`.** `http://supervisor/core` works as it is. If you show Immich photos, set it to Home Assistant's own address instead (such as `http://homeassistant.local:8123`), because the pictures come from Home Assistant's `/immich` path rather than its API.
+2. **Check `ha_url`.** `http://homeassistant:8123` works as it is. Change it only if Home Assistant uses another port or serves https itself: set it to the address you open Home Assistant at, such as `https://home.example.com:8123`.
 3. **Set `web_ui_url`** to the address your devices reach the add-on at, such as `http://192.168.1.10:4000`. **Open Web UI** and the sidebar entry send the browser there; the value it starts with is a placeholder.
 4. **Add the entities you want on screen** (below). A new install starts with every entity option empty, and a feature whose options are empty is left out — its nav entry, its Home card, its page and a remote's view of it. Lists are easiest to edit in YAML mode.
 5. Turn on **Start on boot** and **Watchdog** (the Supervisor then restarts the add-on if it stops answering), and **Start** the add-on.
@@ -18,7 +18,7 @@ Frame14 needs Home Assistant 2026.3 or newer.
 
 ### Connection
 
-- `ha_url` — Home Assistant's address. Default `http://supervisor/core`.
+- `ha_url` — Home Assistant's address. Default `http://homeassistant:8123`.
 - `ha_token` — the long-lived access token.
 - `port` — the port the dashboard listens on. Default `4000`.
 - `web_ui_url` — where **Open Web UI** and the sidebar entry send the browser.
@@ -54,13 +54,13 @@ Each left empty takes its page and Home card out: no lights, light areas or scen
 ### Energy
 
 - `energy_current_production`, `energy_current_consumption` — live solar production and consumption.
-- `energy_production_today`, `energy_consumption_today` — today's totals.
-- `energy_lifetime_production`, `energy_lifetime_consumption` — optional lifetime meters; today's total is then taken from them, which is steadier than an inverter's own "today" sensor.
+- `energy_production_today`, `energy_consumption_today` — today's totals. Needed unless both lifetime meters are set.
+- `energy_lifetime_production`, `energy_lifetime_consumption` — the lifetime meters, both or neither. Today's total is then taken from them, which is steadier than an inverter's own "today" sensor. They can stand in for today's pair once Home Assistant has a day of their history.
 - `circuit_main_entity` — the whole-house power sensor, for the Circuits tab.
 - `circuit_balance_entity` — optional: the unmonitored balance.
 - `circuit_entities` — the circuits, a `name` and a `power` sensor each.
 
-Without both power-now sensors, the Home Energy card and the Energy page's Now card and Solar tab are left out; without `circuit_entities`, the Circuits tab. With neither, there is no Energy page.
+The solar views — the Home Energy card, and the Energy page's Now card and Solar tab — need both power-now sensors and a pair of totals: today's two, or the two lifetime meters. Without them they are left out, as the Circuits tab is without `circuit_entities`. With neither, there is no Energy page.
 
 ### Devices and cameras
 
@@ -82,7 +82,7 @@ A printer, vacuums or TeamTracker sensors left empty take out their page and Hom
 ### The frames' motion wake-up and screen
 
 - `motion_entity` — optional: a motion sensor that, turning on, puts the frames back on the view they were last sent to.
-- `route_entity` — optional: an `input_select` the add-on writes that view to, whose options are the view names (`home`, `clock`, `photos`, …). A view that isn't one of its options isn't kept.
+- `route_entity` — optional: an `input_select` that keeps that view through a restart of the add-on, whose options are the view names (`home`, `clock`, `photos`, …). A view that isn't one of its options isn't kept. Empty: the add-on remembers the view itself, until it restarts.
 - `screen_entity` — optional: the Fully Kiosk integration's **Screen** switch for the frame. With its screen off Fully pauses the page, so with this set the add-on turns the screen on and off through the switch as well. Leave it empty for a tablet that runs the Frame14 app.
 
 An Android tablet on the wall can run the [Frame14 app](https://github.com/thefreymaster/frame14/tree/main/android#readme) in place of Fully Kiosk Browser: it turns the screen on and off for the add-on, sets its brightness, reads the room's light, wakes the screen when its front camera sees movement, and hears the wake word with the screen off. With Home Assistant's MQTT integration set up, the tablet's battery appears there by itself, as a device named **Frame14 tablet**.

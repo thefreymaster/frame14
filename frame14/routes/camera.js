@@ -102,7 +102,7 @@ const HLS_QUERY_KEYS = ["_HLS_msn", "_HLS_part"];
  * which works for an RTSP camera whose stills don't (a Generic camera with no
  * still image URL). HA answers with /api/hls/<token>/master_playlist.m3u8;
  * the browser gets the same path under this add-on's proxy below, because it
- * can't reach ha_url (normally http://supervisor/core).
+ * can't reach ha_url (normally http://homeassistant:8123).
  */
 router.get("/hls", async (req, res) => {
   const entityId = pickCamera(req, res);

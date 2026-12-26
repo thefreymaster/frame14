@@ -224,7 +224,8 @@ test.describe("the Embossed theme's buttons", () => {
         const face = split(getComputedStyle(node, "::before").boxShadow);
         return { inside: [...own.filter((l) => l.includes("inset")), ...face], outside: own.filter((l) => !l.includes("inset")) };
       });
-    const tile = lightTile(page, "Floor Lamp");
+    // By its attribute, as in press.spec: held past 600 ms, its drawer opens.
+    const tile = page.locator('[data-light-entry][aria-label^="Floor Lamp: "]');
     for (const el of [allOff, tile]) {
       await el.scrollIntoViewIfNeeded();
       const atRest = await worn(el);

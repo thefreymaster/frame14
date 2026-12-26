@@ -39,7 +39,9 @@ test.describe("a press", () => {
   test("a tile goes in under the pointer, shaded, and comes back when it lifts", async ({ page }) => {
     await page.goto("/lights");
     await splashGone(page);
-    const tile = lightTile(page, "Floor Lamp");
+    // By its attribute: on a slow machine these checks outlast the hold's
+    // 600 ms, the light's drawer opens, and a role can't see the page under it.
+    const tile = page.locator('[data-light-entry][aria-label^="Floor Lamp: "]');
     await expect(tile).toBeVisible();
     expect(await scaleOf(tile)).toBe("none");
     expect((await shade(tile)).opacity).toBe("0");
@@ -61,7 +63,7 @@ test.describe("a press", () => {
     await expect.poll(() => scaleOf(tile)).toBe("none");
     await expect.poll(async () => (await shade(tile)).opacity).toBe("0");
     // The pointer left before it lifted: nothing was switched.
-    await expect(tile).toHaveAccessibleName("Floor Lamp: Off");
+    await expect(tile).toHaveAttribute("aria-label", "Floor Lamp: Off");
   });
 
   test("a button goes in further than a tile, and a nav entry without a shade", async ({ page }) => {

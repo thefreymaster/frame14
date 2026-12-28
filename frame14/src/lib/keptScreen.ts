@@ -177,7 +177,8 @@ export function keptHtml(root: Element): string {
  * Whether the page is one to keep right now: Home, drawn, with nothing over
  * it and nothing half done — a drawer open, the board being arranged, a tile
  * waiting on its light, or the launch's own layers still up would all be
- * kept as they are, and shown so at the next launch.
+ * kept as they are, and shown so at the next launch. Nor with a weather alert
+ * on it: an old warning is worse than none.
  */
 function keepable(root: HTMLElement): boolean {
   const html = document.documentElement;
@@ -187,6 +188,7 @@ function keepable(root: HTMLElement): boolean {
     html.dataset.splash === undefined &&
     !document.getElementById("kept-screen")?.childElementCount &&
     root.querySelector(".home-card") != null &&
+    root.querySelector("[data-weather-alert]") == null &&
     root.querySelector('[aria-busy="true"]') == null &&
     root.querySelector(".home-board[data-editing]") == null &&
     document.querySelector('[data-scope="dialog"][data-state="open"]') == null

@@ -303,7 +303,10 @@ test("a card dragged while arranging stays where it was dropped, through Done an
   test.skip(isMobile, "a phone's one column has no sideways drag");
   await page.goto("/home");
   const slots = page.locator("[data-card]");
-  await expect(slots.first()).toBeVisible();
+  // The first card showing: the weather alerts' slot is above it, empty on a
+  // day with none.
+  const shown = page.locator("[data-card]:visible");
+  await expect(shown.first()).toBeVisible();
   // The mouse, unlike a click, doesn't wait for the launch splash to leave.
   await splashGone(page);
   const order = () => slots.evaluateAll((els) => els.filter((el) => (el as HTMLElement).offsetHeight > 0).map((el) => el.getAttribute("data-card")));
@@ -333,11 +336,14 @@ test("a card dragged while arranging stays where it was dropped, through Done an
   const picker = a.getByRole("radiogroup", { name: / width$/ });
   await expect(picker).toHaveCSS("border-radius", corner);
   await expect(picker.locator("xpath=..")).toHaveCSS("border-radius", corner);
-  // One drag: the first card onto the second, in one move.
+  // One drag: the first card onto the second, in one move. Both are measured
+  // again: arranging puts the stand-ins on the board, the weather alerts' at
+  // its top, so every card has moved down.
+  const held = (await a.boundingBox())!;
   const bb = (await b.boundingBox())!;
-  await page.mouse.move(ab.x + ab.width / 2, ab.y + 40);
+  await page.mouse.move(held.x + held.width / 2, held.y + 40);
   await page.mouse.down();
-  await page.mouse.move(ab.x + ab.width / 2 + 10, ab.y + 40);
+  await page.mouse.move(held.x + held.width / 2 + 10, held.y + 40);
   await page.mouse.move(bb.x + bb.width / 2, bb.y + 40, { steps: 3 });
   await page.waitForTimeout(150);
   await page.mouse.up();
@@ -349,7 +355,7 @@ test("a card dragged while arranging stays where it was dropped, through Done an
   await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
   expect(await placed()).toEqual([second, first, ...before.slice(2)]);
   await page.reload();
-  await expect(slots.first()).toBeVisible();
+  await expect(shown.first()).toBeVisible();
   await expect.poll(placed).toEqual([second, first, ...before.slice(2)]);
   // Back as it was, for the specs after this one.
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("home-layout:")) localStorage.removeItem(k); });

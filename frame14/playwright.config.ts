@@ -75,6 +75,11 @@ const serversFor = (slot: number): WebServer[] => [
         backoffMax: 2000,
         fresh: 1000,
       }),
+      // Severe weather alerts (0.192.0): the stub is the National Weather
+      // Service too, asked twice a second.
+      WEATHER_ALERTS: "true",
+      FRAME14_WEATHER_ALERTS_URL: `${stubUrl(slot)}/_stub/nws`,
+      FRAME14_WEATHER_ALERTS_TIMINGS: JSON.stringify({ poll: 500 }),
       PLEX_URL: "",
       PLEX_TOKEN: "",
       WEB_UI_URL: "",

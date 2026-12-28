@@ -1,0 +1,61 @@
+{
+  "highWind": {
+    "id": "urn:oid:2.49.0.1.840.0.stub.highwind",
+    "event": "High Wind Warning",
+    "severity": "Severe",
+    "status": "Actual",
+    "messageType": "Alert",
+    "onsetHours": -1,
+    "endsHours": 6,
+    "headline": "High Wind Warning issued by NWS Upton NY",
+    "description": "* WHAT...West winds 30 to 40 mph with gusts up to 65 mph\nexpected.\n\n* WHERE...New York City.\n\n* WHEN...Until this evening.\n\n* IMPACTS...Damaging winds will blow down trees and power lines.\nWidespread power outages are expected. Travel will be difficult,\nespecially for high profile vehicles.",
+    "instruction": "People should avoid being outside in forested areas and around\ntrees and branches. If possible, remain in the lower levels of your\nhome during the windstorm, and avoid windows.",
+    "senderName": "NWS Upton NY",
+    "areaDesc": "New York (Manhattan)",
+    "parameters": { "NWSheadline": ["HIGH WIND WARNING IN EFFECT UNTIL THIS EVENING"] }
+  },
+  "winterWatch": {
+    "id": "urn:oid:2.49.0.1.840.0.stub.winterwatch",
+    "event": "Winter Storm Watch",
+    "severity": "Severe",
+    "status": "Actual",
+    "messageType": "Alert",
+    "onsetHours": 20,
+    "endsHours": 44,
+    "headline": "Winter Storm Watch issued by NWS Upton NY",
+    "description": "* WHAT...Heavy snow possible. Total snow accumulations between 6\nand 10 inches.\n\n* WHERE...New York City and the lower Hudson Valley.\n\n* WHEN...From tomorrow morning through the following day.\n\n* IMPACTS...Travel could be very difficult.",
+    "instruction": "Monitor the latest forecasts for updates on this situation.",
+    "senderName": "NWS Upton NY",
+    "areaDesc": "New York (Manhattan)",
+    "parameters": { "NWSheadline": ["WINTER STORM WATCH IN EFFECT"] }
+  },
+  "flood": {
+    "id": "urn:oid:2.49.0.1.840.0.stub.flood",
+    "event": "Flood Warning",
+    "severity": "Severe",
+    "status": "Actual",
+    "messageType": "Update",
+    "onsetHours": -3,
+    "endsHours": 30,
+    "headline": "Flood Warning issued by NWS Upton NY",
+    "description": "* WHAT...Minor flooding is occurring and minor flooding is forecast.\n\n* WHERE...Passaic River at Little Falls.\n\n* WHEN...Until further notice.\n\n* ADDITIONAL DETAILS...\n- At 7.5 feet, flooding of low-lying streets begins.\n- Flood stage is 7.0 feet.",
+    "instruction": "Turn around, don't drown when encountering flooded roads.",
+    "senderName": "NWS Upton NY",
+    "areaDesc": "Passaic, NJ",
+    "parameters": { "NWSheadline": ["FLOOD WARNING REMAINS IN EFFECT"] }
+  },
+  "tornado": {
+    "id": "urn:oid:2.49.0.1.840.0.stub.tornado",
+    "event": "Tornado Warning",
+    "severity": "Extreme",
+    "status": "Actual",
+    "messageType": "Alert",
+    "onsetHours": 0,
+    "endsHours": 1,
+    "headline": "Tornado Warning issued by NWS Upton NY",
+    "description": "The National Weather Service in Upton has issued a\n\n* Tornado Warning for...\nNew York County.\n\n* At this time, a severe thunderstorm capable of producing a tornado\nwas located over Newark, moving east at 30 mph.\n\n  HAZARD...Tornado and quarter size hail.\n\n  SOURCE...Radar indicated rotation.\n\n  IMPACT...Flying debris will be dangerous to those caught without\n  shelter. Mobile homes will be damaged or destroyed.",
+    "instruction": "TAKE COVER NOW! Move to a basement or an interior room on the lowest\nfloor of a sturdy building. Avoid windows.",
+    "senderName": "NWS Upton NY",
+    "areaDesc": "New York, NY"
+  }
+}

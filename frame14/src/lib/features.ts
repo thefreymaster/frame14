@@ -24,6 +24,8 @@ import type { EntitiesConfig } from "../hooks/useEntitiesConfig";
  *   card.
  * - `stocks`: a ticker in `stock_tickers` and a `finnhub_api_key` (0.179.0) —
  *   the server sends the tickers only with the key, so a ticker is enough.
+ * - `weatherAlerts`: the `weather_alerts` option is on (0.192.0) — Home's
+ *   severe weather card.
  */
 export type Feature =
   | "lights"
@@ -40,15 +42,17 @@ export type Feature =
   | "photos"
   | "unraid"
   | "account"
-  | "stocks";
+  | "stocks"
+  | "weatherAlerts";
 
 export type Features = Record<Feature, boolean>;
 
 /**
  * Before the config has loaded (a first launch: it's persisted after), every
- * feature counts as set up but Unraid, the account and Stocks — a page that
- * has one can't flicker it out and back — and those arrive instead, as most
- * installs have none of them (Stocks needs a key of its own).
+ * feature counts as set up but Unraid, the account, Stocks and the weather
+ * alerts — a page that has one can't flicker it out and back — and those
+ * arrive instead, as most installs have none of them (Stocks needs a key of
+ * its own, the alerts are off until turned on).
  */
 export const FEATURES_UNTIL_LOADED: Features = {
   lights: true,
@@ -66,6 +70,7 @@ export const FEATURES_UNTIL_LOADED: Features = {
   unraid: false,
   account: false,
   stocks: false,
+  weatherAlerts: false,
 };
 
 const some = (list: readonly unknown[] | undefined) => (list?.length ?? 0) > 0;
@@ -103,5 +108,6 @@ export function featuresOf(config: EntitiesConfig | undefined): Features {
     unraid: some(config.unraid),
     account: config.account === true,
     stocks: some(config.stocks),
+    weatherAlerts: config.weatherAlerts === true,
   };
 }

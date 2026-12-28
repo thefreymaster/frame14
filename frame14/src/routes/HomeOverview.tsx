@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Box } from "@chakra-ui/react";
 import { IoCloudOfflineOutline } from "react-icons/io5";
 import { useHomeData } from "../hooks/useHomeData";
@@ -11,6 +11,8 @@ import { FanSection } from "../components/FanSection";
 import { HomeLightsSection } from "../components/HomeLightsSection";
 import { RadarSection } from "../components/RadarSection";
 import { HomeHeader } from "../components/HomeHeader";
+import { WeatherAlertsCard } from "../components/WeatherAlertsCard";
+import { useWeatherAlerts } from "../hooks/useWeatherAlerts";
 import { HomeWeatherCard } from "../components/HomeWeatherCard";
 import { HomeForecastCard } from "../components/HomeForecastCard";
 import { useDesktop } from "../hooks/useDesktop";
@@ -70,8 +72,13 @@ export function HomeOverview() {
   // every card that is ready render straight away.
   const { data, isError, loading } = useHomeData();
   // On a first load the launch splash waits for them all, so the board
-  // arrives whole.
-  useReleaseSplash(!Object.values(loading).some(Boolean));
+  // arrives whole — an alert at its top included. A launch with no logo to
+  // hand over from ("pending") doesn't wait for the alerts: they are never
+  // kept between launches, so it would hold the page on the network every
+  // time, where the rest of the board is there from the last visit.
+  const { loading: alertsLoading } = useWeatherAlerts();
+  const [pending] = useState(() => document.documentElement.dataset.splash === "pending");
+  useReleaseSplash((pending || !alertsLoading) && !Object.values(loading).some(Boolean));
   const columns = useHomeColumns();
   const desktop = useDesktop();
   const features = useFeatures();
@@ -118,6 +125,7 @@ export function HomeOverview() {
   // out here isn't on the board. Without weather the frame's header keeps
   // its date and clock; a phone's and a desktop's are the weather alone.
   const cards: Partial<Record<HomeCardId, React.ReactNode>> = {
+    weatherAlerts: features.weatherAlerts ? <WeatherAlertsCard /> : undefined,
     header: features.weather || frameHeader ? header : undefined,
     teamTracker: features.football ? <TeamTracker /> : undefined,
     radar: features.weather ? (

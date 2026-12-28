@@ -157,6 +157,48 @@ export const openApiDocument = {
         },
       },
     },
+    "/api/weather/alerts": {
+      get: {
+        tags: ["Weather"],
+        operationId: "getWeatherAlerts",
+        summary: "The home's severe weather alerts",
+        description:
+          "The US National Weather Service's active alerts for Home Assistant's location, asked by the add-on once a minute: those of `Severe` or `Extreme` severity that haven't ended, extreme first, then warnings before watches, then the earlier start. Answered from memory. A page hears each change over Socket.IO (`weather_alerts`, the same shape). Texts are the service's own, stripped of control characters and capped. Never cached.",
+        responses: {
+          200: {
+            description: "The alerts; an empty list when there are none.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    alerts: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          id: { type: "string" },
+                          event: { type: "string", example: "Tornado Warning" },
+                          severity: { type: "string", enum: ["severe", "extreme"] },
+                          kind: { type: "string", enum: ["warning", "watch"] },
+                          onset: { type: "string", format: "date-time", nullable: true },
+                          ends: { type: "string", format: "date-time", nullable: true, description: "Null: until further notice." },
+                          summary: { type: "string", nullable: true },
+                          description: { type: "string" },
+                          instruction: { type: "string", nullable: true },
+                          sender: { type: "string", nullable: true, example: "NWS Upton NY" },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          404: { description: "`weather_alerts` is off." },
+        },
+      },
+    },
     "/api/stocks": {
       get: {
         tags: ["Stocks"],
@@ -381,7 +423,7 @@ export const openApiDocument = {
         operationId: "getEntities",
         summary: "The entity configuration, with the lights by room",
         description:
-          "The entity ids the add-on is configured with (options.json, or frame14.json outside the add-on). `lights` is the explicit light_entities list grown by every light in the configured light_areas, and `rooms` groups the lights and switches by Home Assistant area — the configured areas first, then any other area a light is in — each with the configured `cameras` in it (0.144: a camera's full screen carries its room's lights). `unraid` (0.151.0) is every server Home Assistant's Unraid integration has, found in the registries by unique id: its CPU and memory sensors, its containers (each one's switch, read for its state and Docker's status — the page is read only and the server won't switch it — and its CPU and memory sensors while those are enabled) and its VMs (each one's switch, read the same way), for the Unraid page. Until the registries have been read, `lights` is the explicit list and `rooms` and `unraid` are empty. `stocks` (0.179.0) is the Stocks page's tickers — empty without a `finnhub_api_key`. `vacuumRooms` (0.182.0) is each vacuum's rooms to clean. Pushed again over Socket.IO (\"entities\") when any of them change.",
+          "The entity ids the add-on is configured with (options.json, or frame14.json outside the add-on). `lights` is the explicit light_entities list grown by every light in the configured light_areas, and `rooms` groups the lights and switches by Home Assistant area — the configured areas first, then any other area a light is in — each with the configured `cameras` in it (0.144: a camera's full screen carries its room's lights). `unraid` (0.151.0) is every server Home Assistant's Unraid integration has, found in the registries by unique id: its CPU and memory sensors, its containers (each one's switch, read for its state and Docker's status — the page is read only and the server won't switch it — and its CPU and memory sensors while those are enabled) and its VMs (each one's switch, read the same way), for the Unraid page. Until the registries have been read, `lights` is the explicit list and `rooms` and `unraid` are empty. `stocks` (0.179.0) is the Stocks page's tickers — empty without a `finnhub_api_key`. `vacuumRooms` (0.182.0) is each vacuum's rooms to clean. `weatherAlerts` (0.192.0) is whether severe weather alerts are turned on. Pushed again over Socket.IO (\"entities\") when any of them change.",
         responses: {
           200: {
             description: "The entity configuration.",
@@ -423,6 +465,7 @@ export const openApiDocument = {
                       example: { "vacuum.roborock_q5_pro": [{ id: "kitchen", name: "Kitchen", map: "First Floor" }] },
                     },
                     fans: { type: "array", items: { type: "string" } },
+                    weatherAlerts: { type: "boolean", description: "Whether `weather_alerts` is turned on." },
                     stocks: {
                       type: "array",
                       description: "The Stocks page's tickers (`stock_tickers`), uppercased; empty without a `finnhub_api_key`.",

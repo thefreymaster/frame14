@@ -20,6 +20,7 @@
  */
 
 export const HOME_CARD_IDS = [
+  "weatherAlerts",
   "header",
   "teamTracker",
   "radar",
@@ -49,6 +50,10 @@ export const HOME_CARDS: Record<
   HomeCardId,
   { label: string; hiddenHint?: string }
 > = {
+  weatherAlerts: {
+    label: "Weather alerts",
+    hiddenHint: "Shows during a severe weather alert",
+  },
   header: { label: "Time & weather" },
   teamTracker: { label: "Football", hiddenHint: "Shows around game day" },
   radar: { label: "Rain radar", hiddenHint: "Shows while it's raining" },
@@ -125,9 +130,11 @@ export const HOME_WIDTHS: Record<HomeGrid, { span: number; label: string }[]> =
 // clock, the game and the active-only cards across the top and bottom, climate
 // beside a rail of energy and calendar; in landscape two equal columns. The
 // Lights card (0.143, active-only too: it shows while a light is on) goes
-// with the printer's and the vacuum's.
+// with the printer's and the vacuum's. The severe weather alerts (0.192.0),
+// there only while there is one, go across the very top.
 const DEFAULTS: Record<HomeGrid, HomeLayout> = {
   2: [
+    { id: "weatherAlerts", span: 2 },
     { id: "header", span: 2 },
     { id: "teamTracker", span: 2 },
     { id: "climate", span: 1 },
@@ -140,6 +147,7 @@ const DEFAULTS: Record<HomeGrid, HomeLayout> = {
     { id: "fan", span: 2 },
   ],
   4: [
+    { id: "weatherAlerts", span: 4 },
     { id: "header", span: 2 },
     { id: "climate", span: 2 },
     { id: "teamTracker", span: 2 },
@@ -172,7 +180,9 @@ export function defaultHomeLayout(grid: HomeGrid): HomeLayout {
  * Trusts nothing it reads back: unknown ids and duplicates are dropped, a width
  * is clamped to the grid, a card is hidden only by an explicit `true`, and any
  * card missing from the saved layout — one added in a later version, say — is
- * appended at its default width rather than vanishing.
+ * appended at its default width rather than vanishing. The weather alerts are
+ * put first instead (0.192.0, the user: "at the very top"): at the foot of a
+ * board arranged before them, a warning would go unseen.
  */
 function normalize(grid: HomeGrid, saved: unknown): HomeLayout {
   const fallback = defaultHomeLayout(grid);
@@ -193,7 +203,9 @@ function normalize(grid: HomeGrid, saved: unknown): HomeLayout {
     });
   }
   for (const card of fallback) {
-    if (!seen.has(card.id)) layout.push(card);
+    if (seen.has(card.id)) continue;
+    if (card.id === "weatherAlerts") layout.unshift(card);
+    else layout.push(card);
   }
   return layout;
 }

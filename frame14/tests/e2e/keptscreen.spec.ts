@@ -505,5 +505,5 @@ test("a kept-screen launch whose data hasn't come by the deadline is shown still
   await expect(kept(page).locator("> *")).toHaveCount(0);
   await expect(page.locator("#splash")).toHaveCount(0);
   // The page, with what it has.
-  await expect(page.locator("#root .home-card").first()).toBeVisible();
+  await expect(page.locator("#root .home-card:visible").first()).toBeVisible();
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.192.0
+
+- Added: severe weather alerts. While the US National Weather Service has a warning or watch of severe or extreme level for your home, Home shows it across the very top, red for a warning and orange for a watch, and a tap opens it in full with what to do. It is always shown whole, whatever else is on the board, and goes when the alert ends. Lesser advisories and statements are left out.
+- Added: the add-on option `weather_alerts`, off until you turn it on. US only. With it on, the add-on sends your home's location, as Home Assistant has it (rounded to about 100 meters), to weather.gov once a minute. No key or account is needed.
+- Changed: a Home you have rearranged shows the alerts first. You can move or hide them like any card.
+
 ## 0.191.1
 
 - Fixed: the Install prompt on Settings' Software card lists what's new again. Home Assistant 2026.12 hands over an update's notes in a new form, and the list had gone missing.

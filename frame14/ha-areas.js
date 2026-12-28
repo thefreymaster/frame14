@@ -28,6 +28,7 @@
 // each vacuum's own registry entry — the list leaves out the options its
 // rooms are kept in — so a mapping changed in Home Assistant reaches the
 // pages with the registry event that says so.
+import { WEATHER_ALERTS } from "./config.js";
 import { ENTITIES } from "./entities.js";
 import { PHOTOS_ENABLED } from "./photos.js";
 import { ACCESS_ENABLED } from "./access.js";
@@ -58,8 +59,9 @@ export function vacuumAreaIds(vacuumId) {
  * (`cloudflare_access_team`), for Settings to show its Account card,
  * `unraid` (0.151.0) the Unraid servers and their containers, `stocks`
  * (0.179.0) the Stocks page's tickers — none without a `finnhub_api_key`, so
- * the pages leave Stocks out —, and `vacuumRooms` (0.182.0) each configured
- * vacuum's rooms, the areas Home Assistant has matched to its segments.
+ * the pages leave Stocks out —, `vacuumRooms` (0.182.0) each configured
+ * vacuum's rooms, the areas Home Assistant has matched to its segments, and
+ * `weatherAlerts` (0.192.0) whether `weather_alerts` is turned on.
  */
 export function entitiesPayload() {
   return {
@@ -71,6 +73,7 @@ export function entitiesPayload() {
     unraid,
     stocks: STOCKS_ENABLED ? ENTITIES.stocks : [],
     vacuumRooms,
+    weatherAlerts: WEATHER_ALERTS,
   };
 }
 

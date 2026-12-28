@@ -74,6 +74,12 @@ The solar views — the Home Energy card, and the Energy page's Now card and Sol
 
 A printer, vacuums or TeamTracker sensors left empty take out their page and Home card.
 
+### Severe weather alerts
+
+- `weather_alerts` — shows an alert across the top of Home while the US National Weather Service has a severe or extreme one (a warning or a watch) for your home. Off until turned on. US only. No key is needed.
+
+With it on, the add-on reads your home's latitude and longitude from Home Assistant and sends them, rounded to three decimals, to `api.weather.gov` once a minute. With it off, nothing is asked. Advisories and statements are left out. It is there only while the alert is in force; tap it for the full text and what to do. It is not a replacement for a weather radio or your phone's emergency alerts: it shows only while the add-on can reach the service and the screen is on.
+
 ### Stocks
 
 - `stock_tickers` — the Stocks page's tickers, in order: US stocks and ETFs as Finnhub writes them, up to 50. Starts as SPY, QQQ and DIA.

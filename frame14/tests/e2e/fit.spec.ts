@@ -54,7 +54,7 @@ test.describe("the fitted Home", () => {
     test.skip(!isMobile, "the phone project's");
     await page.goto("/home");
     await splashGone(page);
-    await expect(page.locator(".home-card").first()).toBeVisible();
+    await expect(page.locator(".home-card:visible").first()).toBeVisible();
     const state = await board(page);
     expect(state.fits).toBe(false);
     expect(state.scrolls).toBe(true);

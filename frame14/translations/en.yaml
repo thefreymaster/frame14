@@ -32,6 +32,9 @@ configuration:
   finnhub_api_key:
     name: "Finnhub API key"
     description: "A Finnhub API key (the free one is enough) for the Stocks page. Empty: no Stocks page."
+  weather_alerts:
+    name: "Severe weather alerts"
+    description: "An alert across the top of Home while the US National Weather Service has a severe or extreme one for Home Assistant's location. US only. Turning it on sends the home's location to weather.gov. Off until turned on."
   weather_entity:
     name: "Weather"
     description: "The weather entity for the current conditions. Empty: no Weather page or Home weather card."

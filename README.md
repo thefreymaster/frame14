@@ -29,6 +29,7 @@ Frame14 turns a wall-mounted tablet into the house's display and a phone into it
 - **Weather** — conditions and advisories, the moon's phase, hourly and daily forecasts, the radar.
 - **Printer, Vacuum, Cameras, Calendar** — a Bambu Lab printer with its camera and job, Roborock vacuums with their maps, every camera live — and full screen, with its room's lights at hand — and a two-week agenda.
 - **Unraid** — with Home Assistant's Unraid integration, the server's CPU, memory and temperature, and the status of every Docker container and VM. Read only. Found in Home Assistant; nothing to configure.
+- **Severe weather alerts** — US only, and off until turned on: while the National Weather Service has a severe or extreme warning or watch for your home, Home shows it across the top, and a tap opens it in full.
 - **Stocks** — the prices of the tickers you list, from [Finnhub](https://finnhub.io) with a free API key: trade by trade while the market is open, with the day's change and range; a tap on a ticker opens its company, key numbers, analysts' ratings and news. No Home Assistant integration needed.
 - **Chat** — type to the assistant the mic talks to, the conversation agent of your Assist pipeline (a local model, say), and read its reply as it is written; a follow-up goes on with the conversation. From the chat button in the header on any page, or its own page. Nothing to configure.
 - **Speed test** — how fast the device in your hand, or on the wall, reaches the add-on: ping, download and upload over the Wi-Fi and LAN (or the tunnel from outside), measured on demand. Nothing to configure.
@@ -140,6 +141,14 @@ The solar views — the Home Energy card, and the Energy page's Now card and Sol
 | `calendar_exclude` | Optional: calendars to leave off the Home card and the Calendar page | `- calendar.radarr` |
 
 A printer, vacuums or TeamTracker sensors left empty take out their page and Home card; the Cameras page is there with a camera, the printer or a vacuum's map.
+
+### Severe weather alerts
+
+| Option | Description | Example |
+|---|---|---|
+| `weather_alerts` | `true` to show an alert across the top of Home while the US National Weather Service has a `Severe` or `Extreme` one for your home. US only. Sends the home's location to weather.gov. Off by default | `true` |
+
+The add-on asks `api.weather.gov` once a minute, for the latitude and longitude Home Assistant has, rounded to three decimals. No key or account is needed. Advisories and statements are left out. An alert goes at its end, even while the service can't be reached. Don't rely on it in place of a weather radio or your phone's emergency alerts.
 
 ### Stocks
 
@@ -397,6 +406,7 @@ Frame14 has no login of its own: anything that reaches its port can use it. Keep
 - **Another website can't use it through your browser.** A browser's request from another site, or another app on the same domain, is refused, socket and routes alike (0.151.0). Home Assistant's `rest_command` calls still work.
 - **It can say who is who, behind Cloudflare Access.** Access signs people in before a request ever reaches the add-on, and adds a signed token saying who they are. With `cloudflare_access_team` set, the add-on checks that token against your team's keys and Settings' **Account** card shows who is signed in and on what kind of device (0.168.0). A device can be given an alias there — "Office MacBook" for a row that could only say Mac — with the edit button at the row's end; the add-on keeps it, so every signed-in device shows the same one (0.173.0). Anyone Access signed in can set an alias on any row; nobody else can. This names people; it doesn't lock anything: a device on your own network isn't asked who it is, sees no Account card and no names, and works as before.
 - **The Finnhub key stays on the add-on.** `finnhub_api_key` is used by the server alone, and the add-on asks Finnhub — the one outside service it calls for this — only for the tickers in `stock_tickers`, only while a page is showing Stocks; a page never names an address, and no ticker but one of those (0.179.0). What Finnhub sends for a ticker's drawer (0.180.0) is shown as text: the add-on passes on a headline's link only if it is `https`, and a logo only from Finnhub's own static hosts — which the browser loads directly, without saying which page asked.
+- **Your location leaves the house only for weather alerts, and only if you turn them on.** With `weather_alerts` on, the add-on sends Home Assistant's latitude and longitude, rounded to three decimals, to the US National Weather Service (`api.weather.gov`) once a minute, naming no one (0.192.0). What comes back is shown as text, never as links. Off, the default, nothing is sent.
 - **Notifications go only to browsers' push services.** A device's subscription is taken only when its address is Google's, Apple's, Mozilla's or Microsoft's push service, so the add-on never posts to an address a page chose (0.160.0). What is sent comes from Home Assistant's `frame14_notify` event, not from a request to the add-on.
 - **A camera's picture comes only from Home Assistant.** A notification's `camera` must be a camera entity and a clip's `media` a path under Home Assistant's `/media/` view; the add-on fetches them with its token, keeps only pictures and videos, and serves them under ids of its own (0.178.0).
 - **It only shows the albums you listed.** A photo is served only when it is in one of `immich_album_ids`, and the add-on fetches it from Home Assistant with its token (0.162.0).
@@ -426,7 +436,7 @@ cd frame14
 npm install
 ```
 
-Copy `.env.example` to `.env` and fill in your values (for the Stocks page, `FINNHUB_API_KEY`: a second free key, not the add-on's, or the two take turns on Finnhub's live stream). `frame14.json` in `frame14/` holds the entity config outside the add-on (the options above, camel-cased; the motion, route and screen helpers are `motion`, `route` and `screen`, `immich_album_ids` is `albums`, and `stock_tickers` is `stocks`):
+Copy `.env.example` to `.env` and fill in your values (for the Stocks page, `FINNHUB_API_KEY`: a second free key, not the add-on's, or the two take turns on Finnhub's live stream). `frame14.json` in `frame14/` holds the entity config outside the add-on (the options above, camel-cased; the motion, route and screen helpers are `motion`, `route` and `screen`, `immich_album_ids` is `albums`, and `stock_tickers` is `stocks`; `weather_alerts` is `WEATHER_ALERTS=true` in `.env`):
 
 ```json
 {

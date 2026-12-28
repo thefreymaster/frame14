@@ -1,7 +1,7 @@
 import { Card, HStack, Icon, Square } from "@chakra-ui/react";
 import { MdDragIndicator, MdOutlineLightbulb } from "react-icons/md";
 import { HOME_CARDS, type HomeCardId } from "../lib/homeLayout";
-import { IoCalendarOutline, IoFlash, IoPartlySunnyOutline, IoRainyOutline, IoThermometerOutline, IoTrophyOutline } from "react-icons/io5";
+import { IoCalendarOutline, IoFlash, IoPartlySunnyOutline, IoRainyOutline, IoThermometerOutline, IoTrophyOutline, IoWarningOutline } from "react-icons/io5";
 import { PiFan } from "react-icons/pi";
 import { TbVacuumCleaner } from "react-icons/tb";
 import { type IconType } from "react-icons";
@@ -9,6 +9,7 @@ import { Printer3dOutlineIcon } from "../lib/printerIcons";
 
 // The stand-in's icon: the card's own (0.127, every titled card has one).
 const CARD_ICON: Record<HomeCardId, IconType> = {
+  weatherAlerts: IoWarningOutline,
   header: IoPartlySunnyOutline,
   teamTracker: IoTrophyOutline,
   radar: IoRainyOutline,

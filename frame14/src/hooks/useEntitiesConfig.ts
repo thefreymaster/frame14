@@ -95,6 +95,11 @@ export interface EntitiesConfig {
    */
   stocks?: string[];
   /**
+   * Whether severe weather alerts are turned on (`weather_alerts`, 0.192.0).
+   * Absent from a config restored from before it: off.
+   */
+  weatherAlerts?: boolean;
+  /**
    * Each configured vacuum's rooms (0.182.0, vacuum-rooms.js): the Home
    * Assistant areas its entity settings match to its segments, by the
    * vacuum's entity id. None until areas are matched; absent from a config

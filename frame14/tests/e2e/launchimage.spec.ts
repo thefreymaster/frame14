@@ -255,7 +255,7 @@ test("in the Home Screen app a launch with a kept screen shows that, not the log
   expect(await page.evaluate(() => localStorage.getItem("kept-screen") !== null)).toBe(true);
   await page.route(APP_CHUNK, () => {});
   await page.goto("/", { waitUntil: "commit" });
-  await expect(page.locator("#kept-screen .home-card").first()).toBeVisible();
+  await expect(page.locator("#kept-screen .home-card:visible").first()).toBeVisible();
   await expect(page.locator("#splash")).toBeHidden();
   await expect(page.locator("html")).not.toHaveAttribute("data-splash-logo");
 });

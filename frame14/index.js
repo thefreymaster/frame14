@@ -20,7 +20,7 @@ process.on("unhandledRejection", (reason) => {
   process.exit(1);
 });
 
-import { INGRESS_PORT, PORT, REPO_URL, VERSION } from "./config.js";
+import { INGRESS_PORT, PORT, REPO_URL, VERSION, WEATHER_ALERTS } from "./config.js";
 import { allowSocket, refuseCrossSite } from "./origin-guard.js";
 import { lightsConfig, refreshLightAreas, scheduleLightAreasRefresh, vacuumAreaIds } from "./ha-areas.js";
 import {
@@ -44,9 +44,11 @@ import { calledBy, startPeople } from "./people.js";
 import { startTablets } from "./tablet.js";
 import { ENTITIES } from "./entities.js";
 import { STOCKS_ENABLED, STOCKS_ROOM, startStocks } from "./stocks.js";
+import { startWeatherAlerts } from "./weather-alerts.js";
 import healthRouter from "./routes/health.js";
 import docsRouter from "./routes/docs.js";
 import weatherRouter from "./routes/weather.js";
+import weatherAlertsRouter from "./routes/weather-alerts.js";
 import iconsRouter from "./routes/icons.js";
 import photosRouter from "./routes/photos.js";
 import viewsRouter, { changeView } from "./routes/views.js";
@@ -150,6 +152,9 @@ const tablets = startTablets({ publish: publishMqtt, version: VERSION, repoUrl: 
 // on /stocks; none without a key and a ticker.
 const stocks = STOCKS_ENABLED ? startStocks({ io, tickers: ENTITIES.stocks }) : null;
 app.locals.stocks = stocks;
+// Severe weather alerts (weather-alerts.js, 0.192.0): none unless turned on.
+const weatherAlerts = WEATHER_ALERTS ? startWeatherAlerts({ io }) : null;
+app.locals.weatherAlerts = weatherAlerts;
 io.currentView = "clock";
 // The panels' theme and palette, kept across restarts (theme.js).
 const theme = startTheme();
@@ -169,6 +174,8 @@ io.on("connection", (socket) => {
   socket.emit("nav_visibility", io.navVisible);
   socket.emit("photos_shown", photosShown());
   socket.emit("screen_state", screen.state());
+  // A page that was away catches up on the alerts it missed.
+  if (weatherAlerts) socket.emit("weather_alerts", weatherAlerts.snapshot());
 
   // Who this is, when Access signed them in — read off the handshake without
   // holding it up (the first token of a start fetches the team's keys). The
@@ -385,6 +392,7 @@ app.use(
 app.use("/api", refuseCrossSite);
 app.use("/api", healthRouter);
 app.use("/api/docs", docsRouter);
+app.use("/api/weather/alerts", weatherAlertsRouter);
 app.use("/api/weather", weatherRouter);
 app.use("/api/icon", iconsRouter);
 app.use("/api/photos", photosRouter);

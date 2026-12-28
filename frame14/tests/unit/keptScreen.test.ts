@@ -156,6 +156,7 @@ describe("keeping the screen", () => {
     ["a kept screen still over the page", () => void (document.getElementById("kept-screen")!.innerHTML = "<div></div>")],
     ["a tile waiting on its light", () => document.querySelector("[data-light-entry]")!.setAttribute("aria-busy", "true")],
     ["the board being arranged", () => void (document.getElementById("root")!.innerHTML = '<div class="home-board" data-editing="true"><div class="home-card"></div></div>')],
+    ["a weather alert on Home: an old warning is worse than none", () => void (document.getElementById("root")!.innerHTML = '<div class="home-card"><div data-weather-alert="Flood Warning"></div></div>')],
     ["a drawer open over the page", () => document.body.insertAdjacentHTML("beforeend", '<div data-scope="dialog" data-state="open"></div>')],
   ])("doesn't keep %s", (_what, arrange) => {
     const sheet = page();

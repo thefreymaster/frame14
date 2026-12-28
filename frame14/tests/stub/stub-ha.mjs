@@ -71,6 +71,13 @@
 //                        "<text>" heard, the lights turned on (a local
 //                        intent: the server's success chime, no speech) —
 //                        at the text runs' pace; 404 with nobody listening
+// The home's location (GET /api/config) and a stand-in National Weather
+// Service (0.192.0; FRAME14_WEATHER_ALERTS_URL names it), with no alerts
+// until a test sets some:
+//   GET  /_stub/nws/alerts/active?point= — a FeatureCollection of them (400
+//                        without a point, as NWS refuses a bad one)
+//   POST /_stub/nws      {"alerts": [properties]} — set them
+//                        (nws-samples.json has some of real shape)
 //   POST /_stub/reset    — every state, registry and behaviour as at start
 //                        (the Finnhub socket's clients dropped too)
 import crypto from "node:crypto";
@@ -707,6 +714,8 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
   const sockets = new Set();
   // The stand-in push service's deliveries (POST /_stub/push/:id).
   let pushes = [];
+  // The stand-in National Weather Service's alerts (POST /_stub/nws).
+  let nwsAlerts = [];
   // The service calls made since the last reset (0.182.0: /_stub/calls).
   let calls = [];
   // The voice pipeline run from its text (0.183.0, the chat): a made-up agent
@@ -1007,6 +1016,7 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
     }
   }
   function reset() {
+    nwsAlerts = [];
     pushes = [];
     calls = [];
     assistRuns = [];
@@ -1151,6 +1161,27 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
           detail.news.map(({ agoMinutes, ...item }) => ({ ...item, datetime: now - agoMinutes * 60 })),
         );
       }
+    }
+    if (req.method === "GET" && p === "/api/config") {
+      if (!req.headers.authorization) return json(res, 401, { message: "stub: no auth" });
+      return json(res, 200, { latitude: 40.713, longitude: -74.006, location_name: "Home" });
+    }
+    if (req.method === "POST" && p === "/_stub/nws") {
+      nwsAlerts = (await readBody(req)).alerts ?? [];
+      return json(res, 200, { ok: true });
+    }
+    if (req.method === "GET" && p === "/_stub/nws/alerts/active") {
+      if (!url.searchParams.get("point")) {
+        res.writeHead(400, { "content-type": "application/problem+json" });
+        return res.end(JSON.stringify({ title: "Bad Request", detail: "stub: no point" }));
+      }
+      res.writeHead(200, { "content-type": "application/geo+json" });
+      return res.end(
+        JSON.stringify({
+          type: "FeatureCollection",
+          features: nwsAlerts.map((properties) => ({ type: "Feature", id: properties.id, properties })),
+        }),
+      );
     }
     if (req.method === "POST" && p === "/_stub/reset") {
       reset();

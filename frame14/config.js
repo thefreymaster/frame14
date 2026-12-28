@@ -87,6 +87,12 @@ export const FINNHUB_API_KEY = String(
   get("finnhub_api_key", "FINNHUB_API_KEY", "") ?? "",
 ).trim();
 
+// Severe weather alerts (0.192.0, weather-alerts.js): asked of the US National
+// Weather Service for Home Assistant's location. Off unless turned on, as that
+// sends the location to weather.gov.
+export const WEATHER_ALERTS =
+  String(get("weather_alerts", "WEATHER_ALERTS", false)) === "true";
+
 // The port Home Assistant's ingress proxies to (config.yaml's ingress_port).
 // Only the add-on listens on it; 0 in local dev.
 export const INGRESS_PORT = options

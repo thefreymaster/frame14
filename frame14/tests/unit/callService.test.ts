@@ -95,11 +95,17 @@ describe("callService", () => {
 });
 
 describe("the other calls", () => {
+  it("climate: a refusal is passed on (0.193.0)", async () => {
+    const result = callClimateService("climate.x", "set_hvac_mode", { hvac_mode: "off" });
+    lastAck()(null, { ok: false, error: "Not now" });
+    await expect(result).resolves.toEqual({ ok: false, error: "Not now" });
+  });
+
   it("climate: mode, temperature, fan mode", () => {
     callClimateService("climate.x", "set_hvac_mode", { hvac_mode: "heat" });
     callClimateService("climate.x", "set_temperature", { temperature: 70 });
     callClimateService("climate.x", "set_fan_mode", { fan_mode: "auto" });
-    expect(fake.emit.mock.calls.map((c) => c[1])).toEqual([
+    expect(fake.timedEmit.mock.calls.map((c) => c[1])).toEqual([
       { domain: "climate", service: "set_hvac_mode", entity_id: "climate.x", hvac_mode: "heat" },
       { domain: "climate", service: "set_temperature", entity_id: "climate.x", temperature: 70 },
       { domain: "climate", service: "set_fan_mode", entity_id: "climate.x", fan_mode: "auto" },
@@ -148,16 +154,14 @@ describe("a call as the page comes back from the background (0.185.1)", () => {
     // The answer is in (or a fresh connection asked for): they go, in order.
     checking.out = false;
     checking.waiting.splice(0).forEach((send) => send());
-    expect(fake.timedEmit).toHaveBeenCalledWith(
-      "entity:call",
+    expect(fake.timedEmit.mock.calls.map((c) => c[1])).toEqual([
       { domain: "light", service: "turn_on", entity_id: "light.kitchen" },
-      expect.any(Function),
-    );
-    expect(fake.emit.mock.calls.map((c) => c[1])).toEqual([
       { domain: "climate", service: "set_temperature", entity_id: "climate.x", temperature: 70 },
+    ]);
+    expect(fake.emit.mock.calls.map((c) => c[1])).toEqual([
       { domain: "button", service: "press", entity_id: "button.x" },
     ]);
-    lastAck()(null, { ok: true });
+    (fake.timedEmit.mock.calls[0][2] as Ack)(null, { ok: true });
     await expect(result).resolves.toEqual({ ok: true });
   });
 });

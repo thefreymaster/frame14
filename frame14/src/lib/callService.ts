@@ -53,27 +53,32 @@ function emitCall(payload: Record<string, unknown>): Promise<CallResult> {
   });
 }
 
+/**
+ * A thermostat's mode, target or fan mode. Resolves with the server's ack as
+ * callService does (0.193.0: the Home card's double tap says a refusal); a
+ * caller that doesn't care can ignore it.
+ */
 export function callClimateService(
   entityId: string,
   service: "set_hvac_mode",
   params: { hvac_mode: HvacMode },
-): void;
+): Promise<CallResult>;
 export function callClimateService(
   entityId: string,
   service: "set_temperature",
   params: { temperature: number },
-): void;
+): Promise<CallResult>;
 export function callClimateService(
   entityId: string,
   service: "set_fan_mode",
   params: { fan_mode: string },
-): void;
+): Promise<CallResult>;
 export function callClimateService(
   entityId: string,
   service: "set_hvac_mode" | "set_temperature" | "set_fan_mode",
   params: { hvac_mode?: HvacMode; temperature?: number; fan_mode?: string },
-) {
-  send({
+): Promise<CallResult> {
+  return emitCall({
     domain: "climate",
     service,
     entity_id: entityId,

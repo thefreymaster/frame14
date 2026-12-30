@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { dialReading, resetStub, stub } from "./helpers";
+import { dialReading, quietHouse, resetStub, splashGone, stub } from "./helpers";
 import { STUB_URL } from "./ports";
 
 test.describe("the Climate page", () => {
@@ -452,5 +452,38 @@ test.describe("the Climate page", () => {
       data: { entity_id: "climate.samsung_airconditioner_1", state: "heat", attributes: { current_temperature: 70, hvac_action: "idle" } },
     });
     await expect(page.getByRole("button", { name: /^1st Floor: 70°, Heat, set to 70°/ })).toBeVisible();
+  });
+});
+
+// 0.193.0, the user: "allow double tap of a thermostat card on the home
+// screen to turn it off".
+test.describe("the Home page's Climate card", () => {
+  test.beforeEach(async ({ request }) => {
+    await resetStub(request);
+    // A quiet house, so the fitted desktop board shows the card whole.
+    await quietHouse(request);
+  });
+
+  test("a double tap on a thermostat turns it off, and a single tap still opens its dialog", async ({ page, request }) => {
+    const climateCalls = async () => {
+      const res = await request.get(`${STUB_URL}/_stub/calls`);
+      const calls = (await res.json()) as { domain: string; service: string; data: Record<string, unknown> }[];
+      return calls.filter((c) => c.domain === "climate").map((c) => ({ service: c.service, ...c.data }));
+    };
+    await page.goto("/home");
+    await splashGone(page);
+    const card = page.locator('[data-card="climate"]');
+    const first = card.getByRole("button", { name: /^1st Floor:/ });
+    await expect(first).toHaveAccessibleName(/Heating to 70°/);
+    await first.dblclick();
+    await expect
+      .poll(climateCalls)
+      .toEqual([{ service: "set_hvac_mode", entity_id: "climate.samsung_airconditioner_1", hvac_mode: "off" }]);
+    await expect(first).toHaveAccessibleName(/^1st Floor: 64°, Off/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await card.getByRole("button", { name: /^3rd Floor:/ }).click();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "3rd Floor" })).toBeVisible();
+    expect(await climateCalls()).toHaveLength(1);
   });
 });

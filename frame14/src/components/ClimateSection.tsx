@@ -13,7 +13,9 @@ import { climateTempRange, isClimateOn } from "../lib/hvac";
  * (ClimateTiles, since 0.110 the tile and its dialog live there, shared with
  * /climate), with All off in its header while any unit is on. Beside the
  * title, in grey like the Calendar card's count, the rooms' temperatures as
- * a range (0.131), so the card says something collapsed.
+ * a range (0.131), so the card says something collapsed. A double tap on a
+ * tile turns its unit off (0.193.0, "allow double tap of a thermostat card on
+ * the home screen to turn it off"), here alone.
  */
 export function ClimateSection({
   climate,
@@ -50,7 +52,7 @@ export function ClimateSection({
         onIds.length > 0 ? <ClimateAllOffButton entityIds={onIds} /> : null
       }
     >
-      {loading ? <ClimateSkeleton /> : <ClimateTiles climate={climate} />}
+      {loading ? <ClimateSkeleton /> : <ClimateTiles climate={climate} doubleTapOff />}
     </Board>
   );
 }

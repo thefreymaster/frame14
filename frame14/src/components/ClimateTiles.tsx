@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge, Box, Card, Grid, HStack, Stat } from "@chakra-ui/react";
 import type { HomeClimate } from "../hooks/useHomeData";
 import { ClimateDialog } from "./ClimateDialog";
@@ -11,6 +11,7 @@ import {
   fanModePercentage,
   fmtClimateTemp,
   hvacPalette,
+  isClimateOn,
   SQUARE_TILE_READING,
   TILE_MIN_LG_REM,
   TILE_RING_TWEENS,
@@ -18,6 +19,12 @@ import {
 } from "../lib/hvac";
 import { TILE_HELD } from "../lib/floatingSurface";
 import { pressable } from "../lib/press";
+import { callClimateService } from "../lib/callService";
+import { toaster } from "./ui/toaster";
+
+// How long a tap waits for a second one before the dialog opens, where a
+// double tap turns a unit off: Android's own double-tap timeout.
+const DOUBLE_TAP_MS = 300;
 
 /**
  * How big a tile's type is: `lg` is /climate on the frame (0.120, a desktop's
@@ -208,20 +215,74 @@ export function ClimateTile({
  * cell of the bento. The container query asks how wide the card actually is,
  * which is right on the frame, on a phone and in a wide desktop window alike.
  * See climateGridCss for the columns.
+ *
+ * With `doubleTapOff` (0.193.0, "allow double tap of a thermostat card on the
+ * home screen to turn it off"; the Home card's alone, /climate's tiles open at
+ * once) a tap waits DOUBLE_TAP_MS before its dialog opens, and a second tap on
+ * the same tile meanwhile turns a unit that's on off instead — nothing for one
+ * that's off. A tap on another tile takes the waiting one's place.
  */
 export function ClimateTiles({
   climate,
   size,
   square,
+  doubleTapOff = false,
 }: {
   climate: HomeClimate[];
   size?: ClimateTileSize;
   square?: boolean;
+  doubleTapOff?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const selectedUnit =
     climate.find((unit) => unit.entity_id === selectedEntityId) ?? null;
+
+  // The tap waiting to see whether a second one follows.
+  const waiting = useRef<{
+    entityId: string;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  useEffect(() => () => clearTimeout(waiting.current?.timer), []);
+
+  function openDialog(entityId: string) {
+    setSelectedEntityId(entityId);
+    setOpen(true);
+  }
+
+  async function turnOff(unit: HomeClimate) {
+    const result = await callClimateService(unit.entity_id, "set_hvac_mode", {
+      hvac_mode: "off",
+    });
+    if (!result.ok) {
+      toaster.create({
+        type: "error",
+        title: `Couldn't turn off ${displayClimateName(unit.name)}`,
+        description: result.error,
+      });
+    }
+  }
+
+  function tap(unit: HomeClimate) {
+    if (!doubleTapOff) {
+      openDialog(unit.entity_id);
+      return;
+    }
+    const first = waiting.current;
+    clearTimeout(first?.timer);
+    waiting.current = null;
+    if (first?.entityId === unit.entity_id) {
+      if (isClimateOn(unit)) void turnOff(unit);
+      return;
+    }
+    waiting.current = {
+      entityId: unit.entity_id,
+      timer: setTimeout(() => {
+        waiting.current = null;
+        openDialog(unit.entity_id);
+      }, DOUBLE_TAP_MS),
+    };
+  }
 
   return (
     <>
@@ -239,10 +300,7 @@ export function ClimateTiles({
               unit={unit}
               size={size}
               square={square}
-              onTap={() => {
-                setSelectedEntityId(unit.entity_id);
-                setOpen(true);
-              }}
+              onTap={() => tap(unit)}
             />
           ))}
         </Grid>

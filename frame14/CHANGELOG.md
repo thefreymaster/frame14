@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.193.0
+
+- Added: on Home's Climate card, a double tap on a thermostat that's on turns it off. A single tap still opens its controls, now a third of a second after the tap, while the card waits to see whether a second tap follows. The Climate page's tiles open their controls at once, as before.
+
 ## 0.192.1
 
 - Fixed: while you arrange Home's cards on a phone or the wall tablet, a swipe on a card scrolls the page, so the cards below the screen can be reached to hide, show or resize them. Before, the page scrolled only when you dragged a card to the screen's edge. To move a card, hold it a moment, then drag.

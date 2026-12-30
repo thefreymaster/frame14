@@ -146,9 +146,15 @@ export function HomeBoard({
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    // A short hold before a touch drag, so a quick swipe still scrolls the page.
+    // A short hold before a touch drag, so a quick swipe still scrolls the
+    // page (the cards leave the touch to this sensor, HomeCardSlot). The
+    // tolerance is under the browser's own: Chrome on Android starts a scroll
+    // past 8px, and a finger that drifts that far inside the hold must lose
+    // the card, not have the page scroll under it once the drag has begun —
+    // a scroll under way can no longer be cancelled, and the card snapped
+    // back (0.139).
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 150, tolerance: 8 },
+      activationConstraint: { delay: 150, tolerance: 5 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,

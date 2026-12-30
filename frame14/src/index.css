@@ -58,7 +58,9 @@ body {
   display: none;
 }
 
-/* While arranging, card contents go inert so a drag never also taps a card. */
+/* While arranging, card contents go inert so a drag never also taps a card.
+   A swipe from a card scrolls the page (0.192.1): HomeBoard's TouchSensor
+   picks a card up only after a short hold, then holds the page still. */
 .home-card[data-editing] {
   position: relative;
   cursor: grab;

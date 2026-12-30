@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.192.1
+
+- Fixed: while you arrange Home's cards on a phone or the wall tablet, a swipe on a card scrolls the page, so the cards below the screen can be reached to hide, show or resize them. Before, the page scrolled only when you dragged a card to the screen's edge. To move a card, hold it a moment, then drag.
+
 ## 0.192.0
 
 - Added: severe weather alerts. While the US National Weather Service has a warning or watch of severe or extreme level for your home, Home shows it across the very top, red for a warning and orange for a watch, and a tap opens it in full with what to do. It is always shown whole, whatever else is on the board, and goes when the alert ends. Lesser advisories and statements are left out.

@@ -62,17 +62,14 @@ export function HomeCardSlot({
       data-span={span}
       style={{
         gridColumnEnd: `span ${span}`,
-        // Arranging: the card holds the finger (no scroll, no text selection),
-        // or the browser takes a touch drag as a scroll and cancels it, and
-        // the card snaps back (0.139). The page scrolls from a card dragged to
-        // its edge (dnd-kit's autoScroll).
-        ...(editing
-          ? {
-              touchAction: "none",
-              userSelect: "none",
-              WebkitUserSelect: "none",
-            }
-          : {}),
+        // Arranging: no text selection. The touch itself is left to the
+        // board's TouchSensor (0.192.1): a quick swipe from a card scrolls the
+        // page, and a short hold picks the card up, after which the sensor
+        // cancels each touchmove so the page stays put under the drag (and
+        // scrolls from a card dragged to its edge, dnd-kit's autoScroll).
+        // `touch-action: none` here held every finger from 0.139 on, and on a
+        // touch screen the cards below the screen were out of reach.
+        ...(editing ? { userSelect: "none", WebkitUserSelect: "none" } : {}),
       }}
       {...(editing ? { ...attributes, ...listeners } : {})}
     >

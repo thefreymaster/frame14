@@ -361,6 +361,88 @@ test("a card dragged while arranging stays where it was dropped, through Done an
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("home-layout:")) localStorage.removeItem(k); });
 });
 
+// On a touch screen, while arranging, a swipe from a card didn't scroll the
+// page: the cards under the screen were out of reach (0.192.1). Each card
+// held every finger (`touch-action: none`, from 0.139); now the touch is the
+// board's TouchSensor's, which picks a card up only after a short hold.
+test("while arranging, a swipe from a card scrolls the page and a hold still drags the card", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a desktop has no touch screen");
+  await page.goto("/home");
+  const slots = page.locator("[data-card]");
+  const shown = page.locator("[data-card]:visible");
+  await expect(shown.first()).toBeVisible();
+  await splashGone(page);
+  // A finger, by CDP: Playwright's touchscreen only taps.
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number, y?: number) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined || y === undefined ? [] : [{ x, y }] });
+  // Press and hold enters arranging.
+  const first = (await shown.first().boundingBox())!;
+  await touch("touchStart", first.x + first.width / 2, first.y + 40);
+  await page.waitForTimeout(900);
+  await touch("touchEnd");
+  await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+
+  const room = page.locator("[data-page-room]");
+  const scrolled = () => room.evaluate((el) => el.scrollTop);
+  expect(await scrolled()).toBe(0);
+  // Taller than the screen, or a swipe has nothing to show.
+  expect(await room.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(200);
+
+  // A quick swipe up, begun on a card.
+  const viewport = page.viewportSize()!;
+  const x = viewport.width / 2;
+  const from = viewport.height * 0.7;
+  const to = viewport.height * 0.3;
+  expect(await page.evaluate(([px, py]) => !!document.elementFromPoint(px, py)?.closest("[data-card]"), [x, from])).toBe(true);
+  await touch("touchStart", x, from);
+  for (let i = 1; i <= 12; i++) {
+    await page.waitForTimeout(16);
+    await touch("touchMove", x, from + ((to - from) * i) / 12);
+  }
+  // The finger rests before it lifts: a fling would still be scrolling the
+  // page as it is put back below.
+  await page.waitForTimeout(150);
+  await touch("touchMove", x, to);
+  await touch("touchEnd");
+  await expect.poll(scrolled).toBeGreaterThan(100);
+  await room.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await expect.poll(scrolled).toBe(0);
+
+  // A hold, then a drag: the card goes with the finger and the page stays put.
+  const order = () => slots.evaluateAll((els) => els.filter((el) => (el as HTMLElement).offsetHeight > 0).map((el) => el.getAttribute("data-card")));
+  const before = await order();
+  const [a, b, c] = before;
+  const ab = (await page.locator(`[data-card="${a}"]`).boundingBox())!;
+  const cb = (await page.locator(`[data-card="${c}"]`).boundingBox())!;
+  const start = { x: ab.x + ab.width / 2, y: ab.y + 40 };
+  // Clear of the screen's foot, where a drag scrolls the page by itself.
+  const end = { x: cb.x + cb.width / 2, y: Math.min(cb.y + 40, viewport.height * 0.6) };
+  await touch("touchStart", start.x, start.y);
+  await page.waitForTimeout(60);
+  // The drift a real finger has inside the hold.
+  await touch("touchMove", start.x, start.y + 2);
+  await page.waitForTimeout(300);
+  for (let i = 1; i <= 15; i++) {
+    await page.waitForTimeout(30);
+    await touch("touchMove", start.x + ((end.x - start.x) * i) / 15, start.y + ((end.y - start.y) * i) / 15);
+  }
+  await page.waitForTimeout(300);
+  expect(await scrolled()).toBe(0);
+  await expect(page.locator("[data-dragging]")).toHaveCount(1);
+  await touch("touchEnd");
+  await expect.poll(order).toEqual([b, c, a, ...before.slice(3)]);
+  await cdp.detach();
+  // dnd-kit stops every click for 50 ms after a drop.
+  await page.waitForTimeout(100);
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
+  // Back as it was, for the specs after this one.
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("home-layout:")) localStorage.removeItem(k); });
+});
+
 test("a phone's weather card centres its icon on the temperature, the high and low under both from the left", async ({ page, isMobile }) => {
   // 0.159.1, the user: "Center the weather icon with the temp, and push the
   // high and low to the left". The icon sat centred on the temperature and

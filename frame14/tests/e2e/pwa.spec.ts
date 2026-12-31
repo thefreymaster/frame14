@@ -13,10 +13,14 @@ test("the web app manifest and its icons are served", async ({ request }) => {
   expect(manifest).toMatchObject({ name: "Frame14", start_url: "/", display: "standalone" });
   const sizes = manifest.icons.map((i: { sizes: string }) => i.sizes);
   expect(sizes).toEqual(expect.arrayContaining(["192x192", "512x512"]));
-  for (const icon of manifest.icons) {
+  // One set drawn as it is, one for the system to cut its shape from (0.194.1).
+  const purposes = manifest.icons.map((i: { purpose: string }) => i.purpose);
+  expect(purposes).toEqual(expect.arrayContaining(["any", "maskable"]));
+  const shortcutIcons = manifest.shortcuts.flatMap((s: { icons: { src: string }[] }) => s.icons);
+  for (const icon of [...manifest.icons, ...shortcutIcons]) {
     const img = await request.get(icon.src);
     expect(img.status(), icon.src).toBe(200);
-    expect(img.headers()["content-type"], icon.src).toMatch(/^image\//);
+    expect(img.headers()["content-type"], icon.src).toBe("image/png");
   }
 });
 

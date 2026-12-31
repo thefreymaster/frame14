@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.194.1
+
+- Fixed: the app's icon has rounded corners where a computer draws it as it is: on Windows, in the taskbar, the Start menu and on the desktop shortcut, and beside a notification. They are the corners of the icon on the launch screen and an iPhone's Home Screen. An app already installed picks the new icon up when the browser next updates it, or when it is installed again. Android's icon is unchanged.
+
 ## 0.194.0
 
 - Added: two new themes to choose in Settings, beside Gray, Outlines, Embossed and Apple Home. Jurassic Park is a 1990s control-room workstation: grey bevelled panels, black display panes, engraved capitals, sage buttons, coloured status chips and lights. SKYNET is a red head-up display: one red over near-black glass, with scan lines, corner brackets, reticles and glowing figures. Each restyles every page, card, menu, dialog, sheet and form, including the thermostat, fan and light controls, by day and by night.

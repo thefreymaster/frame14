@@ -292,7 +292,7 @@ self.addEventListener("push", (e) => {
     self.registration.showNotification(data.title || "Frame14", {
       body: data.body || "",
       tag: data.tag || undefined,
-      icon: "/web-app-manifest-192x192.png",
+      icon: "/web-app-icon-192x192.png",
       badge: "/favicon-96x96.png",
       data: { url: data.url || "/home" },
     }),

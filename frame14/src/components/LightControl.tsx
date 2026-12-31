@@ -32,6 +32,7 @@ import {
 import { MdiIcon } from "./MdiIcon";
 import { displayLightName, type LightEntry } from "../lib/lightsConfig";
 import { pressable, type Tween } from "../lib/press";
+import { skin } from "../lib/skins";
 
 type Props = LightEntry & {
   /** Press and hold opens its controls (a dimmable light's alone until 0.153.0). */
@@ -223,6 +224,13 @@ export function LightControl({
       // Which light this is, for a tap on the screen a launch shows before the
       // app has loaded (lib/keptScreen): the kept tile is this markup.
       data-entity={entity_id}
+      // Its lamp, and how far a skin's tag is filled (lib/skins' rowTile).
+      data-led={shownOn ? "on" : "off"}
+      style={
+        shownPct != null
+          ? ({ "--tile-pct": shownPct / 100 } as React.CSSProperties)
+          : undefined
+      }
       // A row /home's Lights card can be cut under, to fit the screen.
       data-fit-row=""
       // The tile's hold is its own (the drawer), not the page's: /home's board
@@ -257,6 +265,7 @@ export function LightControl({
         // A dimmable tile takes sideways drags itself; up and down stay the
         // page's scroll.
         touchAction: features.brightness ? "pan-y" : "manipulation",
+        ...skin("rowTile"),
       }}
     >
       <button
@@ -276,9 +285,17 @@ export function LightControl({
             bg={rgba(color, 0.16)}
             transition={scrub !== null ? "none" : "width 400ms ease"}
             pointerEvents="none"
+            css={skin("tileFill")}
           />
         )}
-        <HStack position="relative" align="center" gap="3" p="3">
+        <HStack
+          position="relative"
+          align="center"
+          gap="3"
+          p="3"
+          data-tile-tag=""
+          css={skin("tileTag")}
+        >
           {/* The bulb, in the light's colour while on — no badge around it,
               so it doesn't read as a button inside the tile. Where tiles are
               the Home app's (Apple Home) it sits in a round well as its do:
@@ -293,7 +310,10 @@ export function LightControl({
             justifyContent="center"
             color={color ? rgba(color, 1) : "fg.muted"}
             transition="color 300ms ease, background-color 300ms ease"
-            css={iconWell(color ? rgba(color, 1) : null, "yellow.400")}
+            css={{
+              ...iconWell(color ? rgba(color, 1) : null, "yellow.400"),
+              ...skin("tileIcon"),
+            }}
           >
             {pending ? (
               <Spinner size="sm" borderWidth="2px" />
@@ -309,7 +329,13 @@ export function LightControl({
               wide as its longest word, and "Workshop" ran out of a narrow
               tile. Three lines before the name cuts off — the frame's
               three-across tiles have room for a word a line. */}
-          <VStack align="stretch" gap="0.5" minW="0" flex="1">
+          <VStack
+            align="stretch"
+            gap="0.5"
+            minW="0"
+            flex="1"
+            css={skin("tileText")}
+          >
             <Text
               textStyle="sm"
               fontWeight="medium"
@@ -317,7 +343,8 @@ export function LightControl({
               lineClamp="3"
               overflowWrap="anywhere"
               textAlign="start"
-              css={TILE_NAME}
+              data-tile-name=""
+              css={{ ...TILE_NAME, ...skin("tileName") }}
             >
               {label}
             </Text>
@@ -325,6 +352,8 @@ export function LightControl({
               textStyle="sm"
               fontWeight={isOn ? "semibold" : undefined}
               color={isOn ? "fg" : "fg.muted"}
+              data-tile-status=""
+              css={skin("tileStatus")}
             >
               {status}
             </Text>

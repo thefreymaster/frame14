@@ -6,6 +6,8 @@ import { fmtClock, fmtDuration } from "../lib/format";
 import { Printer3dOutlineIcon } from "../lib/printerIcons";
 import { printerStatus } from "../lib/printerStatus";
 import { pressable } from "../lib/press";
+import { drawsPart, skin } from "../lib/skins";
+import { useThemeMode } from "../hooks/useThemeMode";
 import { Board } from "./Board";
 import { SectionTitle } from "./SectionTitle/SectionTitle";
 
@@ -27,6 +29,7 @@ const SHOWN = new Set(["running", "printing", "pause"]);
 export function PrinterSection() {
   const printer = usePrinter();
   const navigate = useNavigate();
+  const { palette: theme } = useThemeMode();
   if (!SHOWN.has(printer.status)) return null;
 
   const { label, palette } = printerStatus(printer.status);
@@ -53,7 +56,14 @@ export function PrinterSection() {
         <HStack width="100%" gap="3">
           <SectionTitle icon={<Printer3dOutlineIcon />}>3D printer</SectionTitle>
           <Box flex="1" minW="0" />
-          <Badge colorPalette={palette}>{label}</Badge>
+          {/* A skin that draws the job's words as labels wants the black
+              one (`gray`), the word saying which it is. */}
+          <Badge
+            colorPalette={drawsPart(theme, "printerJob") ? "gray" : palette}
+            css={skin("printerStatus")}
+          >
+            {label}
+          </Badge>
           {remaining != null && remaining > 0 && (
             <Text textStyle="sm" color="fg.muted" whiteSpace="nowrap">
               {fmtDuration(remaining)} left
@@ -82,10 +92,11 @@ export function PrinterSection() {
           outlineOffset: "2px",
         }}
       >
-        <Stack gap="3">
-          <HStack gap="4" align="center">
+        <Stack gap="3" css={skin("printerJob")}>
+          <HStack gap="4" align="center" data-printer-top="">
             {printer.coverVersion && (
               <Box
+                data-printer-cover=""
                 flexShrink={0}
                 boxSize={{ base: "14", md: "16" }}
                 rounded="sm"
@@ -103,28 +114,30 @@ export function PrinterSection() {
                 />
               </Box>
             )}
-            <Box minW="0" flex="1">
-              <Text textStyle="lg" fontWeight="semibold" truncate>
+            <Box minW="0" flex="1" data-printer-words="">
+              <Text data-printer-name="" textStyle="lg" fontWeight="semibold" truncate>
                 {printer.taskName ?? "No job loaded"}
               </Text>
               {/* Wraps on a phone's narrow card rather than cutting the
                   finish time short. */}
               {detail && (
-                <Text textStyle="sm" color="fg.muted">
+                <Text data-printer-detail="" textStyle="sm" color="fg.muted">
                   {detail}
                 </Text>
               )}
             </Box>
             <Text
+              data-printer-progress=""
               textStyle="4xl"
               fontWeight="semibold"
               lineHeight="1"
               flexShrink={0}
+              css={skin("readout")}
             >
               <NumberFlow value={Math.round(progress)} />%
             </Text>
           </HStack>
-          <Progress.Root value={progress} size="lg">
+          <Progress.Root value={progress} size="lg" data-printer-bar="">
             <Progress.Track>
               <Progress.Range />
             </Progress.Track>

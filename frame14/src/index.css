@@ -194,14 +194,68 @@ body {
 
 /* The Halloween page (routes/Halloween, components/halloween): its display
    face and its animations. Creepster (SIL Open Font License; the file and
-   its licence in src/assets/fonts/creepster) is the app's one webfont, and
-   the browser fetches it only while that page shows it. */
+   its licence in src/assets/fonts/creepster) is fetched by the browser only
+   while that page shows it. */
 @font-face {
   font-family: "Creepster";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
   src: url("./assets/fonts/creepster/Creepster-Regular.ttf") format("truetype");
+}
+
+/* The skins' fonts (lib/skins: Jurassic Park's Arimo and Archivo Black,
+   SKYNET's Share Tech Mono and VT323), latin only, each family's files and
+   licence in its own folder under src/assets/fonts. A browser fetches one
+   only where something is drawn in it, so the other palettes pay nothing. */
+@font-face {
+  font-family: "Arimo";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/arimo/arimo-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Arimo";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/arimo/arimo-latin-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Arimo";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/arimo/arimo-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Arimo";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/arimo/arimo-latin-700-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Archivo Black";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/archivo-black/archivo-black-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Share Tech Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/share-tech-mono/share-tech-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "VT323";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/vt323/vt323-latin-400-normal.woff2") format("woff2");
 }
 
 @keyframes hw-twinkle {
@@ -267,5 +321,101 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .hw-scene * {
     animation: none !important;
+  }
+}
+
+/* Jurassic Park (lib/skins): a cut card's foot is the panel inside its
+   bevel, the pane's foot along its top, and "+N more" a sage button on it
+   (its height unchanged: the board leaves room for it). Here rather than in
+   the skin because the foot's own rules above are unlayered. */
+html[data-palette="jurassic"] .home-card-foot {
+  inset: auto 0.125rem 0.125rem;
+  padding: 0 0.25rem;
+  background: var(--jp-panel);
+  border-radius: 0;
+  border-top: 0.125rem solid var(--jp-pane-light);
+}
+
+html[data-palette="jurassic"] .home-card-more {
+  box-sizing: border-box;
+  border: 0.125rem solid;
+  border-color: var(--jp-sage-light) var(--jp-sage-dark) var(--jp-sage-dark) var(--jp-sage-light);
+  background: var(--jp-sage);
+  color: var(--jp-sage-fg);
+  font-family: "Archivo Black", Arimo, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  text-shadow: 1px 1px 0 var(--jp-sage-lip);
+}
+
+html[data-palette="jurassic"] .home-card-more[data-pressing] {
+  border-color: var(--jp-sage-dark) var(--jp-sage-light) var(--jp-sage-light) var(--jp-sage-dark);
+  background: var(--jp-sage-held);
+  color: var(--jp-sage-held-fg);
+  text-shadow: none;
+}
+
+/* Folded, the card is its tab row alone: no sliver of its pane. */
+html[data-palette="jurassic"] .home-card[data-fit-cut="header"] .chakra-card__body {
+  visibility: hidden;
+}
+
+html[data-palette="jurassic"] .home-card[data-fit-cut="header"] > .home-card-foot {
+  inset: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+html[data-palette="jurassic"] .home-card[data-fit-cut="header"] > .home-card-foot > .home-card-more {
+  border: 0;
+  background: none;
+}
+
+/* SKYNET (lib/skins): a cut card's foot lies inside its brackets, and "+N
+   more" is an outline button's row (its height unchanged: the board leaves
+   room for it). Here rather than in the skin because the foot's own rules
+   above are unlayered. */
+html[data-palette="skynet"] .home-card-foot {
+  inset: auto 0.25rem 0.25rem;
+  border-radius: 0;
+}
+
+html[data-palette="skynet"] .home-card-more {
+  box-sizing: border-box;
+  border: 1px solid var(--hud-hot);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--hud-hot) 7%, transparent);
+  color: var(--hud-hot);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+html[data-palette="skynet"] .home-card-more[data-pressing] {
+  background: var(--hud-pale);
+  color: var(--hud-ink);
+}
+
+html[data-palette="skynet"] .home-card[data-fit-cut="header"] > .home-card-foot {
+  inset: 0;
+}
+
+html[data-palette="skynet"] .home-card[data-fit-cut="header"] > .home-card-foot > .home-card-more {
+  border: 0;
+  background: none;
+}
+
+/* The cards are translucent and a lit tile glows: the rows a cut card leaves
+   out are not drawn under its foot (nor their glow below it). */
+html[data-palette="skynet"] .home-card[data-fit-cut] [data-fit-row][inert] {
+  visibility: hidden;
+}
+
+/* Its header buttons are 80px on the wall: a taller row, but on a phone, whose
+   buttons are small (lib/navMetrics' HEADER_HEIGHT). */
+@media not all and (max-width: 767.98px) {
+  html[data-palette="skynet"] {
+    --header-height: 3.5rem;
   }
 }

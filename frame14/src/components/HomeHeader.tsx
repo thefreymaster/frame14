@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Text, HStack, Spacer, Alert, Skeleton } from "@chakra-ui/react";
+import { Box, Text, HStack, Spacer, Alert, Skeleton } from "@chakra-ui/react";
 import NumberFlow from "@number-flow/react";
 import type { HomeInternet, HomeWeather } from "../hooks/useHomeData";
 import { Board } from "./Board";
 import { HERO_SUFFIX_SIZE, HERO_TEXT } from "../lib/hero";
 import { conditionLabel } from "../lib/weatherIcons";
 import { MoonLine } from "./MoonLine";
+import { drawsPart, skin } from "../lib/skins";
+import { useThemeMode } from "../hooks/useThemeMode";
 import { WeatherDialog } from "./WeatherDialog";
 
 const DAYS = [
@@ -72,6 +74,13 @@ export function HomeHeader({
   const high =
     today?.temperature != null ? Math.round(today.temperature) : null;
   const low = today?.templow != null ? Math.round(today.templow) : null;
+  const conditions =
+    weather?.humidity != null ? `${label} ${weather.humidity}%` : label;
+  const range = high != null && low != null ? ` · H ${high}° · L ${low}°` : "";
+  // A title block has a box for the conditions and a band for the high and
+  // low: apart there, one line of text everywhere else.
+  const { palette } = useThemeMode();
+  const inBoxes = drawsPart(palette, "titleClock");
 
   return (
     <>
@@ -80,28 +89,50 @@ export function HomeHeader({
         onClick={weather ? () => setOpen(true) : undefined}
         label="Show the weather"
       >
+        {/* Nothing of its own (`contents`): a skin draws the card's parts
+            as one title block (`titleBlock`), by their `data-tb`. */}
+        <Box
+          display="contents"
+          data-title-block=""
+          css={loading ? undefined : [skin("titleBlock"), skin("titleClock")]}
+        >
         <HStack
+          data-tb="top"
           width="100%"
           align="baseline"
           textStyle={{ base: "md", sm: "lg", md: "2xl" }}
           minW="0"
         >
-          <Text truncate minW="0">
+          <Text data-tb="date" truncate minW="0">
             {day}, {month} {date}
           </Text>
           <Spacer />
-          {loading && <Skeleton height="1em" width="6em" flexShrink={0} />}
+          {loading && (
+            <Skeleton data-tb="range" height="1em" width="6em" flexShrink={0} />
+          )}
           {weather && (
-            <Text color="fg.muted" flexShrink={0}>
-              {label}
-              {weather.humidity != null && ` ${weather.humidity}%`}
-              {high != null && low != null && ` · H ${high}° · L ${low}°`}
+            <Text data-tb="weather" color="fg.muted" flexShrink={0}>
+              {inBoxes ? (
+                <>
+                  <span data-tb="conditions">{conditions}</span>
+                  {range && (
+                    <span data-tb="range">
+                      {/* The dot after the conditions, apart: a skin with
+                          the range in a place of its own leaves it out. */}
+                      <span data-tb-sep=""> · </span>
+                      {range.slice(3)}
+                    </span>
+                  )}
+                </>
+              ) : (
+                `${conditions}${range}`
+              )}
             </Text>
           )}
         </HStack>
 
         {connected === false && (
-          <Alert.Root status="error" mt="4" borderRadius="sm">
+          <Alert.Root data-tb="offline" status="error" mt="4" borderRadius="sm">
             <Alert.Indicator />
             <Alert.Title>Offline</Alert.Title>
             <Alert.Description>Internet outage detected.</Alert.Description>
@@ -109,6 +140,7 @@ export function HomeHeader({
         )}
 
         <HStack
+          data-tb="figures"
           width="100%"
           align="baseline"
           mt="2"
@@ -116,7 +148,7 @@ export function HomeHeader({
           // The hero figures size themselves from this row; see lib/hero.ts.
           css={{ containerType: "inline-size" }}
         >
-          <Text {...HERO_TEXT}>
+          <Text data-tb="clock" {...HERO_TEXT}>
             <NumberFlow
               digits={{ 2: { max: 2 } }}
               value={hours}
@@ -142,7 +174,7 @@ export function HomeHeader({
           </Text>
           <Spacer />
           {loading && (
-            <Text {...HERO_TEXT}>
+            <Text data-tb="temp" {...HERO_TEXT}>
               <Skeleton
                 as="span"
                 display="inline-block"
@@ -152,7 +184,7 @@ export function HomeHeader({
             </Text>
           )}
           {weather && weather.temperature != null && (
-            <Text {...HERO_TEXT}>
+            <Text data-tb="temp" {...HERO_TEXT}>
               <NumberFlow value={Math.round(weather.temperature)} />°
             </Text>
           )}
@@ -162,6 +194,7 @@ export function HomeHeader({
         {weather && (
           <MoonLine mt="2" textStyle={{ base: "sm", sm: "md", md: "xl" }} />
         )}
+        </Box>
       </Board>
       <WeatherDialog
         weather={weather}

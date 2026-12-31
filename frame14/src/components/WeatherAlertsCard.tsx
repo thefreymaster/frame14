@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Alert, Grid, Text } from "@chakra-ui/react";
 import { useNow } from "../hooks/useNow";
 import { useWeatherAlerts } from "../hooks/useWeatherAlerts";
-import { SURFACE_SHADOW } from "../lib/floatingSurface";
 import { pressable } from "../lib/press";
 import { alertStatus, alertTiming } from "../lib/weatherAlerts";
 import { WeatherAlertsDialog } from "./WeatherAlertsDialog";
@@ -32,14 +31,10 @@ export function WeatherAlertsCard() {
               key={alert.id}
               status={alertStatus(alert)}
               size={{ base: "md", lg: "lg" }}
-              // A card's padding and corners. `lg` is named too, or the
-              // recipe's own `lg` size would win there.
-              px={{ base: "3", md: "6", lg: "6" }}
-              py={{ base: "3", md: "6", lg: "6" }}
-              borderRadius="surface"
-              borderWidth="1px"
-              borderColor="colorPalette.muted"
-              shadow={SURFACE_SHADOW}
+              // A card's padding, corners, edge and shade: the recipe's
+              // `card` (components/ui/provider), where a skin can draw it
+              // another way. Chakra's types know its own variants only.
+              {...({ card: true } as object)}
               minW="0"
               data-weather-alert={alert.event}
               role="button"

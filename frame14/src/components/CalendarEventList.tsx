@@ -1,6 +1,7 @@
 import { Badge, Card, HStack, Stack, Text } from "@chakra-ui/react";
 import type { HomeCalendarEvent } from "../hooks/useHomeData";
 import { Well } from "./Well";
+import { skin } from "../lib/skins";
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
@@ -46,7 +47,7 @@ export function CalendarEventList({
 }) {
   const shown = max == null ? events : events.slice(0, max);
   return (
-    <Stack gap="2">
+    <Stack gap="2" css={skin("eventList")}>
       {shown.map((event, i) => {
         const past = isPast(event);
         const palette = palettes?.get(event.calendar);
@@ -57,6 +58,7 @@ export function CalendarEventList({
             data-fit-row=""
             data-calendar-event=""
             opacity={past ? 0.6 : 1}
+            css={skin("eventRow")}
           >
             <Card.Body
               flexDirection="row"
@@ -71,6 +73,7 @@ export function CalendarEventList({
                   </Badge>
                 )}
                 <Text
+                  data-event-name=""
                   textStyle="lg"
                   truncate
                   minW="0"
@@ -80,6 +83,7 @@ export function CalendarEventList({
                 </Text>
               </HStack>
               <Text
+                data-event-time=""
                 color="fg.muted"
                 flexShrink={0}
                 textDecoration={past ? "line-through" : undefined}

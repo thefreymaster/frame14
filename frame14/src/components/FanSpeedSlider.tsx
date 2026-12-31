@@ -1,7 +1,8 @@
 import { useRef } from "react";
-import { HStack, Icon, Text } from "@chakra-ui/react";
+import { Box, HStack, Icon, Text } from "@chakra-ui/react";
 import { MdAir } from "react-icons/md";
 import { Slider } from "./ui/slider";
+import { skin } from "../lib/skins";
 
 /** Slug-ish HA fan mode name ("wind_free") → display label ("Wind free"). */
 function fanModeLabel(mode: string) {
@@ -49,7 +50,7 @@ export function FanSpeedSlider({
   const single = modes.length === 1;
 
   return (
-    <HStack width="100%" gap="4">
+    <HStack width="100%" gap="4" css={skin("fanSpeed")}>
       <Icon color="fg.muted" boxSize="5">
         <MdAir />
       </Icon>
@@ -81,6 +82,19 @@ export function FanSpeedSlider({
       <Text textStyle="sm" minW="5rem" textAlign="end">
         {fanModeLabel(modes[activeIndex])}
       </Text>
+      {/* The stops' names under the track, where a skin shows them: drawn
+          from the attribute, so no word is in the page twice. */}
+      {!single && (
+        <Box display="none" aria-hidden data-fan-stops="" css={skin("fanStops")}>
+          {modes.map((mode, i) => (
+            <span
+              key={mode}
+              data-label={fanModeLabel(mode)}
+              style={{ "--stop": i / (modes.length - 1) } as React.CSSProperties}
+            />
+          ))}
+        </Box>
+      )}
     </HStack>
   );
 }

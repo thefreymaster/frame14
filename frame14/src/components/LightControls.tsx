@@ -21,6 +21,7 @@ import {
 import { LightSwatch } from "./LightSwatch";
 import { Switch } from "./ui/switch";
 import { ThermostatDial } from "./ThermostatDial";
+import { skin } from "../lib/skins";
 import NumberFlow from "@number-flow/react";
 
 /**
@@ -181,11 +182,24 @@ export function LightControls({
           }
         >
           <VStack gap="1" align="center">
-            <HStack gap="1.5" color={accent} textStyle="xs" fontWeight="semibold">
+            <HStack
+              gap="1.5"
+              color={accent}
+              textStyle="xs"
+              fontWeight="semibold"
+              data-led={on ? "on" : "off"}
+              css={skin("dialStatus")}
+            >
               <Icon boxSize="1em">
                 {on ? <MdLightbulb /> : <MdOutlineLightbulb />}
               </Icon>
-              <Text as="span">{on ? "Light on" : "Light off"}</Text>
+              <Text
+                as="span"
+                data-dial-status-text=""
+                css={skin("dialStatusText")}
+              >
+                {on ? "Light on" : "Light off"}
+              </Text>
             </HStack>
             {/* NumberFlow, as the thermostat's (0.149.0). */}
             <Text
@@ -193,10 +207,11 @@ export function LightControls({
               fontWeight="light"
               lineHeight="1"
               data-dial-reading
+              css={skin("dialReading")}
             >
               <NumberFlow value={pct} suffix="%" />
             </Text>
-            <Text textStyle="xs" color="fg.muted">
+            <Text textStyle="xs" color="fg.muted" css={skin("dialLine")}>
               Brightness
             </Text>
           </VStack>
@@ -213,7 +228,12 @@ export function LightControls({
 
       {warmths.length > 0 && (
         <Stack gap="3">
-          <Text textStyle="sm" fontWeight="medium" color="fg.muted">
+          <Text
+            textStyle="sm"
+            fontWeight="medium"
+            color="fg.muted"
+            css={skin("caption")}
+          >
             White
           </Text>
           <Wrap gap="2">
@@ -234,7 +254,12 @@ export function LightControls({
 
       {features.color && (
         <Stack gap="3">
-          <Text textStyle="sm" fontWeight="medium" color="fg.muted">
+          <Text
+            textStyle="sm"
+            fontWeight="medium"
+            color="fg.muted"
+            css={skin("caption")}
+          >
             Color
           </Text>
           <Wrap gap="2">

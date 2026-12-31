@@ -19,6 +19,7 @@ import { SegmentedControl } from "./ui/segmented-control";
 import { useBoardFrame, useBoardSurface } from "../lib/boardFrame";
 import { fmtKwh } from "../lib/energy";
 import { IoStatsChartOutline } from "react-icons/io5";
+import { skin } from "../lib/skins";
 
 const MONTHS = [
   "January",
@@ -195,6 +196,7 @@ export function SolarHistoryCard() {
   const lead = (
     <Stack gap="1" flexShrink={0}>
       <Text
+        css={skin("figure")}
         textStyle="4xl"
         fontWeight="semibold"
         lineHeight="1"

@@ -118,6 +118,7 @@ export function ConnectionMenu() {
       icon={<ConnectionIcon status={status} />}
       label={label}
       color={CONNECTION_COLOR[status]}
+      led={connected ? "ok" : "bad"}
       title="Connection"
       onOpenChange={setOpen}
     >

@@ -1,5 +1,6 @@
 import { Box } from "@chakra-ui/react";
 import { TRACE_POINTS } from "../lib/speedTest";
+import { skin } from "../lib/skins";
 
 /** The plot's own units: a transfer across, its fastest tick up. */
 const VIEW_W = 1000;
@@ -86,6 +87,7 @@ export function SpeedSparkline({
           boxSize="3"
           transform="translate(-50%, -50%)"
           borderRadius="full"
+          css={skin("squared")}
           bg="brand.fg"
           // A ring in the card's colour, so the dot stands off the line.
           borderWidth="2px"

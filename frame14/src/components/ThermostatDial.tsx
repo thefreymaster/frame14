@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Box, type BoxProps } from "@chakra-ui/react";
 import { RECESS_LIP, RECESS_SHADE } from "../lib/floatingSurface";
 import { onGlass } from "../lib/themePalettes";
+import { skin } from "../lib/skins";
 import {
   arcPath,
   buildTicks,
@@ -152,6 +153,7 @@ export function ThermostatDial({
       boxShadow={RECESS_LIP}
       data-dial
       {...rest}
+      css={skin("dialPane")}
     >
       <Box
         position="relative"
@@ -166,6 +168,7 @@ export function ThermostatDial({
         boxShadow={`inset 0 0 0 ${RING_WIDTH} ${ring}`}
         transition="box-shadow 400ms ease"
         data-dial-face
+        css={skin("dialFace")}
         // The recess's shade, from the ring's inner edge in.
         _before={{
           content: '""',
@@ -184,6 +187,7 @@ export function ThermostatDial({
             pointerEvents="none"
             boxShadow={`inset 0 0 0 ${RING_WIDTH} ${accent}`}
             animation="pulse 2.6s ease-in-out infinite"
+            data-dial-pulse=""
           />
         )}
         <Box
@@ -206,7 +210,8 @@ export function ThermostatDial({
             justifyContent="center"
             // Round where the cards are glass (Apple Home, 0.189.1), as the
             // dial they sit in is and iOS's glass buttons are.
-            css={FOOTER_BUTTONS}
+            css={{ ...FOOTER_BUTTONS, ...skin("dialFooter") }}
+            data-dial-footer=""
           >
             {footer}
           </Box>
@@ -220,13 +225,16 @@ export function ThermostatDial({
           zIndex={2}
           pointerEvents="none"
           css={{
-            "& [data-dial-marker]": {
+            ...skin("dialTicks"),
+            "& [data-dial-marker], & [data-dial-triangle], & [data-dial-reticle]": {
               transition: dragging
                 ? "stroke 400ms ease"
                 : "transform 320ms cubic-bezier(0.2, 0, 0, 1), stroke 400ms ease",
             },
             "@media (prefers-reduced-motion: reduce)": {
-              "& [data-dial-marker]": { transition: "none" },
+              "& [data-dial-marker], & [data-dial-triangle], & [data-dial-reticle]": {
+                transition: "none",
+              },
             },
           }}
         >
@@ -242,6 +250,8 @@ export function ThermostatDial({
             {ticks.map((tick) => (
               <line
                 key={tick.value}
+                // Up to the value, or past it (a skin draws them apart).
+                data-dial-tick={tick.value <= value ? "lit" : "rest"}
                 x1={tick.x1}
                 y1={tick.y1}
                 x2={tick.x2}
@@ -269,6 +279,34 @@ export function ThermostatDial({
                 filter: `drop-shadow(0 0 1.5px ${accent})`,
               }}
             />
+            {/* The marker as a triangle pointing in, for a skin to show:
+                not drawn elsewhere. */}
+            <path
+              data-dial-triangle
+              d={`M ${MARKER.x2 + 1} ${MARKER.y - 2.5} L ${MARKER.x2 + 1} ${MARKER.y + 2.5} L ${MARKER.x1 + 1} ${MARKER.y} Z`}
+              display="none"
+              pointerEvents="none"
+              style={{
+                transform: `rotate(${valueToDegrees(value, scale)}deg)`,
+                transformOrigin: `${MARKER.center}px ${MARKER.center}px`,
+              }}
+            />
+            {/* And as a reticle on the ticks, for another skin. */}
+            <g
+              data-dial-reticle
+              display="none"
+              fill="none"
+              pointerEvents="none"
+              style={{
+                transform: `rotate(${valueToDegrees(value, scale)}deg)`,
+                transformOrigin: `${MARKER.center}px ${MARKER.center}px`,
+              }}
+            >
+              <circle cx={MARKER.x1 + 4} cy={MARKER.y} r={3.6} />
+              <path
+                d={`M ${MARKER.x1 + 4} ${MARKER.y - 6} v 4 m 0 4 v 4 M ${MARKER.x1 - 2} ${MARKER.y} h 4 m 4 0 h 4`}
+              />
+            </g>
             {control && (
               <path
                 d={arcPath(0, 1)}

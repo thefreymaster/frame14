@@ -10,6 +10,7 @@ import {
   type PowerPoint,
 } from "../lib/powerCurve";
 import { PowerDot } from "./PowerDot";
+import { skin } from "../lib/skins";
 
 /** The plot's own units: a day across, the day's top up. */
 const VIEW_W = 1000;
@@ -59,6 +60,8 @@ export function TodaySparkline({
       borderBottomWidth="1px"
       borderColor="border"
       aria-hidden
+      data-sparkline=""
+      css={skin("sparkline")}
     >
       <svg
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
@@ -71,10 +74,12 @@ export function TodaySparkline({
           d={curveWash(solarLine, VIEW_H)}
           fill={ENERGY_VARS.solar}
           fillOpacity={0.12}
+          data-spark="wash"
         />
         <path
           d={curvePath(points, "consumption", xOf, yOf)}
           fill="none"
+          data-spark="home"
           stroke={ENERGY_VARS.home}
           strokeWidth={2}
           strokeLinejoin="round"
@@ -84,6 +89,7 @@ export function TodaySparkline({
         <path
           d={solarLine}
           fill="none"
+          data-spark="solar"
           stroke={ENERGY_VARS.solar}
           strokeWidth={2}
           strokeLinejoin="round"

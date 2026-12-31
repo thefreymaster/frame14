@@ -17,6 +17,7 @@ import {
 } from "../lib/hvac";
 import { ARC_MAX_TEMP, ARC_MIN_TEMP } from "../lib/thermostatArc";
 import { onGlass } from "../lib/themePalettes";
+import { skin } from "../lib/skins";
 import { ClimateModeIcon } from "./ClimateModeIcon";
 import { FanIcon } from "./FanIcon";
 import { FanSpeedSlider } from "./FanSpeedSlider";
@@ -344,7 +345,16 @@ export function ClimateControls({ unit }: { unit: HomeClimate }) {
         }
       >
         <VStack gap="1" align="center">
-          <HStack gap="1.5" color={accent} textStyle="xs" fontWeight="semibold">
+          <HStack
+            gap="1.5"
+            color={accent}
+            textStyle="xs"
+            fontWeight="semibold"
+            data-led={
+              activeAction != null ? "run" : isOff ? "off" : "idle"
+            }
+            css={skin("dialStatus")}
+          >
             {/* Fan mode's glyph spins while the fan runs (0.157.0). */}
             {activeAction === "fan_only" ? (
               <FanIcon
@@ -364,17 +374,23 @@ export function ClimateControls({ unit }: { unit: HomeClimate }) {
                 boxSize="1em"
               />
             )}
-            <Text as="span">{statusLabel}</Text>
+            <Text as="span" data-dial-status-text="" css={skin("dialStatusText")}>
+              {statusLabel}
+            </Text>
           </HStack>
           {/* NumberFlow: a step rolls the digits (0.149.0, the user: "the
               numbers should use numberflow"). */}
-          <Text {...THERMOSTAT_READING} data-dial-reading>
+          <Text
+            {...THERMOSTAT_READING}
+            data-dial-reading
+            css={skin("dialReading")}
+          >
             <NumberFlow value={displayedTemp} suffix="°" />
           </Text>
-          <Text textStyle="xs" color="fg.muted">
+          <Text textStyle="xs" color="fg.muted" css={skin("dialLine")}>
             {displayLabel}
           </Text>
-          <Text textStyle="xs" color="fg.subtle">
+          <Text textStyle="xs" color="fg.subtle" css={skin("dialLine")}>
             {detailLabel}
           </Text>
         </VStack>
@@ -386,7 +402,7 @@ export function ClimateControls({ unit }: { unit: HomeClimate }) {
           if (e.value) applyMode(e.value as ClimateVisualMode);
         }}
         aria-label="Mode"
-        css={[modeControlCss, modeTint(mode)]}
+        css={[modeControlCss, modeTint(mode), skin("modeControl")]}
       >
         <SegmentGroup.Indicator />
         {HVAC_MODES.map(({ key, label }) => {

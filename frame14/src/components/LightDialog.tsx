@@ -7,6 +7,7 @@ import { lightFeatures, type LightAttrs } from "../lib/lightModel";
 import { LightControls } from "./LightControls";
 import { LightPowerControls } from "./LightPowerControls";
 import * as Modal from "./Modal";
+import { skin } from "../lib/skins";
 
 /**
  * A light's controls in a Modal (a stock Chakra Dialog; a drawer from the
@@ -62,6 +63,7 @@ export function LightDialog({
                   variant="subtle"
                   size="xs"
                   color={favorite ? "yellow.500" : undefined}
+                  css={skin("favoriteButton")}
                   onClick={() => {
                     if (shownId) setLightFavorite(shownId, !favorite);
                   }}

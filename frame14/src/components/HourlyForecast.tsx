@@ -67,7 +67,7 @@ export function HourlyForecast({
             const rain = h.precipitationProbability ?? 0;
             const label = hourLabel(h.datetime, now);
             return (
-              <VStack key={h.datetime} gap="1" minW="0">
+              <VStack key={h.datetime} gap="1" minW="0" data-hour="">
                 <Text
                   textStyle="sm"
                   color={label === "Now" ? "fg" : "fg.muted"}

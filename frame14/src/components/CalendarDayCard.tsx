@@ -55,6 +55,7 @@ export function CalendarDayCard({
 
   return (
     <Board
+      listPane
       title={
         <Flex align="center" gap="3" rowGap="1" wrap="wrap" width="100%">
           <SectionTitle icon={<IoCalendarOutline />}>{title}</SectionTitle>

@@ -1,4 +1,5 @@
 import { Box } from "@chakra-ui/react";
+import { skin } from "../lib/skins";
 import { onGlass } from "../lib/themePalettes";
 
 // Drawn only where the cards are glass (Apple Home).
@@ -24,7 +25,7 @@ export function MenuRule() {
       h="1px"
       my="0.625rem"
       bg="menu.rule"
-      css={SHOWN}
+      css={[SHOWN, skin("menuRule")]}
     />
   );
 }

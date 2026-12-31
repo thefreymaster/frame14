@@ -17,6 +17,7 @@ import {
 import { TransmissionTowerIcon } from "../lib/energyIcons";
 import { HomeIcon } from "../lib/navItems";
 import { usePlaybackRate } from "../hooks/usePlaybackRate";
+import { skin } from "../lib/skins";
 import { GridSparks } from "./GridSparks";
 import { SolarRays } from "./SolarRays";
 
@@ -198,8 +199,9 @@ export function PowerFlow({
         "--flow-node": `{sizes.${s.node}}`,
         "--flow-icon": `{sizes.${s.icon}}`,
         "--flow-gap": flowGap(s.gap),
+        ...skin("flow"),
       }}
-      data-flow=""
+      data-flow={size}
       alignItems="center"
       justifyItems="center"
     >
@@ -357,12 +359,18 @@ function Node({
       borderWidth={ring == null ? `${EDGE}px` : "0"}
       borderColor={c}
       bg={color ? `${c}/12` : undefined}
+      css={skin("flowNode")}
       data-flow-node={ring == null ? "" : "ring"}
       data-flow-part={name}
     >
       {ring != null && <Ring pct={ring} track={color ?? "home"} />}
       {/* The icon's box, which its effect lies over. */}
-      <Box position="relative" display="flex" data-flow-icon={iconColor ?? ""}>
+      <Box
+        position="relative"
+        display="flex"
+        data-flow-icon={iconColor ?? ""}
+        css={skin("flowIcon")}
+      >
         {effect}
         <Icon
           position="relative"
@@ -508,6 +516,7 @@ function Wire({
       maskImage={behindNode("0%")}
       aria-hidden
       data-flow-wire={direction}
+      css={skin("flowWire")}
     >
       <Box width="100%" height="100%" maskImage={behindNode("100%")}>
         <Box
@@ -520,6 +529,7 @@ function Wire({
           maskRepeat="repeat-x"
           _motionReduce={{ bg: ENERGY_COLORS[color] }}
           data-flow-wave=""
+          css={skin("flowWave")}
         >
           <Box
             ref={paced}
@@ -533,6 +543,7 @@ function Wire({
             animation={`${direction === "right" ? traceRight : traceLeft} ${TRACE_SECONDS}s linear infinite`}
             _motionReduce={{ display: "none" }}
             data-flow-trace=""
+            css={skin("flowTrace")}
           />
         </Box>
       </Box>
@@ -546,9 +557,12 @@ function Value({
   size,
 }: {
   at: string;
-  children: React.ReactNode;
+  /** The figure and its unit, "0.9 kW". */
+  children: string;
   size: FlowSize;
 }) {
+  // The unit apart, for a readout's smaller one.
+  const [figure, unit] = children.split(" ");
   return (
     <Text
       gridColumn={at}
@@ -557,8 +571,18 @@ function Value({
       fontWeight="semibold"
       whiteSpace="nowrap"
       mt={SIZES[size].valueTop}
+      data-flow-value=""
+      css={[skin("readout"), skin("flowValue")]}
     >
-      {children}
+      {figure}
+      {unit && (
+        <>
+          {" "}
+          <Box as="span" css={skin("readoutUnit")}>
+            {unit}
+          </Box>
+        </>
+      )}
     </Text>
   );
 }
@@ -579,6 +603,8 @@ function Label({
       textStyle={SIZES[size].label}
       color="fg.muted"
       whiteSpace="nowrap"
+      data-flow-label=""
+      css={skin("flowLabel")}
     >
       {children}
     </Text>

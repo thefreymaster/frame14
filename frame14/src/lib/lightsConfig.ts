@@ -16,13 +16,15 @@ export type LightSection = {
 
 /** The tiles' columns (LightsSection, and LightsSkeleton standing in for it):
  *  two across on a phone, three on the frame and tablets, four in landscape. */
+// A skin whose tiles are rows gives its own template as `--tile-columns`
+// (lib/skins), which each of these takes first.
 export const LIGHT_TILE_COLUMNS = {
-  base: "repeat(2, minmax(0, 1fr))",
+  base: "var(--tile-columns, repeat(2, minmax(0, 1fr)))",
   // Two across on the frame and tablets too since 0.139 (three before): a
   // tile is a row — the bulb beside the name — and a third of a room card
   // broke "Backyard" in two.
-  md: "repeat(2, minmax(0, 1fr))",
-  _landscape: "repeat(4, minmax(0, 1fr))",
+  md: "var(--tile-columns, repeat(2, minmax(0, 1fr)))",
+  _landscape: "var(--tile-columns, repeat(4, minmax(0, 1fr)))",
 };
 
 /** The narrowest a tile in a room's card is on a desktop: the bulb beside a
@@ -40,13 +42,14 @@ export const LIGHT_TILE_MIN_GROUP = "11rem";
  *  the card (less half the tiles' gap) or the minimum, whichever is wider,
  *  so three never fit and two only where they are wide enough. Not
  *  LIGHT_TILE_COLUMNS, whose landscape four go by the viewport. */
-export const LIGHT_TILE_COLUMNS_GROUP = `repeat(auto-fill, minmax(max(${LIGHT_TILE_MIN_GROUP}, calc((100% - var(--chakra-spacing-3)) / 2)), 1fr))`;
+export const LIGHT_TILE_COLUMNS_GROUP = `var(--tile-columns, repeat(auto-fill, minmax(max(${LIGHT_TILE_MIN_GROUP}, calc((100% - var(--chakra-spacing-3)) / 2)), 1fr)))`;
 
 /** The tiles' columns on /home's Lights card (0.143) and /lights' Favorites
  *  (0.153.0): as many 10rem-or-wider tiles as the card's own width holds —
  *  two across a half-width card on the frame, the page's two there, and two
  *  across a phone's card; more across a wider card. */
-export const LIGHT_TILE_COLUMNS_CARD = "repeat(auto-fill, minmax(10rem, 1fr))";
+export const LIGHT_TILE_COLUMNS_CARD =
+  "var(--tile-columns, repeat(auto-fill, minmax(10rem, 1fr)))";
 
 /**
  * A light's name as the tile shows it (0.139, the user: "drop the word lights

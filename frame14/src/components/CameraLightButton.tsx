@@ -10,6 +10,7 @@ import {
 } from "../lib/lightModel";
 import { lightEntry } from "../lib/lightsConfig";
 import { MdiIcon } from "./MdiIcon";
+import { skin } from "../lib/skins";
 
 /**
  * One light or switch as an icon button in the camera's full-screen header
@@ -41,6 +42,7 @@ export function CameraLightButton({ entityId }: { entityId: string }) {
       size="xs"
       color={color ? rgba(color) : "fg.muted"}
       transition="color 300ms ease"
+      css={skin("cameraLight")}
       onClick={() => void toggle()}
     >
       {pending ? (

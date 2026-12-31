@@ -60,6 +60,7 @@ export function CalendarSection({
     <Board
       collapsible
       storageKey="calendar"
+      listPane
       title={
         // Wraps the count under the title when the card is too narrow for
         // both, like the Energy card's badge.

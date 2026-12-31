@@ -595,3 +595,32 @@ test.describe("the header's tooltips", () => {
     await expect(page.getByRole("tooltip").filter({ hasText: "Refresh the frames" })).toBeVisible();
   });
 });
+
+// A theme whose buttons are another size leaves the row's width and its
+// buttons as they were, so the fit is measured again as the groups change
+// size.
+test("on a phone the header's fit follows a theme whose buttons are another size", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("device-mode", "controller"));
+  await stub(request, "/_stub/state", { entity_id: "binary_sensor.dishwasher_running", state: "on" });
+  await page.goto("/control/device");
+  await appUp(page);
+  await splashGone(page);
+  await expect(page.getByRole("button", { name: "Dishwasher running" })).toBeVisible();
+  const header = page.locator("[data-header]");
+  const fit = () =>
+    header.evaluate((row) => ({
+      fit: (row as HTMLElement).dataset.headerFit,
+      inside: [...row.querySelectorAll("button")].every((b) => {
+        const box = b.getBoundingClientRect();
+        return box.width === 0 || (box.left >= 0 && box.right <= window.innerWidth + 0.5);
+      }),
+    }));
+  await expect.poll(fit).toEqual({ fit: "icon", inside: true });
+  const row = page.getByRole("radiogroup", { name: "Theme" });
+  await row.getByText("SKYNET", { exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "skynet");
+  await expect.poll(fit).toEqual({ fit: "tight", inside: true });
+  await row.getByText("Gray", { exact: true }).click();
+  await expect.poll(fit).toEqual({ fit: "icon", inside: true });
+});

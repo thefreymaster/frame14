@@ -6,6 +6,9 @@ import { Board } from "./Board";
 import { roundTemp as round } from "../lib/forecast";
 import { conditionLabel, weatherIcon } from "../lib/weatherIcons";
 import { MoonLine } from "./MoonLine";
+import { HourlyForecast } from "./HourlyForecast";
+import { useThemeMode } from "../hooks/useThemeMode";
+import { drawsPart, skin } from "../lib/skins";
 import { WeatherDialog } from "./WeatherDialog";
 
 /**
@@ -31,6 +34,11 @@ export function HomeWeatherCard({
   const today = weather?.forecastDaily?.[0];
   const high = round(today?.temperature);
   const low = round(today?.templow);
+  // The next hours, only where a skin's title block has a strip for them.
+  const { palette } = useThemeMode();
+  const hours = drawsPart(palette, "titleCompact")
+    ? (weather?.forecast ?? []).slice(0, 5)
+    : [];
 
   return (
     <>
@@ -39,7 +47,13 @@ export function HomeWeatherCard({
         onClick={weather ? () => setOpen(true) : undefined}
         label="Show the weather"
       >
+        <Box
+          display="contents"
+          data-title-block=""
+          css={loading ? undefined : [skin("titleBlock"), skin("titleCompact")]}
+        >
         <Grid
+          data-tb="top"
           templateColumns="auto auto minmax(0, 1fr)"
           columnGap="3"
           rowGap="1"
@@ -64,6 +78,7 @@ export function HomeWeatherCard({
           ) : (
             weather?.temperature != null && (
               <Text
+                data-tb="temp"
                 textStyle="5xl"
                 fontWeight="semibold"
                 lineHeight="1"
@@ -87,6 +102,7 @@ export function HomeWeatherCard({
           ) : (
             weather && (
               <VStack
+                data-tb="weather"
                 align="end"
                 gap="0"
                 minW="0"
@@ -118,6 +134,7 @@ export function HomeWeatherCard({
             high != null &&
             low != null && (
               <Text
+                data-tb="range"
                 textStyle="sm"
                 color="fg.muted"
                 whiteSpace="nowrap"
@@ -135,12 +152,19 @@ export function HomeWeatherCard({
         </Grid>
 
         {connected === false && (
-          <Alert.Root status="error" mt="3" borderRadius="sm">
+          <Alert.Root data-tb="offline" status="error" mt="3" borderRadius="sm">
             <Alert.Indicator />
             <Alert.Title>Offline</Alert.Title>
             <Alert.Description>Internet outage detected.</Alert.Description>
           </Alert.Root>
         )}
+
+        {hours.length > 0 && (
+          <Box data-tb="hours">
+            <HourlyForecast hours={hours} />
+          </Box>
+        )}
+        </Box>
       </Board>
       <WeatherDialog
         weather={weather}

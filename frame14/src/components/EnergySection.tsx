@@ -22,6 +22,7 @@ import {
 } from "../lib/energy";
 import { HomeIcon } from "../lib/navItems";
 import { pressable } from "../lib/press";
+import { skin } from "../lib/skins";
 import { Board } from "./Board";
 import { CoverageBadge } from "./CoverageBadge";
 import { EnergyDialog } from "./EnergyDialog";
@@ -117,8 +118,16 @@ export function EnergySection({
               <PowerFlow energy={energy} size="sm" />
             </Box>
 
-            <HStack gap="4" align="stretch" data-fit-row="block">
-              <Stack gap="1" justify="center" flexShrink={0}>
+            <HStack
+              gap="4"
+              align="stretch"
+              data-fit-row="block"
+              css={skin("energyToday")}
+              // The share of the day's use, in twentieths as a percentage,
+              // for a skin's meter.
+              style={{ "--meter": Math.min(100, Math.round(pct / 5) * 5) } as React.CSSProperties}
+            >
+              <Stack gap="1" justify="center" flexShrink={0} data-energy-share="">
                 <Text
                   textStyle="4xl"
                   fontWeight="semibold"
@@ -135,7 +144,13 @@ export function EnergySection({
               </Stack>
 
               <Stack gap="2" flex="1" minW="0" justify="end">
-                <HStack gap="4" rowGap="0.5" wrap="wrap" textStyle="sm">
+                <HStack
+                  gap="4"
+                  rowGap="0.5"
+                  wrap="wrap"
+                  textStyle="sm"
+                  data-energy-totals=""
+                >
                   <Total
                     icon={<PiSolarRoof />}
                     color="solar"

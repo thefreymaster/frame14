@@ -6,6 +6,7 @@ import {
   ratingsShares,
   type StockRatings as Ratings,
 } from "../lib/stocks";
+import { skin } from "../lib/skins";
 
 /**
  * What the analysts say of a ticker, in its drawer (0.180.0): one thin bar
@@ -42,13 +43,14 @@ export function StockRatings({ ratings }: { ratings: Ratings }) {
               bg={RATING_COLOR[p.key]}
               title={`${RATING_LABEL[p.key]}: ${p.count} (${Math.round(p.share * 100)}%)`}
               data-rating={p.key}
+              css={skin("ratingSegment")}
             />
           ))}
       </Flex>
       <Flex wrap="wrap" columnGap="4" rowGap="1.5" textStyle="sm">
         {parts.map((p) => (
           <HStack key={p.key} gap="1.5">
-            <Box boxSize="2.5" rounded="full" flexShrink="0" bg={RATING_COLOR[p.key]} aria-hidden="true" />
+            <Box boxSize="2.5" rounded="full" flexShrink="0" bg={RATING_COLOR[p.key]} aria-hidden="true" data-rating={p.key} css={skin("ratingSegment")} />
             <Text color="fg.muted">{RATING_LABEL[p.key]}</Text>
             <Text fontVariantNumeric="tabular-nums" data-rating-count={p.key}>
               {p.count}

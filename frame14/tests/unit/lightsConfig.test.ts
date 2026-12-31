@@ -150,7 +150,7 @@ describe("the tile columns", () => {
     // Each track is half the card or the minimum, whichever is wider: a third
     // tile never fits, and a second only beside a first that is wide enough.
     expect(LIGHT_TILE_COLUMNS_GROUP).toBe(
-      "repeat(auto-fill, minmax(max(11rem, calc((100% - var(--chakra-spacing-3)) / 2)), 1fr))",
+      "var(--tile-columns, repeat(auto-fill, minmax(max(11rem, calc((100% - var(--chakra-spacing-3)) / 2)), 1fr)))",
     );
     expect(LIGHT_TILE_COLUMNS_GROUP).toContain(LIGHT_TILE_MIN_GROUP);
     // Wider than the 8rem that let a name break.
@@ -202,6 +202,6 @@ describe("sortLightEntries", () => {
   });
 
   it("is the card's columns rule, as many 10rem tiles as the card holds", () => {
-    expect(LIGHT_TILE_COLUMNS_CARD).toBe("repeat(auto-fill, minmax(10rem, 1fr))");
+    expect(LIGHT_TILE_COLUMNS_CARD).toBe("var(--tile-columns, repeat(auto-fill, minmax(10rem, 1fr)))");
   });
 });

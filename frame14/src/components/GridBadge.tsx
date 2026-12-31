@@ -14,7 +14,9 @@ export function GridBadge({ energy }: { energy: HomeEnergy }) {
       colorPalette={exporting ? "green" : "orange"}
       aria-label={`${exporting ? "Exporting" : "Importing"} ${fmtW(abs)}`}
     >
-      {exporting ? "↑" : "↓"} {fmtW(abs)}
+      {exporting ? "↑" : "↓"}{" "}
+      {/* The unit's letters as written where a theme capitalises a badge. */}
+      <span data-verbatim="">{fmtW(abs)}</span>
     </Badge>
   );
 }

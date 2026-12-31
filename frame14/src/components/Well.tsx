@@ -1,5 +1,6 @@
 import { Card } from "@chakra-ui/react";
 import { WELL_SHADOW } from "../lib/floatingSurface";
+import { skin } from "../lib/skins";
 
 /**
  * A well in a card: what holds something to read rather than press — a
@@ -16,6 +17,7 @@ export function Well(props: Card.RootProps) {
       borderRadius="sm"
       boxShadow={WELL_SHADOW}
       {...props}
+      css={[skin("sheetWell"), props.css]}
     />
   );
 }

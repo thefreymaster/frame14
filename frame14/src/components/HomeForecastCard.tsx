@@ -20,6 +20,7 @@ import { SectionTitle } from "./SectionTitle/SectionTitle";
 import { roundTemp as round } from "../lib/forecast";
 import { conditionLabel, weatherIcon } from "../lib/weatherIcons";
 import { WeatherDialog } from "./WeatherDialog";
+import { skin } from "../lib/skins";
 
 /**
  * A narrow card (a ¼-width tile): the figures shrink and the words wrap under
@@ -88,7 +89,12 @@ export function HomeForecastCard({
         }
       >
         <Box
-          css={NARROW_CSS}
+          css={[
+            NARROW_CSS,
+            !loading && skin("titleBlock"),
+            !loading && skin("titleForecast"),
+          ]}
+          data-title-block=""
           role={weather ? "button" : undefined}
           tabIndex={weather ? 0 : undefined}
           aria-label={weather ? "Show the weather" : undefined}
@@ -110,7 +116,14 @@ export function HomeForecastCard({
               under it to fit the screen (usePackedGrid), leaving the hours
               for the dialog. */}
           <Stack gap="3" minW="0" data-fit-row="block">
-            <HStack gap="4" rowGap="2" align="center" minW="0" wrap="wrap">
+            <HStack
+              data-tb="top"
+              gap="4"
+              rowGap="2"
+              align="center"
+              minW="0"
+              wrap="wrap"
+            >
               {loading ? (
                 <>
                   <Skeleton boxSize="4.5rem" rounded="full" />
@@ -130,6 +143,7 @@ export function HomeForecastCard({
                     </Box>
                     {current != null && (
                       <Text
+                        data-tb="temp"
                         data-hero-temp=""
                         textStyle="7xl"
                         fontWeight="semibold"
@@ -176,7 +190,7 @@ export function HomeForecastCard({
           </Stack>
 
           {connected === false && (
-            <Alert.Root status="error" mt="4" borderRadius="sm">
+            <Alert.Root data-tb="offline" status="error" mt="4" borderRadius="sm">
               <Alert.Indicator />
               <Alert.Title>Offline</Alert.Title>
               <Alert.Description>Internet outage detected.</Alert.Description>
@@ -187,7 +201,7 @@ export function HomeForecastCard({
             <Skeleton height="6.5rem" rounded="sm" mt="6" />
           ) : (
             hours.length > 0 && (
-              <Stack gap="3" mt="6" data-fit-row="block">
+              <Stack gap="3" mt="6" data-tb="hours" data-fit-row="block">
                 <SectionTitle>Next hours</SectionTitle>
                 <HourlyForecast hours={hours} />
               </Stack>

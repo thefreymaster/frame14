@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Box, HStack, Stack, Text } from "@chakra-ui/react";
 import { ENERGY_VARS, fmtKwh } from "../lib/energy";
+import { skin } from "../lib/skins";
 import {
   curveMax,
   curvePath,
@@ -179,6 +180,7 @@ export function EnergyHistoryChart({
         onKeyDown={onKeyDown}
         onBlur={() => setActive(null)}
         rounded="xs"
+        css={skin("powerChart")}
         _focusVisible={{
           outline: "2px solid",
           outlineColor: "colorPalette.focusRing",
@@ -231,6 +233,7 @@ export function EnergyHistoryChart({
           <path
             d={curvePath(curve, "consumption", xOf, yOf)}
             fill="none"
+            data-series="home"
             stroke={ENERGY_VARS.home}
             strokeWidth={2}
             strokeLinejoin="round"

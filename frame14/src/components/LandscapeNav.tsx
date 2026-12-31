@@ -37,6 +37,7 @@ import {
 import { useNavItems } from "../lib/navLayout";
 import { pageOf } from "../lib/pagePath";
 import { WITH_RAIL } from "../lib/navPlace";
+import { skin } from "../lib/skins";
 import { onGlass } from "../lib/themePalettes";
 import { ArrangingVeil } from "./ArrangingVeil";
 import { NavMoreMenu } from "./NavMoreMenu";
@@ -159,10 +160,10 @@ export function LandscapeNav({
         key={item.path}
         value={item.path}
         onClick={() => handleClick(item.path)}
-        css={entryCss(placement)}
+        css={[entryCss(placement), skin("navEntry")]}
       >
         <Icon />
-        {item.label}
+        <span data-nav-label="">{item.label}</span>
       </Tabs.Trigger>
     );
   }
@@ -198,7 +199,11 @@ export function LandscapeNav({
         rounded={NAV_BAR_RADIUS}
         // A phone's bar stands up out of the page in Embossed, where the
         // frame's and the rail are pressed in (PHONE_BAR, 0.184.1).
-        css={{ [WITH_RAIL]: { display: "none" }, [PHONE_MEDIA]: PHONE_BAR }}
+        css={{
+          [WITH_RAIL]: { display: "none" },
+          [PHONE_MEDIA]: PHONE_BAR,
+          ...skin("nav"),
+        }}
         top={`calc(var(--app-height, 100dvh) - ${NAV_BAR_CLEARANCE})`}
         left={`calc(env(safe-area-inset-left, 0px) + ${NAV_BAR_INSET})`}
         right={`calc(env(safe-area-inset-right, 0px) + ${NAV_BAR_INSET})`}
@@ -221,7 +226,7 @@ export function LandscapeNav({
           activationMode="manual"
           height="100%"
         >
-          <Tabs.List height="100%" gap="1">
+          <Tabs.List height="100%" gap="1" css={skin("navStrip")}>
             {bar.map((item) => renderItem(item, "bar"))}
             {more.length > 0 && (
               <NavMoreMenu
@@ -229,7 +234,7 @@ export function LandscapeNav({
                 activeView={activeView}
                 onSelect={handleClick}
                 bar={barRef}
-                entryCss={entryCss("bar")}
+                entryCss={[entryCss("bar"), skin("navEntry")]}
               />
             )}
           </Tabs.List>
@@ -245,7 +250,7 @@ export function LandscapeNav({
         inert={veiled || undefined}
         {...NAV_SURFACE}
         display="none"
-        css={{ [WITH_RAIL]: { display: "block" } }}
+        css={{ [WITH_RAIL]: { display: "block" }, ...skin("nav") }}
         top={`calc(${HEADER_CLEARANCE} + ${PAGE_GUTTER})`}
         left={`calc(env(safe-area-inset-left, 0px) + ${PAGE_GUTTER})`}
         width={NAV_RAIL_WIDTH}
@@ -277,6 +282,7 @@ export function LandscapeNav({
             css={{
               scrollbarWidth: "none",
               "&::-webkit-scrollbar": { display: "none" },
+              ...skin("navStrip"),
             }}
           >
             {railTop.map((item) => renderItem(item, "rail"))}

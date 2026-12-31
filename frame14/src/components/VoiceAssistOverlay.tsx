@@ -5,6 +5,7 @@ import { VoiceOrb } from "./VoiceOrb";
 import { NAV_BAR_CLEARANCE } from "../lib/navMetrics";
 import { WITH_RAIL } from "../lib/navPlace";
 import type { VoiceSnapshot } from "../lib/voiceAssist";
+import { skin } from "../lib/skins";
 
 const STATUS: Record<string, string> = {
   arming: "",
@@ -104,7 +105,10 @@ export function VoiceAssistOverlay({
       placement="center"
     >
       <Portal>
-        <Modal.Backdrop css={BACKDROP} data-voice-backdrop />
+        <Modal.Backdrop
+          css={[BACKDROP, skin("voiceBackdrop")]}
+          data-voice-backdrop
+        />
         <Modal.Positioner>
           <Modal.Content
             bg="transparent"
@@ -123,6 +127,7 @@ export function VoiceAssistOverlay({
                 maxW="36rem"
                 mx="auto"
                 textWrap="balance"
+                css={skin("voiceWords")}
               >
                 <VoiceOrb state={state} />
 

@@ -3,6 +3,7 @@ import type { HomeForecastPeriod } from "../hooks/useHomeData";
 import { RAIN_SHOWN_FROM, roundTemp } from "../lib/forecast";
 import { smoothLineAt, smoothLinePath } from "../lib/smoothLine";
 import { Well } from "./Well";
+import { skin } from "../lib/skins";
 
 /** The plot's own units: the hours across, the scale's span up. */
 const VIEW_W = 1000;
@@ -180,6 +181,7 @@ export function HourlyChart({
               transform="translate(-50%, -50%)"
               boxSize="3"
               rounded="full"
+              css={skin("squared")}
               bg="fg"
               borderWidth="2px"
               borderColor="bg.muted"

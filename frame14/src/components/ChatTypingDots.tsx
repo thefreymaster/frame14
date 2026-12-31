@@ -1,5 +1,6 @@
 import { keyframes } from "@emotion/react";
 import { Box, HStack } from "@chakra-ui/react";
+import { skin } from "../lib/skins";
 
 // Each dot brightens and rises a little in turn: opacity and transform alone.
 const bob = keyframes`
@@ -24,6 +25,7 @@ export function ChatTypingDots() {
       role="status"
       aria-label="The assistant is writing"
       data-chat-typing=""
+      css={skin("typingDots")}
     >
       {[0, 1, 2].map((i) => (
         <Box

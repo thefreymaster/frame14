@@ -87,14 +87,15 @@
           }
           if (
             saved === "gray" ||
-            saved === "slate" ||
             saved === "outlines" ||
             saved === "embossed" ||
-            saved === "apple"
+            saved === "apple" ||
+            saved === "jurassic" ||
+            saved === "skynet"
           ) {
             palette = saved;
           } else if (saved) {
-            // A palette no more (Sand): Gray, as lib/themePalettes'
+            // A palette no more (Sand, Slate): Gray, as lib/themePalettes'
             // paletteOf has it.
             palette = "gray";
           }
@@ -233,12 +234,6 @@
       html[data-theme-mode="bright"] {
         --splash-bg: #f6f6f8;
       }
-      html[data-palette="slate"] {
-        --splash-bg: #0f141c;
-      }
-      html[data-palette="slate"][data-theme-mode="bright"] {
-        --splash-bg: #f2f6fa;
-      }
       html[data-palette="outlines"] {
         --splash-bg: #09090b;
       }
@@ -258,6 +253,19 @@
       }
       html[data-palette="apple"][data-theme-mode="bright"] {
         --splash-bg: #e9edee;
+      }
+      /* The skins' chassis and glass (SKYNET's glow is the app's to draw). */
+      html[data-palette="jurassic"] {
+        --splash-bg: #8d8d8d;
+      }
+      html[data-palette="jurassic"][data-theme-mode="bright"] {
+        --splash-bg: #a9a9a9;
+      }
+      html[data-palette="skynet"] {
+        --splash-bg: #0d0101;
+      }
+      html[data-palette="skynet"][data-theme-mode="bright"] {
+        --splash-bg: #fbe6e3;
       }
       @layer splash {
         html {

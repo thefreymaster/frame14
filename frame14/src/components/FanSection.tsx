@@ -16,6 +16,7 @@ import {
 } from "../lib/hvac";
 import { TILE_HELD } from "../lib/floatingSurface";
 import { pressable } from "../lib/press";
+import { skin } from "../lib/skins";
 
 /**
  * One fan as a Stat tile — the thermostat tiles' layout (ClimateSection's
@@ -50,6 +51,7 @@ function FanTile({ fan, onTap }: { fan: HomeFan; onTap: () => void }) {
       asChild
       // A row /home's Fans card can be cut under, to fit the screen.
       data-fit-row=""
+      data-led={on ? "on" : "off"}
       size="sm"
       variant="outline"
       colorPalette={palette}
@@ -57,29 +59,48 @@ function FanTile({ fan, onTap }: { fan: HomeFan; onTap: () => void }) {
       {...tileRing(on, ring)}
       cursor="pointer"
       focusVisibleRing="outside"
-      css={pressable("tile", { also: TILE_RING_TWEENS, held: TILE_HELD })}
+      // A list, as two parts' styles lie under the same conditions: spread
+      // together, the second would take the first's place. The last is the
+      // fan's own: its Stat, laid out as the tag's one row.
+      css={[
+        pressable("tile", { also: TILE_RING_TWEENS, held: TILE_HELD }),
+        skin("rowTile"),
+        skin("fanRow"),
+      ]}
     >
       <button
         type="button"
         aria-label={`${fan.name}: ${spoken}`}
         onClick={onTap}
       >
-        <Card.Body p="3">
+        <Card.Body p="3" data-tile-tag="" css={skin("tileTag")}>
           <Stat.Root size="lg">
             {/* A narrow tile (a phone, or four across in landscape) wraps the
                 name rather than cutting it off. */}
-            <HStack justify="space-between" align="start" gap="2">
+            <HStack
+              justify="space-between"
+              align="start"
+              gap="2"
+              data-tile-group=""
+            >
               <Stat.Label minW="0" lineClamp="2">
                 {fan.name}
               </Stat.Label>
-              <FanIcon
-                on={on}
-                percentage={fan.percentage}
-                size="1.25rem"
-                color={on ? accent : "fg.subtle"}
-              />
+              <Box display="flex" flexShrink={0} data-tile-glyph="">
+                <FanIcon
+                  on={on}
+                  percentage={fan.percentage}
+                  size="1.25rem"
+                  color={on ? accent : "fg.subtle"}
+                />
+              </Box>
             </HStack>
-            <HStack justify="space-between" gap="2" wrap="wrap">
+            <HStack
+              justify="space-between"
+              gap="2"
+              wrap="wrap"
+              data-tile-group=""
+            >
               <Stat.ValueText
                 lineHeight="1"
                 color={on ? undefined : "fg.muted"}
@@ -91,6 +112,7 @@ function FanTile({ fan, onTap }: { fan: HomeFan; onTap: () => void }) {
                   color={accent}
                   textStyle="xs"
                   fontWeight="semibold"
+                  data-tile-help=""
                 >
                   {status}
                 </Stat.HelpText>
@@ -152,7 +174,11 @@ export function FanSection({
         <FanSkeleton />
       ) : (
         <Box css={{ containerType: "inline-size" }} width="100%" minW="0">
-          <Grid css={climateGridCss(fan.length)} width="100%">
+          <Grid
+            // Rows where a skin's tiles are (--tile-columns).
+            css={{ ...climateGridCss(fan.length), ...skin("fanGrid") }}
+            width="100%"
+          >
             {fan.map((f) => (
               <FanTile
                 key={f.entity_id}

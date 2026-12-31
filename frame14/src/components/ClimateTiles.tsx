@@ -19,6 +19,7 @@ import {
 } from "../lib/hvac";
 import { TILE_HELD } from "../lib/floatingSurface";
 import { pressable } from "../lib/press";
+import { skin } from "../lib/skins";
 import { callClimateService } from "../lib/callService";
 import { toaster } from "./ui/toaster";
 
@@ -85,6 +86,8 @@ export function ClimateTile({
       {...SQUARE_TILE_READING}
       color={on ? undefined : "fg.muted"}
       justifySelf="center"
+      data-readout=""
+      css={skin("readout")}
     >
       {reading}
     </Stat.ValueText>
@@ -93,10 +96,14 @@ export function ClimateTile({
       lineHeight="1"
       textStyle={xl ? "7xl" : lg ? "6xl" : undefined}
       color={on ? undefined : "fg.muted"}
+      data-readout=""
+      css={skin("readout")}
     >
       {reading}
     </Stat.ValueText>
   );
+  // "Heating to 70°" as "Heating" and " to 70°"; any other whole.
+  const [action, toTarget] = running ? status.split(/(?= to )/) : [status];
   const statusText = on ? (
     <Stat.HelpText
       color={accent}
@@ -104,7 +111,15 @@ export function ClimateTile({
       fontWeight="semibold"
       textAlign={square ? "center" : undefined}
     >
-      {status}
+      {/* What it is doing apart from where it is going, for a skin's chip. */}
+      <Box
+        as="span"
+        data-chip={running ? shown : "hold"}
+        css={skin("statusChip")}
+      >
+        {action}
+      </Box>
+      {toTarget}
     </Stat.HelpText>
   ) : (
     <Badge colorPalette="gray" size={lg ? "lg" : undefined}>
@@ -117,6 +132,10 @@ export function ClimateTile({
       asChild
       // A row /home's Climate card can be cut under, to fit the screen.
       data-fit-row=""
+      data-climate={on ? shown : "off"}
+      // Working, holding or off, and how big its reading is (lib/skins).
+      data-led={!on ? "off" : running ? "run" : "idle"}
+      data-size={square ? "square" : size}
       size="sm"
       variant="outline"
       colorPalette={palette}
@@ -124,7 +143,10 @@ export function ClimateTile({
       {...tileRing(on, ring)}
       cursor="pointer"
       focusVisibleRing="outside"
-      css={pressable("tile", { also: TILE_RING_TWEENS, held: TILE_HELD })}
+      css={{
+        ...pressable("tile", { also: TILE_RING_TWEENS, held: TILE_HELD }),
+        ...skin("climateTile"),
+      }}
       aspectRatio={square ? "1" : undefined}
     >
       <button
@@ -160,6 +182,7 @@ export function ClimateTile({
                 // square. The full name is the button's label.
                 lineClamp={square ? "1" : "2"}
                 textStyle={lg ? "lg" : undefined}
+                css={skin("climateName")}
               >
                 {name}
               </Stat.Label>
@@ -192,7 +215,12 @@ export function ClimateTile({
                 </HStack>
               </>
             ) : (
-              <HStack justify="space-between" gap="2" wrap="wrap">
+              <HStack
+                justify="space-between"
+                gap="2"
+                wrap="wrap"
+                css={skin("climateReading")}
+              >
                 {value}
                 {statusText}
               </HStack>

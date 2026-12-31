@@ -1,5 +1,6 @@
 import { Box } from "@chakra-ui/react";
 import { ENERGY_COLORS } from "../lib/energy";
+import { skin } from "../lib/skins";
 
 /**
  * The marker on a power line: a dot in the line's colour with a ring of the
@@ -27,6 +28,8 @@ export function PowerDot({
       transform="translate(-50%, -50%)"
       boxSize="3"
       rounded="full"
+      css={{ ...skin("squared"), ...skin("powerDot") }}
+      data-series={color}
       bg={ENERGY_COLORS[color]}
       borderWidth="2px"
       borderColor={ring}

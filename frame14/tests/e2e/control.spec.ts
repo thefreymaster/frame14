@@ -86,32 +86,33 @@ test.describe("the Settings page", () => {
     try {
       await frame.goto("/home");
       await theme.getByText("Dark", { exact: true }).click();
-      await colors.getByText("Slate", { exact: true }).click();
-      await expect(frame.locator("html")).toHaveAttribute("data-palette", "slate");
+      await colors.getByText("Jurassic Park", { exact: true }).click();
+      await expect(frame.locator("html")).toHaveAttribute("data-palette", "jurassic");
       await expect(frame.locator("html")).toHaveAttribute("data-theme-mode", "dark");
       if (isMobile) {
         // A remote wears its own (0.148.0): the frames' choice leaves it be.
         await expect(display.getByText("This remote's own are under Device.")).toBeVisible();
         await expect(html).toHaveAttribute("data-palette", "gray");
       } else {
-        // A frame wears it: Slate's page, and a card in dark mode.
-        await expect(html).toHaveAttribute("data-palette", "slate");
-        await expect.poll(pageColour).toBe("#0f141c");
-        await expect(page.locator(".chakra-card__root").first()).toHaveCSS("background-color", "rgb(32, 39, 49)");
+        // A frame wears it: Jurassic Park's page, and a card in dark mode.
+        await expect(html).toHaveAttribute("data-palette", "jurassic");
+        await expect.poll(pageColour).toBe("#8d8d8d");
+        await expect(page.locator(".chakra-card__root").first()).toHaveCSS("background-color", "rgb(154, 154, 154)");
         // Device: its system's setting, followed as it changes.
         await theme.getByText("Device", { exact: true }).click();
         await expect(html).toHaveAttribute("data-theme-mode", "dark");
         await page.emulateMedia({ colorScheme: "light" });
         await expect(html).toHaveAttribute("data-theme-mode", "bright");
         await expect(html).not.toHaveClass(/\bdark\b/);
-        await expect.poll(pageColour).toBe("#f2f6fa");
+        await expect.poll(pageColour).toBe("#a9a9a9");
       }
       // A change reaches the frames live.
       await colors.getByText("Embossed", { exact: true }).click();
       await expect(frame.locator("html")).toHaveAttribute("data-palette", "embossed");
       // Sand, a palette until 0.169.0, is offered no more; Apple Home is,
-      // since 0.188.0.
-      await expect(colors.getByRole("radio")).toHaveCount(5);
+      // since 0.188.0; Slate no more, and the two skins.
+      await expect(colors.getByRole("radio")).toHaveCount(6);
+      await expect(colors.getByText("Slate", { exact: true })).toHaveCount(0);
       await expect(colors.getByRole("radio", { name: "Apple Home" })).toHaveCount(1);
       await expect(colors.getByText("Sand", { exact: true })).toHaveCount(0);
     } finally {
@@ -223,10 +224,11 @@ test.describe("the Settings page", () => {
       expect((await shadow(nav)).shade).toBeGreaterThan(0);
 
       // The palettes, each its swatch over its name, inside the card: a
-      // desktop's half-width one here, a phone's below — five since Apple
-      // Home (0.188.0), its name two words.
-      await expect(colors.getByRole("radio")).toHaveCount(5);
-      expect(await overflow()).toBeLessThanOrEqual(0);
+      // desktop's half-width one here, a phone's below — six, two of their
+      // names two words.
+      await expect(colors.getByRole("radio")).toHaveCount(6);
+      // Within a fraction of a pixel: six flexed items round that much.
+      expect(await overflow()).toBeLessThanOrEqual(0.5);
 
       await colors.getByText("Embossed", { exact: true }).click();
       await expect(html).toHaveAttribute("data-palette", "embossed");

@@ -80,7 +80,7 @@ export function NavMoreMenu({
   /** The bar, which the menu lines up with. */
   bar: React.RefObject<HTMLElement | null>;
   /** The bar entries' styles on top of the tabs', so More looks like one. */
-  entryCss: SystemStyleObject;
+  entryCss: SystemStyleObject[];
 }) {
   const tabs = useTabsStyles();
   const current = items.some((i) => i.path === activeView);
@@ -125,11 +125,11 @@ export function NavMoreMenu({
       <Menu.Trigger asChild>
         <chakra.button
           type="button"
-          css={[tabs.trigger, entryCss]}
+          css={[tabs.trigger, ...entryCss]}
           data-selected={current ? "" : undefined}
         >
           <IoEllipsisHorizontal />
-          More
+          <span data-nav-label="">More</span>
         </chakra.button>
       </Menu.Trigger>
       <Portal>

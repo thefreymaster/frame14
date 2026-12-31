@@ -4,6 +4,7 @@ import type { HomeForecastPeriod } from "../hooks/useHomeData";
 import { RAIN_SHOWN_FROM, roundTemp } from "../lib/forecast";
 import { weatherIcon } from "../lib/weatherIcons";
 import { Well } from "./Well";
+import { skin } from "../lib/skins";
 
 const isNumber = (n: number | null): n is number => n != null;
 
@@ -134,7 +135,7 @@ function TempRange({
   const start = from ?? to;
   const width = start != null && to != null ? Math.max(0, to - start) : 0;
   return (
-    <Box position="relative" height="1.5" rounded="full" bg="bg.emphasized">
+    <Box position="relative" height="1.5" rounded="full" css={skin("squared")} bg="bg.emphasized">
       {start != null && (
         <Box
           position="absolute"
@@ -143,6 +144,7 @@ function TempRange({
           width={`${width * 100}%`}
           minW="1.5"
           rounded="full"
+          css={{ ...skin("squared"), ...skin("dayRange") }}
           backgroundImage="linear-gradient(to right, var(--chakra-colors-blue-solid), var(--chakra-colors-orange-solid))"
           backgroundSize={width > 0 ? `${100 / width}% 100%` : "100% 100%"}
           backgroundPosition={
@@ -158,6 +160,7 @@ function TempRange({
           transform="translate(-50%, -50%)"
           boxSize="3"
           rounded="full"
+          css={skin("squared")}
           bg="fg"
           borderWidth="2px"
           borderColor="bg.muted"

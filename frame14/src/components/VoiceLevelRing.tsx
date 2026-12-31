@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Box } from "@chakra-ui/react";
 import { subscribeLevel } from "../lib/voiceRecorder";
+import { skin } from "../lib/skins";
 
 /**
  * Live microphone level around the mic glyph.
@@ -51,6 +52,7 @@ export function VoiceLevelRing({ size = "10rem" }: { size?: string }) {
       width={size}
       height={size}
       borderRadius="full"
+      css={skin("squared")}
       bg="colorPalette.muted"
       style={{ transform: "scale(1)", opacity: 0.25, willChange: "transform" }}
       pointerEvents="none"

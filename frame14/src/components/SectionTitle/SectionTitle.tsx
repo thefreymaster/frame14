@@ -1,5 +1,6 @@
 import { keyframes } from "@emotion/react";
 import { Box, HStack, Heading, Icon } from "@chakra-ui/react";
+import { skin } from "../../lib/skins";
 
 // The halo round a lit icon, breathing: faint and close, then full and a
 // little wider. Opacity and transform alone — the blur itself never changes
@@ -44,10 +45,21 @@ export const SectionTitle = ({
       {children}
     </Heading>
   );
-  if (!icon) return label;
+  if (!icon)
+    return (
+      <Box data-card-title="" css={skin("cardTitle")}>
+        {label}
+      </Box>
+    );
   const color = iconColor ?? "fg.muted";
   return (
-    <HStack gap="2" align="center">
+    <HStack
+      gap="2"
+      align="center"
+      data-card-title=""
+      data-section-title=""
+      css={skin("cardTitle")}
+    >
       {glow ? (
         <Box position="relative" display="inline-flex" flexShrink={0} data-glow="">
           <Icon

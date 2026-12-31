@@ -2,6 +2,7 @@ import { Box, Icon, Spinner } from "@chakra-ui/react";
 import { IoAlert, IoCheckmark, IoMic, IoVolumeHigh } from "react-icons/io5";
 import type { VoiceState } from "../lib/voiceAssist";
 import { VoiceLevelRing } from "./VoiceLevelRing";
+import { skin } from "../lib/skins";
 
 /** The orb's room: the level ring swells past the orb into it. */
 const ROOM = "8rem";
@@ -61,6 +62,7 @@ export function VoiceOrb({ state }: { state: VoiceState }) {
         justifyContent="center"
         boxSize={ORB}
         rounded="full"
+        css={skin("squared")}
         bg="colorPalette.solid"
         color="colorPalette.contrast"
         boxShadow="0 0 2.5rem {colors.colorPalette.muted}"

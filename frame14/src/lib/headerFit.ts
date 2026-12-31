@@ -59,11 +59,12 @@ export function fitHeader(row: HTMLElement): HeaderFit {
 
 /**
  * Keep the row fitted: now, when its width changes (a window, a phone
- * turned) and when an icon comes or goes in one of `groups`, the row's
- * groups of them — its buttons (the device made a remote) and its status
- * icons (an appliance starting). The fit only writes an attribute on the
- * row, which neither watch sees, so it never calls itself. Returns the way
- * to stop.
+ * turned), when what is in it changes size (a theme whose buttons are
+ * another size, a font arriving) and when an icon comes or goes in one of
+ * `groups`, the row's groups of them — its buttons (the device made a
+ * remote) and its status icons (an appliance starting). The fit only writes
+ * an attribute on the row, and ends where it began unless something did
+ * change, so it never calls itself for ever. Returns the way to stop.
  */
 export function watchHeaderFit(
   row: HTMLElement,
@@ -77,8 +78,12 @@ export function watchHeaderFit(
   const changed = new MutationObserver(fit);
   for (const group of Array.isArray(groups) ? groups : [groups]) {
     changed.observe(group, { childList: true, subtree: true });
+    if (group !== row) resized?.observe(group);
   }
+  const fonts = document.fonts;
+  fonts?.addEventListener?.("loadingdone", fit);
   return () => {
+    fonts?.removeEventListener?.("loadingdone", fit);
     resized?.disconnect();
     changed.disconnect();
   };

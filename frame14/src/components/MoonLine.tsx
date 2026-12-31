@@ -26,13 +26,20 @@ export function MoonLine(props: StackProps) {
       data-moon-line={moon.phase}
       {...props}
     >
-      <Box fontSize="1.25em" lineHeight="1" flexShrink={0} aria-hidden>
+      <Box
+        fontSize="1.25em"
+        lineHeight="1"
+        flexShrink={0}
+        aria-hidden
+        // For a title block's moon box, which says the lit share under it.
+        data-moon-lit={`${Math.round(moon.lit * 100)}%`}
+      >
         <MoonIcon lit={moon.lit} waxing={moon.waxing} />
       </Box>
-      <Text flexShrink={0} whiteSpace="nowrap" aria-hidden>
+      <Text data-moon-name="" flexShrink={0} whiteSpace="nowrap" aria-hidden>
         {name}
       </Text>
-      <Text color="fg.muted" truncate minW="0" aria-hidden>
+      <Text data-moon-detail="" color="fg.muted" truncate minW="0" aria-hidden>
         {detail}
       </Text>
     </HStack>

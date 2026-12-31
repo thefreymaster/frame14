@@ -9,6 +9,7 @@ import {
 import { displayLightName, lightEntry } from "../lib/lightsConfig";
 import { MdiIcon } from "./MdiIcon";
 import { Switch } from "./ui/switch";
+import { skin } from "../lib/skins";
 
 /**
  * The controls of a light that only turns on and off, or a switch, in its
@@ -42,6 +43,7 @@ export function LightPowerControls({
         display="flex"
         color={color ? rgba(color, 1) : "fg.muted"}
         transition="color 300ms ease"
+        css={skin("lamp")}
       >
         {haIcon ? (
           <MdiIcon name={haIcon} boxSize="20" />

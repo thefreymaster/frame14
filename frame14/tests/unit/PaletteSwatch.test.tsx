@@ -49,6 +49,8 @@ describe("PaletteSwatch", () => {
       if (PALETTES[palette].outlined) return image;
       // A dimple, not a split chip: told apart by its shade (below).
       if (PALETTES[palette].embossed) return getComputedStyle(chip as Element).boxShadow;
+      // A skin's own drawing (below).
+      if (PALETTES[palette].skin) return ruleValue(chip as Element, "background-image");
       // A wallpaper, not a split chip (below).
       if (PALETTES[palette].glass) return image;
       expect(image, palette).toContain(rgb(PALETTES[palette].scale["300"]));
@@ -124,5 +126,21 @@ describe("PaletteSwatch", () => {
     expect(ruleValue(gray, "background-image")).not.toContain("radial-gradient");
     // A filled chip's hairline edge, not the ring's.
     expect(ruleBorderWidth(chip)).toBe("1px");
+  });
+
+  it("shows the skins as small squares of their own: a grey panel with a pane and a lemon bar, red glass with a reticle", () => {
+    const { container } = renderWithProviders(
+      <>
+        <PaletteSwatch palette="jurassic" />
+        <PaletteSwatch palette="skynet" />
+      </>,
+    );
+    const park = container.querySelector('[data-palette-swatch="jurassic"]') as Element;
+    const hud = container.querySelector('[data-palette-swatch="skynet"]') as Element;
+    for (const chip of [park, hud]) expect(chip).toHaveAttribute("data-skin");
+    expect(ruleValue(park, "background-image")).toContain(rgb("#f0fc60"));
+    expect(ruleValue(park, "background-image")).toContain(rgb("#000000"));
+    expect(ruleValue(hud, "background-image")).toContain("data:image/svg+xml");
+    expect(ruleValue(hud, "background-image")).toContain("radial-gradient");
   });
 });

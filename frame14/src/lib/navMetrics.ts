@@ -12,7 +12,8 @@ import { ENTRY_RADIUS } from "./floatingSurface";
 export const PAGE_GUTTER = "var(--chakra-spacing-gutter)";
 
 /** Height of the status header's row (below the space HEADER_TOP leaves). */
-export const HEADER_HEIGHT = "2.75rem";
+// A theme with bigger header buttons sets `--header-height` (index.css: SKYNET).
+export const HEADER_HEIGHT = "var(--header-height, 2.75rem)";
 
 /**
  * Space above the header's row: the status-bar inset, plus a gap of up to

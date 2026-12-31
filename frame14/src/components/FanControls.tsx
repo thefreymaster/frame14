@@ -8,6 +8,7 @@ import { hvacPalette } from "../lib/hvac";
 import { FanIcon } from "./FanIcon";
 import { Switch } from "./ui/switch";
 import { ThermostatDial } from "./ThermostatDial";
+import { skin } from "../lib/skins";
 import NumberFlow from "@number-flow/react";
 
 /** What Home Assistant last reported — local state re-syncs when it changes. */
@@ -153,9 +154,22 @@ export function FanControls({ fan }: { fan: HomeFan }) {
         }
       >
         <VStack gap="1" align="center">
-          <HStack gap="1.5" color={accent} textStyle="xs" fontWeight="semibold">
+          <HStack
+              gap="1.5"
+              color={accent}
+              textStyle="xs"
+              fontWeight="semibold"
+              data-led={on ? "on" : "off"}
+              css={skin("dialStatus")}
+            >
             <FanIcon on={on} percentage={pct} size="1em" color="inherit" />
-            <Text as="span">{statusLabel}</Text>
+            <Text
+                as="span"
+                data-dial-status-text=""
+                css={skin("dialStatusText")}
+              >
+                {statusLabel}
+              </Text>
           </HStack>
           {/* NumberFlow, as the thermostat's (0.149.0). */}
           <Text
@@ -163,10 +177,11 @@ export function FanControls({ fan }: { fan: HomeFan }) {
             fontWeight="light"
             lineHeight="1"
             data-dial-reading
+            css={skin("dialReading")}
           >
             <NumberFlow value={pct} suffix="%" />
           </Text>
-          <Text textStyle="xs" color="fg.muted">
+          <Text textStyle="xs" color="fg.muted" css={skin("dialLine")}>
             Fan speed
           </Text>
         </VStack>

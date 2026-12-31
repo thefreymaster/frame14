@@ -12,8 +12,9 @@ import { IoClose } from "react-icons/io5";
 import { LuChevronDown } from "react-icons/lu";
 import { BoardFrame } from "../lib/boardFrame";
 import * as Modal from "./Modal";
-import { CARD_TILE_CORNER, DARK_RAISED, SURFACE_SHADOW } from "../lib/floatingSurface";
+import { CARD_TILE_CORNER, DARK_RAISED } from "../lib/floatingSurface";
 import { pressable } from "../lib/press";
+import { skin } from "../lib/skins";
 import { SectionTitle } from "./SectionTitle/SectionTitle";
 import { Well } from "./Well";
 
@@ -112,6 +113,7 @@ export const Board = ({
   span,
   fill = false,
   bg,
+  listPane = false,
 }: {
   children: React.ReactNode;
   /** Makes a non-collapsible card a button. */
@@ -136,7 +138,10 @@ export const Board = ({
    * the framed clock. DARK_RAISED is for `bg.surface`, so it's dropped.
    */
   bg?: string;
+  /** The body is a list, which a skin may draw as paper. */
+  listPane?: boolean;
 }) => {
+  const paneKind = listPane ? { "data-list-pane": "" } : undefined;
   const frame = useContext(BoardFrame);
   const persistKey = collapsible
     ? storageKey || (typeof title === "string" ? slugify(title) : undefined)
@@ -145,7 +150,11 @@ export const Board = ({
   const [open, setOpen] = useState(() => readOpen(fullKey, defaultOpen));
 
   const titleNode =
-    typeof title === "string" ? <Card.Title>{title}</Card.Title> : title;
+    typeof title === "string" ? (
+      <Card.Title data-card-title="">{title}</Card.Title>
+    ) : (
+      title
+    );
 
   const actionNode =
     action != null && action !== false ? (
@@ -175,7 +184,12 @@ export const Board = ({
           </Modal.CloseTrigger>
         </Modal.Header>
         {children != null && children !== false && (
-          <Modal.Body>{children}</Modal.Body>
+          <Modal.Body>
+            {/* A card's own contents, on a skin's pane as in the card. */}
+            <Box css={skin("cardBody")} data-board-pane="" {...paneKind}>
+              {children}
+            </Box>
+          </Modal.Body>
         )}
       </>
     );
@@ -186,7 +200,7 @@ export const Board = ({
     return (
       <Stack gap="3" minW="0" data-board-panel="">
         {title != null && (
-          <Flex align="center" gap="3">
+          <Flex align="center" gap="3" css={skin("cardHeader")}>
             <Box flex="1" minW="0">
               {typeof title === "string" ? (
                 <SectionTitle>{title}</SectionTitle>
@@ -198,7 +212,7 @@ export const Board = ({
           </Flex>
         )}
         {hasBody && (
-          <Well>
+          <Well css={skin("cardBody")} {...paneKind}>
             <Card.Body>{children}</Card.Body>
           </Well>
         )}
@@ -206,18 +220,22 @@ export const Board = ({
     );
 
   const body = hasBody ? (
-    <Card.Body flex={fill ? "1" : undefined} minH={fill ? "0" : undefined}>
+    <Card.Body
+      flex={fill ? "1" : undefined}
+      minH={fill ? "0" : undefined}
+      {...paneKind}
+    >
       {children}
     </Card.Body>
   ) : null;
 
   return (
     <Card.Root
+      // The theme's card with a skin's panel, tab and pane in its slots
+      // (provider.tsx; the cast, as Chakra's typing knows only its own).
+      variant={"panel" as "outline"}
       size={{ base: "sm", md: "md" }}
-      bg={bg ?? "bg.surface"}
-      borderColor="border.surface"
-      // The navs' shadow (0.126): a card casts the same shade as the rail.
-      shadow={SURFACE_SHADOW}
+      bg={bg}
       css={{
         _dark: bg ? undefined : DARK_RAISED,
         "--card-padding": { mdDown: "spacing.3" },

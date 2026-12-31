@@ -2,6 +2,7 @@ import { useState } from "react";
 import { keyframes } from "@emotion/react";
 import { Box, Text } from "@chakra-ui/react";
 import { fmtPrice, priceMove } from "../lib/stocks";
+import { skin } from "../lib/skins";
 
 // A new price lights up behind itself and fades: opacity alone, so the
 // browser composites it and lays nothing out.
@@ -72,6 +73,7 @@ export function StockPrice({
         lineHeight="1.1"
         fontVariantNumeric="tabular-nums"
         color={price == null ? "fg.subtle" : undefined}
+        css={skin("figure")}
       >
         {fmtPrice(price)}
       </Text>

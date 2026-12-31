@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { Box, Stack } from "@chakra-ui/react";
 import type { ChatMessage as Message, ChatSlowHint } from "../lib/assistChat";
 import { ChatMessage } from "./ChatMessage";
+import { skin } from "../lib/skins";
 
 /** Within this of the end, the list counts as at its end and follows the reply. */
 const AT_END_PX = 48;
@@ -69,6 +70,7 @@ export function ChatMessageList({
       role="log"
       aria-label="Conversation"
       data-chat-log=""
+      css={skin("chatLog")}
     >
       {messages.length === 0 ? (
         <Box

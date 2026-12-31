@@ -1,4 +1,5 @@
 import { Box } from "@chakra-ui/react";
+import { SKINS } from "../lib/skins";
 import {
   PALETTES,
   wallpaperImage,
@@ -17,13 +18,30 @@ import {
  * likewise: a dimple, `data-embossed` — one flat step with the shade inside
  * its top edge and the light inside its lower one. And a glass one (Apple
  * Home, gray's scale too) is its wallpaper, `data-glass`: the day's, whose
- * glows are its colours at their clearest.
+ * glows are its colours at their clearest. A skin (Jurassic Park, SKYNET) is
+ * a small square of its own drawing (lib/skins' `swatch`), `data-skin`: their
+ * corners are square.
  */
 export function PaletteSwatch({ palette }: { palette: ThemePalette }) {
   const { scale, outlined, embossed, glass } = PALETTES[palette];
+  const skinned = SKINS[palette];
+  if (skinned)
+    return (
+      <Box
+        aria-hidden
+        data-hue="data"
+        data-palette-swatch={palette}
+        data-skin=""
+        boxSize="3.5"
+        flexShrink={0}
+        rounded="0"
+        css={skinned.swatch}
+      />
+    );
   return (
     <Box
       aria-hidden
+      data-hue="data"
       data-palette-swatch={palette}
       data-outlined={outlined ? "" : undefined}
       data-embossed={embossed ? "" : undefined}

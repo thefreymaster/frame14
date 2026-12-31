@@ -16,6 +16,7 @@ import {
   NAV_PAD,
 } from "../lib/floatingSurface";
 import { HEADER_ICON_SIZE, PAGE_GUTTER } from "../lib/navMetrics";
+import { skin } from "../lib/skins";
 import { onGlass } from "../lib/themePalettes";
 import { MenuRule } from "./MenuRule";
 import { Tooltip } from "./ui/tooltip";
@@ -108,6 +109,7 @@ export function HeaderMenu({
   title = label,
   tooltip,
   turning = false,
+  led = "ok",
   children,
   onOpenChange,
 }: {
@@ -122,6 +124,8 @@ export function HeaderMenu({
   tooltip?: string;
   /** The header's glyph goes round: something is under way. */
   turning?: boolean;
+  /** Its lamp where a theme draws one: green, or red for something wrong. */
+  led?: "ok" | "bad";
   children: React.ReactNode;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -138,6 +142,8 @@ export function HeaderMenu({
         size="xs"
         flexShrink={0}
         color={color}
+        css={skin("statusIcon")}
+        data-led={led}
       >
         <Icon
           boxSize={HEADER_ICON_SIZE}

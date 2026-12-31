@@ -1,5 +1,6 @@
 import { Box } from "@chakra-ui/react";
 import { useThemeMode } from "../hooks/useThemeMode";
+import { drawsPart, skin } from "../lib/skins";
 import { PALETTES } from "../lib/themePalettes";
 
 /**
@@ -9,11 +10,13 @@ import { PALETTES } from "../lib/themePalettes";
  * cards move over it and it shows through them. The image is a token, by
  * day and by night, so it turns with the mode — inside the crossfade — and
  * a kept screen (lib/keptScreen), which holds this markup, draws it in the
- * mode of the moment. Nothing in any other palette.
+ * mode of the moment. A skin that draws the page (SKYNET's glow) gives its
+ * own image here instead. Nothing in any other palette.
  */
 export function Wallpaper() {
   const { palette } = useThemeMode();
-  if (!PALETTES[palette].glass) return null;
+  const glass = PALETTES[palette].glass != null;
+  if (!glass && !drawsPart(palette, "page")) return null;
   return (
     <Box
       aria-hidden
@@ -23,6 +26,7 @@ export function Wallpaper() {
       zIndex="-1"
       pointerEvents="none"
       bgImage="wallpaper"
+      css={skin("page")}
     />
   );
 }

@@ -11,6 +11,7 @@ import { IoAlertCircleOutline, IoRefresh } from "react-icons/io5";
 import type { ChatMessage as Message, ChatSlowHint } from "../lib/assistChat";
 import { ChatTypingDots } from "./ChatTypingDots";
 import { Well } from "./Well";
+import { skin } from "../lib/skins";
 
 /** The voice overlay's words for a reply that's slow to come. */
 const SLOW_HINT: Record<ChatSlowHint, string> = {
@@ -61,6 +62,7 @@ export function ChatMessage({
             // blue as the logo"). Its text is dark: white on it is under 3:1.
             bg="brand.solid"
             color="black"
+            css={skin("chatQuestion")}
             borderRadius="sm"
             px="3"
             py="2"

@@ -86,13 +86,13 @@ describe("the frames' theme", () => {
     expect(getTheme()).toMatchObject({ own: false, frames: { preference: "dark", palette: "apple" } });
     expect(html.dataset.palette).toBe("apple");
     setThemePreference("bright");
-    setThemePalette("slate");
+    setThemePalette("outlines");
     expect(localStorage.getItem("theme-mode-preference")).toBe("bright");
-    expect(localStorage.getItem("theme-palette")).toBe("slate");
+    expect(localStorage.getItem("theme-palette")).toBe("outlines");
     expect(sock.emit).toHaveBeenCalledWith("theme_mode", "bright");
-    expect(sock.emit).toHaveBeenCalledWith("theme_palette", "slate");
+    expect(sock.emit).toHaveBeenCalledWith("theme_palette", "outlines");
     expect(html.dataset.themeMode).toBe("bright");
-    expect(html.dataset.palette).toBe("slate");
+    expect(html.dataset.palette).toBe("outlines");
   });
 
   it("comes from the server and the other panels without being sent back", async () => {
@@ -101,8 +101,8 @@ describe("the frames' theme", () => {
     sock.handlers.get("current_theme_mode")?.("bright");
     sock.handlers.get("current_theme_palette")?.("embossed");
     expect(getTheme()).toMatchObject({ frames: { preference: "bright", palette: "embossed" }, palette: "embossed" });
-    sock.handlers.get("theme_palette")?.("slate");
-    expect(html.dataset.palette).toBe("slate");
+    sock.handlers.get("theme_palette")?.("outlines");
+    expect(html.dataset.palette).toBe("outlines");
     expect(sock.emit).not.toHaveBeenCalled();
   });
 
@@ -198,6 +198,33 @@ describe("the frames' theme", () => {
     // that wore Sand has been in Gray since, and a new default doesn't move it.
   });
 
+  it("puts a device that wore Slate, a palette no more, back in Gray", async () => {
+    stubSystem(false);
+    localStorage.setItem("theme-palette", "slate");
+    const frame = await load("frame");
+    expect(frame.getTheme().frames.palette).toBe("gray");
+    expect(html.dataset.palette).toBe("gray");
+    sock.handlers.get("current_theme_palette")?.("slate");
+    expect(html.dataset.palette).toBe("gray");
+    localStorage.clear();
+    localStorage.setItem("local-theme-mode", "dark");
+    localStorage.setItem("local-theme-palette", "slate");
+    const remote = await load("controller");
+    expect(remote.getTheme().local.palette).toBe("gray");
+    expect(html.dataset.palette).toBe("gray");
+  });
+
+  it("wears the skins, kept and sent", async () => {
+    stubSystem(false);
+    const { setThemePalette } = await load("frame");
+    for (const palette of ["jurassic", "skynet"] as const) {
+      setThemePalette(palette);
+      expect(html.dataset.palette).toBe(palette);
+      expect(localStorage.getItem("theme-palette")).toBe(palette);
+      expect(sock.emit).toHaveBeenCalledWith("theme_palette", palette);
+    }
+  });
+
   it("ignores what isn't a mode or a palette, stored or sent", async () => {
     stubSystem(false);
     localStorage.setItem("theme-mode-preference", "sepia");
@@ -218,10 +245,10 @@ describe("a remote's own theme (0.148.0)", () => {
     const { getTheme, setThemePalette, setLocalThemePalette, setLocalThemePreference } = await load("controller");
     expect(getTheme().own).toBe(true);
     // The frames' theme, from the Display card or the server: kept, sent, not worn.
-    setThemePalette("slate");
+    setThemePalette("outlines");
     sock.handlers.get("current_theme_mode")?.("bright");
-    expect(sock.emit).toHaveBeenCalledWith("theme_palette", "slate");
-    expect(getTheme().frames).toEqual({ preference: "bright", palette: "slate" });
+    expect(sock.emit).toHaveBeenCalledWith("theme_palette", "outlines");
+    expect(getTheme().frames).toEqual({ preference: "bright", palette: "outlines" });
     expect(html.dataset.palette).toBe("gray");
     expect(html.dataset.themeMode).toBe("dark");
     // Its own: worn, kept here, sent nowhere.
@@ -238,11 +265,11 @@ describe("a remote's own theme (0.148.0)", () => {
   it("starts as what a device from before showed, and a new one's follows its system", async () => {
     stubSystem(true);
     localStorage.setItem("theme-mode-preference", "auto");
-    localStorage.setItem("theme-palette", "slate");
+    localStorage.setItem("theme-palette", "outlines");
     const before = await load("controller");
-    expect(before.getTheme().local).toEqual({ preference: "auto", palette: "slate" });
+    expect(before.getTheme().local).toEqual({ preference: "auto", palette: "outlines" });
     expect(localStorage.getItem("local-theme-mode")).toBe("auto");
-    expect(localStorage.getItem("local-theme-palette")).toBe("slate");
+    expect(localStorage.getItem("local-theme-palette")).toBe("outlines");
 
     localStorage.clear();
     const fresh = await load("controller");
@@ -252,7 +279,7 @@ describe("a remote's own theme (0.148.0)", () => {
     expect(fresh.getTheme().effectiveMode).toBe("dark");
     expect(localStorage.getItem("local-theme-palette")).toBe("apple");
     // Saved, so the frames' theme arriving later doesn't become it.
-    sock.handlers.get("current_theme_palette")?.("slate");
+    sock.handlers.get("current_theme_palette")?.("outlines");
     expect(fresh.getTheme().local.palette).toBe("apple");
   });
 
@@ -261,15 +288,15 @@ describe("a remote's own theme (0.148.0)", () => {
     localStorage.setItem("local-theme-mode", "bright");
     localStorage.setItem("local-theme-palette", "embossed");
     localStorage.setItem("theme-mode-preference", "dark");
-    localStorage.setItem("theme-palette", "slate");
+    localStorage.setItem("theme-palette", "outlines");
     const { getTheme, setDeviceMode } = await load("frame");
-    expect(html.dataset.palette).toBe("slate");
+    expect(html.dataset.palette).toBe("outlines");
     setDeviceMode("controller");
     expect(getTheme().own).toBe(true);
     expect(html.dataset.palette).toBe("embossed");
     expect(html.dataset.themeMode).toBe("bright");
     setDeviceMode("frame");
-    expect(html.dataset.palette).toBe("slate");
+    expect(html.dataset.palette).toBe("outlines");
     expect(html.dataset.themeMode).toBe("dark");
   });
 });
@@ -317,9 +344,9 @@ describe("turning from one mode to the other", () => {
     expect(listener).toHaveBeenCalledTimes(1);
 
     // A palette alone: no crossfade, the change at once.
-    setThemePalette("slate");
+    setThemePalette("outlines");
     expect(start).toHaveBeenCalledTimes(1);
-    expect(html.dataset.palette).toBe("slate");
+    expect(html.dataset.palette).toBe("outlines");
   });
 
   it("crossfades whatever turns it: the system's own switch, another frame's word", async () => {

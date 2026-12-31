@@ -1,5 +1,6 @@
 import { Box, HStack, Text } from "@chakra-ui/react";
 import { ENERGY_COLORS } from "../lib/energy";
+import { skin } from "../lib/skins";
 
 /**
  * A legend entry for one of the power lines: a short stroke in the line's
@@ -19,7 +20,7 @@ export function PowerKey({
 }) {
   return (
     <HStack gap="2" whiteSpace="nowrap">
-      <Box w="3.5" h="0.5" rounded="full" bg={ENERGY_COLORS[color]} />
+      <Box w="3.5" h="0.5" rounded="full" css={{ ...skin("squared"), ...skin("powerKey") }} data-series={color} bg={ENERGY_COLORS[color]} />
       {value !== undefined ? (
         <>
           <Text fontWeight="semibold">{value ?? "—"}</Text>

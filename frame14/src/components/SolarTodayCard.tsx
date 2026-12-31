@@ -7,6 +7,7 @@ import { Board } from "./Board";
 import { SectionTitle } from "./SectionTitle/SectionTitle";
 import { TodayPowerChart } from "./TodayPowerChart";
 import { IoSunnyOutline } from "react-icons/io5";
+import { skin } from "../lib/skins";
 
 /** The plot's height in TodayPowerChart, which the placeholder keeps to. */
 const PLOT_HEIGHT = { base: "9rem", md: "11rem" };
@@ -37,6 +38,7 @@ export function SolarTodayCard({
   const lead = (
     <Stack gap="1" flexShrink={0}>
       <Text
+        css={skin("figure")}
         textStyle="4xl"
         fontWeight="semibold"
         lineHeight="1"

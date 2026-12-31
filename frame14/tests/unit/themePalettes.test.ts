@@ -8,6 +8,7 @@ import {
   LIGHT_CARD,
   THEME_PALETTES,
   GLASS_PALETTES,
+  SKIN_PALETTES,
   isThemePalette,
   onGlass,
   paletteOf,
@@ -15,6 +16,7 @@ import {
   type PaletteColors,
 } from "../../src/lib/themePalettes";
 import { NAV_SURFACE_TINT } from "../../src/lib/floatingSurface";
+import { drawsPart, skin, SKINS } from "../../src/lib/skins";
 
 const channels = (hex: string) =>
   [1, 3, 5].map((i) => {
@@ -50,10 +52,8 @@ function colours(p: PaletteColors): Record<string, string> {
   return { ...p.scale, paper: p.paper, ink: p.ink, card: p.card };
 }
 
-// The steps that keep gray's lightness in every palette, and the dark half,
-// which is each palette's own (with 500, the dark cards' faintest text).
+// The steps that keep gray's lightness in every quiet palette.
 const LIGHT_HALF = ["50", "100", "200", "300", "400", "600"] as const;
-const DARK_HALF = ["500", "700", "800", "900", "950", "ink", "card"] as const;
 // Dark surfaces from the page up: the page, the wells in a card, the muted
 // wells, the card, its borders, the raised steps.
 const DARK_ORDER = ["ink", "950", "900", "card", "800", "700"] as const;
@@ -68,8 +68,15 @@ const PAPER_CHROMA_MAX = 0.008;
 // rules about a card on its page aren't theirs.
 const FILLED = THEME_PALETTES.filter(
   (name) =>
-    !PALETTES[name].outlined && !PALETTES[name].embossed && !PALETTES[name].glass,
+    !PALETTES[name].outlined &&
+    !PALETTES[name].embossed &&
+    !PALETTES[name].glass &&
+    !PALETTES[name].skin,
 );
+
+// The quiet neutrals: every palette but the skins, whose colours are a look
+// of their own (a grey chassis, one red).
+const NEUTRALS = THEME_PALETTES.filter((name) => !PALETTES[name].skin);
 
 // A translucent colour (#rrggbbaa) laid over an opaque one, as the browser
 // paints it: the hex of what shows.
@@ -88,28 +95,27 @@ function over(top: string, under: string) {
 }
 
 describe("the palettes", () => {
-  it("are gray, slate, outlines, embossed and apple, each a whole scale of colours", () => {
-    expect(THEME_PALETTES).toEqual(["gray", "slate", "outlines", "embossed", "apple"]);
-    expect(FILLED).toEqual(["gray", "slate"]);
+  it("are gray, outlines, embossed, apple, jurassic and skynet, each a whole scale of colours", () => {
+    expect(THEME_PALETTES).toEqual(["gray", "outlines", "embossed", "apple", "jurassic", "skynet"]);
+    expect(FILLED).toEqual(["gray"]);
     for (const name of THEME_PALETTES) {
       expect(Object.keys(PALETTES[name].scale)).toEqual([...PALETTE_STEPS]);
       for (const value of Object.values(colours(PALETTES[name]))) {
         expect(value, name).toMatch(/^#[0-9a-f]{6}$/i);
       }
+      expect(isThemePalette(name)).toBe(true);
     }
-    expect(isThemePalette("slate")).toBe(true);
-    expect(isThemePalette("outlines")).toBe(true);
-    expect(isThemePalette("embossed")).toBe(true);
-    expect(isThemePalette("apple")).toBe(true);
     expect(isThemePalette("neon")).toBe(false);
-    // Sand was one until 0.169.0 ("Get rid of the sand theme").
+    // Sand was one until 0.169.0 ("Get rid of the sand theme"), Slate later.
     expect(isThemePalette("sand")).toBe(false);
+    expect(isThemePalette("slate")).toBe(false);
+    expect(paletteOf("slate")).toBe("gray");
     expect(Object.keys(PALETTES)).toEqual([...THEME_PALETTES]);
   });
 
   it("keep Chakra gray's lightness through the light half, so its contrast holds", () => {
     const gray = colours(PALETTES.gray);
-    for (const name of THEME_PALETTES) {
+    for (const name of NEUTRALS) {
       const own = colours(PALETTES[name]);
       for (const step of LIGHT_HALF) {
         // As a contrast ratio against gray's own step: within 6%.
@@ -120,39 +126,12 @@ describe("the palettes", () => {
   });
 
   it("are quiet neutrals: no step carries more colour than a gray does (0.164.0)", () => {
-    for (const name of THEME_PALETTES) {
+    for (const name of NEUTRALS) {
       const { paper, ...steps } = colours(PALETTES[name]);
       for (const [step, value] of Object.entries(steps)) {
         expect(tint(value).chroma, `${name} ${step}`).toBeLessThan(TINT_CHROMA_MAX);
       }
       expect(tint(paper).chroma, `${name} paper`).toBeLessThan(PAPER_CHROMA_MAX);
-    }
-  });
-
-  it("keep one hue: Slate a blue gray through every step (0.164.0)", () => {
-    for (const [step, value] of Object.entries(colours(PALETTES.slate))) {
-      expect(tint(value).hue, `slate ${step}`).toBeGreaterThan(240);
-      expect(tint(value).hue, `slate ${step}`).toBeLessThan(265);
-    }
-  });
-
-  it("put the white cards on a tinted page in light mode, lighter than their wells (0.164.0)", () => {
-    for (const name of FILLED) {
-      const { paper, scale } = PALETTES[name];
-      // Not white — gray's too: white cards on a white page had no edge.
-      expect(contrast(paper, "#ffffff"), `${name} paper`).toBeGreaterThan(1.05);
-      expect(luminance(paper), `${name} paper`).toBeGreaterThan(luminance(scale["100"]));
-      // And still a page to read on.
-      expect(contrast(PALETTES[name].ink, paper), `${name} text`).toBeGreaterThan(15);
-      expect(contrast(scale["600"], paper), `${name} muted text`).toBeGreaterThan(7);
-    }
-  });
-
-  it("give Slate a dark ramp softer than gray's (0.164.0)", () => {
-    const gray = colours(PALETTES.gray);
-    const slate = colours(PALETTES.slate);
-    for (const step of DARK_HALF) {
-      expect(luminance(slate[step]), `slate ${step}`).toBeGreaterThan(luminance(gray[step]));
     }
   });
 
@@ -257,7 +236,7 @@ describe("the palettes", () => {
       expect(apple.outlined).toBeUndefined();
       expect(apple.embossed).toBeUndefined();
       expect(THEME_PALETTES.filter((name) => PALETTES[name].glass)).toEqual(["apple"]);
-      expect(THEME_PALETTES.filter((name) => PALETTES[name].corners)).toEqual(["apple"]);
+      expect(THEME_PALETTES.filter((name) => PALETTES[name].corners)).toEqual(["apple", "jurassic", "skynet"]);
     });
 
     it("draws with glass: every material translucent, by day and by night, the wallpaper's wash opaque under its glows", () => {
@@ -467,6 +446,98 @@ describe("the palettes", () => {
     });
   });
 
+  describe("the skins", () => {
+    // A translucent rgba() or #rrggbbaa as #rrggbb over an opaque ground.
+    const hexOf = (colour: string) => {
+      const rgba = /^rgba\(([\d.]+),\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)\)$/.exec(colour);
+      if (!rgba) return colour;
+      const h = (n: number) => Math.round(n).toString(16).padStart(2, "0");
+      return `#${h(+rgba[1])}${h(+rgba[2])}${h(+rgba[3])}${h(+rgba[4] * 255)}`;
+    };
+    // Each page's ground, its brightest and darkest places among them.
+    const PAGE = {
+      jurassic: { light: ["#a9a9a9"], dark: ["#8d8d8d"] },
+      skynet: { light: ["#fff7f6", "#fbe6e3", "#f2d2ce"], dark: ["#210404", "#0d0101", "#040000"] },
+    };
+
+    it("are Jurassic Park and SKYNET, named so, with square corners and a skin each", () => {
+      expect(SKIN_PALETTES).toEqual(["jurassic", "skynet"]);
+      expect(PALETTES.jurassic.label).toBe("Jurassic Park");
+      expect(PALETTES.skynet.label).toBe("SKYNET");
+      for (const name of SKIN_PALETTES) {
+        expect(PALETTES[name].corners, name).toEqual({ sm: "0px", surface: "0px" });
+        expect(SKINS[name], name).toBeDefined();
+      }
+      expect(THEME_PALETTES.filter((n) => SKINS[n])).toEqual(SKIN_PALETTES);
+    });
+
+    it("reads its words on its page and on a card's face, by day and by night", () => {
+      for (const name of ["jurassic", "skynet"] as const) {
+        const { tokens } = SKINS[name]!;
+        for (const mode of ["light", "dark"] as const) {
+          const pages = PAGE[name][mode];
+          const faces = pages.map((p) => over(hexOf(tokens["bg.surface"][mode]), p));
+          for (const ground of [...pages, ...faces]) {
+            for (const text of ["fg", "fg.muted"]) {
+              expect(contrast(tokens[text][mode], ground), `${name} ${mode} ${text} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+            }
+          }
+          // And on a tile and a well in a card.
+          for (const floor of ["bg.panel", "bg.muted"]) {
+            for (const face of faces) {
+              const ground = over(hexOf(tokens[floor][mode]), face);
+              expect(contrast(tokens.fg[mode], ground), `${name} ${mode} fg on ${floor}`).toBeGreaterThanOrEqual(4.5);
+              expect(contrast(tokens["fg.muted"][mode], ground), `${name} ${mode} fg.muted on ${floor}`).toBeGreaterThanOrEqual(4.5);
+            }
+          }
+          // A button's words on its face.
+          for (const face of faces) {
+            const button = over(tokens["gray.subtle"][mode], face);
+            expect(contrast(tokens["gray.fg"][mode], button), `${name} ${mode} button`).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    });
+
+    it("reads a badge in every status colour", () => {
+      for (const name of ["jurassic", "skynet"] as const) {
+        const { tokens } = SKINS[name]!;
+        for (const mode of ["light", "dark"] as const) {
+          const face = over(hexOf(tokens["bg.surface"][mode]), PAGE[name][mode][1] ?? PAGE[name][mode][0]);
+          for (const hue of ["red", "orange", "yellow", "green", "teal", "blue", "cyan", "purple", "pink", "brand"]) {
+            const badge = over(tokens[`${hue}.subtle`][mode], face);
+            expect(contrast(tokens[`${hue}.fg`][mode], badge), `${name} ${mode} ${hue}`).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    });
+
+    it("gives SKYNET one hue: every status colour the HUD's red", () => {
+      const { tokens } = SKINS.skynet!;
+      for (const hue of ["red", "orange", "yellow", "green", "teal", "blue", "cyan", "purple", "pink", "brand"]) {
+        for (const part of ["solid", "fg", "subtle", "muted", "emphasized", "focusRing", "border"]) {
+          const { light, dark } = tokens[`${hue}.${part}`];
+          expect(light, `${hue}.${part}`).toMatch(/^#b00d06/);
+          expect(dark, `${hue}.${part}`).toMatch(/^#ff3b30/);
+        }
+      }
+    });
+
+    it("styles a part by each skin's conditions, and nothing for a palette without one", () => {
+      expect(Object.keys(skin("page"))).toEqual(["_skynetLight", "_skynetDark"]);
+      expect(Object.keys(skin("card"))).toEqual(["_jurassic", "_skynet"]);
+      expect(Object.keys(skin("overlay"))).toEqual(["_skynetLight", "_skynetDark"]);
+      for (const name of THEME_PALETTES.filter((n) => !PALETTES[n].skin)) {
+        for (const part of ["page", "card", "overlay", "toaster"] as const) {
+          expect(Object.keys(skin(part)).join(), name).not.toContain(name);
+          expect(drawsPart(name, part), `${name} ${part}`).toBe(false);
+        }
+      }
+      expect(drawsPart("skynet", "overlay")).toBe(true);
+      expect(drawsPart("jurassic", "overlay")).toBe(false);
+    });
+  });
+
   it("are what the launch splash paints before the bundle (index.html's copies)", () => {
     const html = readFileSync("index.html", "utf-8");
     const splash = (selector: string) => {
@@ -487,6 +558,7 @@ describe("the palettes", () => {
     // And nothing of a palette that is gone (Sand, 0.169.0): a device that
     // stored it launches in Gray.
     expect(html).not.toContain('"sand"');
+    expect(html).not.toContain('"slate"');
   });
 
   // 0.189.0, the user: "Make color theme default to Apple home theme"

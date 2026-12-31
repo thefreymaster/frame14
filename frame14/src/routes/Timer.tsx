@@ -15,6 +15,7 @@ import {
 import { Board } from "../components/Board";
 import { PageShell } from "../components/PageShell";
 import { SegmentedControl } from "../components/ui/segmented-control";
+import { skin } from "../lib/skins";
 
 const PRESETS = [5, 10, 15, 25, 30];
 
@@ -107,6 +108,7 @@ export function Timer() {
             >
               <Text
                 textStyle="8xl"
+                css={skin("timerReading")}
                 fontWeight="light"
                 lineHeight="1"
                 fontVariantNumeric="tabular-nums"

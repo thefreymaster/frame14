@@ -6,20 +6,15 @@
 // steps — follows without a component knowing.
 //
 // The colours (0.164.0, "they use really ugly colors"): quiet neutrals, a
-// whisper of hue rather than a colour — the first Slate was a saturated navy.
-// A warm gray, Sand, stood beside it until 0.169.0 ("Get rid of the sand
-// theme"): a device that wore it wears Gray, as for any name that isn't a
-// palette's (paletteOf).
+// whisper of hue rather than a colour. Sand, a warm gray, went in 0.169.0
+// ("Get rid of the sand theme") and Slate, a blue gray, later: a device that
+// wore either wears Gray, as for any name that isn't a palette's (paletteOf).
 //
 // - The light half (50–400, 600) keeps Chakra gray's lightness step for step
 //   and changes only the hue, at a chroma that stays a gray's (TINT_CHROMA_MAX
 //   in the test). Each palette's light page (`paper`) is a faint tint of it
 //   under the white cards, lighter than the wells (100) inside them.
-// - The dark half (700–950, `ink`, `card`) is gray's own near-black in Gray,
-//   and a softer ramp in Slate: a charcoal page rather than a black one, the
-//   cards, wells and borders the same distances apart. Its 500 — the dark
-//   cards' faintest text — is a little lighter than gray's, so it reads as
-//   well on the lighter cards.
+// - The dark half (700–950, `ink`, `card`) is gray's own near-black in Gray.
 //
 // The values were made in OKLCH (a hue, a chroma, and the lightness above) and
 // are kept as hex; index.html's splash copies each `paper` and `ink`.
@@ -50,15 +45,27 @@
 // no outline; and its corners are rounder, still concentric. The page's own
 // colour (`paper` / `ink`) is what lies under the wallpaper — the splash's,
 // the header's frost and an overscroll's — a quiet neutral like the others.
+//
+// Jurassic Park and SKYNET are skins (`skin`): palettes whose components are
+// drawn their own way too, not only in other colours — lib/skins holds what
+// each draws. Their scales are their own (a grey chassis, one red), none of
+// the quiet neutrals' rules apply to them, and their corners are square.
 
-export type ThemePalette = "gray" | "slate" | "outlines" | "embossed" | "apple";
+export type ThemePalette =
+  | "gray"
+  | "outlines"
+  | "embossed"
+  | "apple"
+  | "jurassic"
+  | "skynet";
 
 export const THEME_PALETTES: readonly ThemePalette[] = [
   "gray",
-  "slate",
   "outlines",
   "embossed",
   "apple",
+  "jurassic",
+  "skynet",
 ];
 
 /**
@@ -72,8 +79,8 @@ export const DEFAULT_PALETTE: ThemePalette = "apple";
 
 /**
  * What a kept name that is no palette's stands for — Sand, a palette until
- * 0.169.0: Gray, as it has since then. Not the default, which is for a
- * device that has kept nothing: one that wore Sand has been in Gray, and
+ * 0.169.0, and Slate: Gray. Not the default, which is for a
+ * device that has kept nothing: one that wore one of those is in Gray, and
  * stays there.
  */
 export const FORMER_PALETTE: ThemePalette = "gray";
@@ -120,6 +127,11 @@ export interface PaletteColors {
    * flat colours. `card` is then the glass as it shows over `ink`.
    */
   glass?: GlassMaterials;
+  /**
+   * The components are drawn this palette's own way, beyond its tokens
+   * (lib/skins).
+   */
+  skin?: boolean;
   /**
    * Corners of its own, where they aren't the theme's: a tile's and a
    * button's (`sm`, Chakra's 0.25rem elsewhere) and a card's and a nav's
@@ -245,28 +257,6 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
     ink: "#09090B",
     card: "#1C1C1E",
   },
-  // Blue grays: steel rather than navy (hue 250–257, a third of the chroma
-  // Tailwind's slate carries in the dark), a blue-charcoal page by night and
-  // a cool off-white one by day.
-  slate: {
-    label: "Slate",
-    scale: {
-      "50": "#f8fafd",
-      "100": "#f1f5f9",
-      "200": "#dfe5ec",
-      "300": "#cdd5de",
-      "400": "#99a3b0",
-      "500": "#737e8c",
-      "600": "#495461",
-      "700": "#3d4652",
-      "800": "#2a323d",
-      "900": "#1c222b",
-      "950": "#161c25",
-    },
-    paper: "#f2f6fa",
-    ink: "#0f141c",
-    card: "#202731",
-  },
   // Gray with nothing filled in: the page is the cards' white by day and
   // gray's near-black by night, and a card is the same colour as the page it
   // is on — its outline alone draws it.
@@ -352,11 +342,63 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
     // padding is 0.75rem, a tile is a little less round than its card.
     corners: { sm: "1rem", surface: "2rem" },
   },
+  // A 1990s control room: a grey chassis in both modes, lighter by day. Its
+  // words are dark in both (lib/skins/jurassicPark).
+  jurassic: {
+    label: "Jurassic Park",
+    scale: {
+      "50": "#fcfcfc",
+      "100": "#e6e6e6",
+      "200": "#d4d4d4",
+      "300": "#c4c4c4",
+      "400": "#a8a8a8",
+      "500": "#868686",
+      "600": "#7c7c7c",
+      "700": "#747474",
+      "800": "#606060",
+      "900": "#464646",
+      "950": "#222222",
+    },
+    paper: "#a9a9a9",
+    ink: "#8d8d8d",
+    card: "#9a9a9a",
+    skin: true,
+    // "0px", not "0": the radii go into calc()s.
+    corners: { sm: "0px", surface: "0px" },
+  },
+  // A red head-up display: near-black red glass by night, pale pink by day
+  // (lib/skins/skynet). `card` is its translucent face as it shows over `ink`.
+  skynet: {
+    label: "SKYNET",
+    scale: {
+      "50": "#fff3f1",
+      "100": "#fbe6e3",
+      "200": "#f0c2bd",
+      "300": "#ffa59f",
+      "400": "#d9776e",
+      "500": "#bc645c",
+      "600": "#8c3a33",
+      "700": "#5a1410",
+      "800": "#3a0a08",
+      "900": "#200605",
+      "950": "#120202",
+    },
+    paper: "#fbe6e3",
+    ink: "#0d0101",
+    card: "#1a0302",
+    skin: true,
+    corners: { sm: "0px", surface: "0px" },
+  },
 };
 
 /** The palettes whose cards are glass over a wallpaper (Apple Home). */
 export const GLASS_PALETTES: readonly ThemePalette[] = THEME_PALETTES.filter(
   (p) => PALETTES[p].glass,
+);
+
+/** The palettes whose components are drawn their own way (lib/skins). */
+export const SKIN_PALETTES: readonly ThemePalette[] = THEME_PALETTES.filter(
+  (p) => PALETTES[p].skin,
 );
 
 /**

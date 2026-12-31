@@ -1,6 +1,7 @@
 import { Box, Flex, Stack, Text } from "@chakra-ui/react";
 import { useBoardSurface } from "../lib/boardFrame";
 import { dayRangeShare, fmtPrice } from "../lib/stocks";
+import { skin } from "../lib/skins";
 
 /**
  * The day's range (0.179.0): the low to the high on a fully rounded track,
@@ -31,7 +32,7 @@ export function StockDayRange({
   const ring = useBoardSurface();
   return (
     <Stack gap="1.5" data-stock-range={name}>
-      <Box position="relative" height="1.5" rounded="full" bg="bg.emphasized" data-stock-range-track="">
+      <Box position="relative" height="1.5" rounded="full" bg="bg.emphasized" data-stock-range-track="" css={skin("rangeTrack")}>
         {share != null && (
           <Box
             position="absolute"

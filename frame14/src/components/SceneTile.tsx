@@ -13,6 +13,7 @@ import {
 import { onGlass } from "../lib/themePalettes";
 import { mdiIconName } from "../lib/lightModel";
 import { pressable } from "../lib/press";
+import { skin } from "../lib/skins";
 import { sceneAvailable, sceneName, type SceneAttrs } from "../lib/scenes";
 import { MdiIcon } from "./MdiIcon";
 
@@ -70,6 +71,7 @@ export function SceneTile({ entityId }: { entityId: string }) {
       asChild
       data-scene-entry=""
       data-scene-phase={phase}
+      data-led={phase === "running" ? "run" : phase === "done" ? "done" : "off"}
       size="sm"
       variant="outline"
       borderRadius="sm"
@@ -84,6 +86,7 @@ export function SceneTile({ entityId }: { entityId: string }) {
         ...pressable("tile", { held: TILE_HELD }),
         touchAction: "manipulation",
         ...TILE_CAPSULE,
+        ...skin("rowTile"),
       }}
     >
       <button
@@ -92,7 +95,13 @@ export function SceneTile({ entityId }: { entityId: string }) {
         aria-label={`Run ${label}`}
         onClick={() => void run()}
       >
-        <HStack align="center" gap="3" p="3">
+        <HStack
+          align="center"
+          gap="3"
+          p="3"
+          data-tile-tag=""
+          css={skin("tileTag")}
+        >
           <Box
             flexShrink={0}
             display="flex"
@@ -102,7 +111,10 @@ export function SceneTile({ entityId }: { entityId: string }) {
             color={phase === "done" ? "fg.success" : "fg.muted"}
             transition="color 300ms ease"
             // The Home app's scenes wear their glyph in the words' colour.
-            css={phase === "done" ? undefined : onGlass({ color: "fg" })}
+            css={{
+              ...(phase === "done" ? {} : onGlass({ color: "fg" })),
+              ...skin("tileIcon"),
+            }}
           >
             {phase === "running" ? (
               <Spinner size="sm" borderWidth="2px" />
@@ -128,7 +140,8 @@ export function SceneTile({ entityId }: { entityId: string }) {
             lineClamp="3"
             overflowWrap="anywhere"
             textAlign="start"
-            css={TILE_NAME}
+            data-tile-name=""
+            css={{ ...TILE_NAME, ...skin("tileName") }}
           >
             {label}
           </Text>

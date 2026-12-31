@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.194.0
+
+- Added: two new themes to choose in Settings, beside Gray, Outlines, Embossed and Apple Home. Jurassic Park is a 1990s control-room workstation: grey bevelled panels, black display panes, engraved capitals, sage buttons, coloured status chips and lights. SKYNET is a red head-up display: one red over near-black glass, with scan lines, corner brackets, reticles and glowing figures. Each restyles every page, card, menu, dialog, sheet and form, including the thermostat, fan and light controls, by day and by night.
+- Changed: the Slate theme is gone. A phone, desktop or wall display that wore it now wears Gray.
+
 ## 0.193.0
 
 - Added: on Home's Climate card, a double tap on a thermostat that's on turns it off. A single tap still opens its controls, now a third of a second after the tap, while the card waits to see whether a second tap follows. The Climate page's tiles open their controls at once, as before.

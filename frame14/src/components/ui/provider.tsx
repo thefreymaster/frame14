@@ -7,12 +7,25 @@ import {
   defineConfig,
 } from "@chakra-ui/react";
 import {
+  actionBarAnatomy,
+  alertAnatomy,
   cardAnatomy,
+  dataListAnatomy,
+  dialogAnatomy,
+  drawerAnatomy,
+  emptyStateAnatomy,
+  fieldAnatomy,
+  menuAnatomy,
+  nativeSelectAnatomy,
+  popoverAnatomy,
+  statusAnatomy,
   progressAnatomy,
   segmentGroupAnatomy,
   sliderAnatomy,
+  switchAnatomy,
   tabsAnatomy,
   toastAnatomy,
+  tooltipAnatomy,
 } from "@chakra-ui/react/anatomy";
 import { ColorModeProvider } from "./color-mode";
 import { PHONE_MEDIA } from "../../lib/homeLayout";
@@ -22,16 +35,18 @@ import {
   PALETTES,
   THEME_PALETTES,
   GLASS_PALETTES,
+  SKIN_PALETTES,
   onGlass,
   wallpaperImage,
   type GlassMaterials,
   type PaletteColors,
 } from "../../lib/themePalettes";
+import { skin, SKINS } from "../../lib/skins";
 import { useThemeMode } from "../../hooks/useThemeMode";
 
 // Every palette but Chakra's own gray, each a condition on <html
-// data-palette> (lib/themeMode sets it): `_slate`, `_outlines`,
-// `_embossed`, `_apple`.
+// data-palette> (lib/themeMode sets it): `_outlines`, `_embossed`,
+// `_apple`, `_jurassic`, `_skynet`.
 const TINTS = THEME_PALETTES.filter((p) => p !== "gray");
 // The palettes whose cards are an outline and nothing else (Outlines).
 const OUTLINED = THEME_PALETTES.filter((p) => PALETTES[p].outlined);
@@ -41,6 +56,83 @@ const EMBOSSED = THEME_PALETTES.filter((p) => PALETTES[p].embossed);
 // those with corners of their own (Apple Home's rounder ones).
 const GLASS = GLASS_PALETTES;
 const ROUNDED = THEME_PALETTES.filter((p) => PALETTES[p].corners);
+
+// A skin's colours and styles differ by mode as a glass palette's do, so it
+// has the same pair of conditions of its own (`_skynetLight` / `_skynetDark`).
+const SKIN_MODES = Object.fromEntries(
+  SKIN_PALETTES.flatMap((p) => [
+    [`${p}Light`, `[data-palette=${p}]:not(.dark) &`],
+    [`${p}Dark`, `[data-palette=${p}].dark &`],
+  ]),
+);
+
+// What a skin sets on <html> itself: the font of its big numbers and its own
+// variables, by mode. (Its words' font is a token, below: Chakra's token
+// layer lies over its global one.)
+const SKIN_CSS = Object.fromEntries(
+  SKIN_PALETTES.flatMap((p) => {
+    const { fonts, vars } = SKINS[p]!;
+    return [
+      [
+        `html[data-palette=${p}]`,
+        { "--display-font": fonts.display },
+      ],
+      [`html[data-palette=${p}]:not(.dark)`, vars.light],
+      [`html[data-palette=${p}].dark`, vars.dark],
+    ];
+  }),
+);
+
+/**
+ * The colour tokens with each skin's own values laid over them, under its
+ * conditions by day and by night (lib/skins' `tokens`). A token this file
+ * doesn't name keeps Chakra's value beside the skin's.
+ */
+function withSkins<T>(colors: T): T {
+  // The tree is Chakra's token shape: nested names down to a `value`.
+  type Node = { value?: unknown; [name: string]: unknown };
+  const tree = colors as unknown as Node;
+  for (const p of SKIN_PALETTES) {
+    for (const [path, { light, dark }] of Object.entries(SKINS[p]!.tokens)) {
+      let node = tree;
+      for (const name of path.split(".")) node = (node[name] ??= {}) as Node;
+      // `bg` and `fg` themselves are their scale's DEFAULT.
+      if (!path.includes(".")) node = (node.DEFAULT ??= {}) as Node;
+      node.value = {
+        // A plain value (the brand palette's) is every palette's base: spread
+        // as it stands, a string would be its characters, and the base lost.
+        ...(typeof node.value === "string"
+          ? { base: node.value }
+          : (node.value as object)),
+        [`_${p}Light`]: light,
+        [`_${p}Dark`]: dark,
+      };
+    }
+  }
+  return colors;
+}
+
+/** Chakra's own font, and each skin's in its place. */
+function skinFont(name: "body" | "heading") {
+  return {
+    value: {
+      base: defaultConfig.theme!.tokens!.fonts![name]!.value as string,
+      ...Object.fromEntries(SKIN_PALETTES.map((p) => [`_${p}`, SKINS[p]!.fonts.body])),
+    },
+  };
+}
+
+// Radii a skin squares besides `sm` and `surface` (its `corners`): the rest of
+// Chakra's steps, which a menu, a dialog and a field are rounded with. `full`
+// is left: switches and progress bars stay pills.
+function squared(otherwise: string) {
+  return {
+    value: {
+      base: otherwise,
+      ...Object.fromEntries(SKIN_PALETTES.map((p) => [`_${p}`, "0px"])),
+    },
+  };
+}
 
 // A glass palette's materials differ by mode, and a palette's token value
 // can't nest a mode (see lib/themePalettes). So each glass palette has two
@@ -96,6 +188,14 @@ const CUT_ROWS_HIDDEN = Object.fromEntries(
   GLASS.map((p) => [
     `[data-palette=${p}] .home-card[data-fit-cut] [data-fit-row][inert]`,
     { visibility: "hidden" },
+  ]),
+);
+
+// The shadow a skin's cards and navs wear: its card part's own.
+const SKIN_SURFACE = Object.fromEntries(
+  SKIN_PALETTES.map((p) => [
+    `_${p}`,
+    (SKINS[p]!.parts.card?.base?.boxShadow as string | undefined) ?? "none",
   ]),
 );
 
@@ -216,6 +316,16 @@ const UNSHADED = { _after: { display: "none" }, boxShadow: "none" };
 // word, or an icon over one, with nothing round it to shade.
 const UNFACED_PRESS = pressable("button", { shade: false });
 
+// A modal's parts in a skin, the same for a dialog and a drawer.
+const MODAL_SLOTS = {
+  backdrop: skin("backdrop"),
+  content: skin("sheet"),
+  header: skin("sheetHeader"),
+  title: skin("sheetTitle"),
+  body: skin("sheetBody"),
+  closeTrigger: skin("closeButton"),
+};
+
 /**
  * One neutral as a token per palette: Chakra's value as the base, each tint's
  * under its condition.
@@ -274,9 +384,7 @@ function paletteToken(pick: (colors: PaletteColors) => string) {
  * orange — where Chakra fills the whole toast with it; the snippet
  * (ui/toaster.tsx) colours the indicator to match.
  *
- * The neutrals come in palettes (lib/themePalettes, the user's ask: "a slate
- * mode that is blue grays and another you make up" — that other, Sand, went
- * again in 0.169.0): Chakra's gray, Slate,
+ * The neutrals come in palettes (lib/themePalettes): Chakra's gray,
  * Outlines (0.166.0: gray, its cards and navs drawn by their edge
  * alone — the page's colour, and the `surface` shadow none), Embossed
  * (0.168.0: gray, its cards and navs pressed into the page — the `surface`
@@ -285,13 +393,18 @@ function paletteToken(pick: (colors: PaletteColors) => string) {
  * and rounder corners — the `glass` materials by day and by night under
  * `_appleLight` / `_appleDark`, GLASS_MODES above). The gray scale
  * is redefined as semantic tokens whose base is Chakra's own value and whose
- * `_slate` / `_outlines` / `_embossed` / `_apple` conditions (`<html
+ * `_outlines` / `_embossed` / `_apple` / `_jurassic` / `_skynet` conditions (`<html
  * data-palette>`) are the palette's, so everything Chakra builds on gray — bg, fg, border, the
  * gray colorPalette — and every `gray.N` here follows; `neutral.paper` (the
  * light page, where Chakra has white), `neutral.ink` (the dark page and the
  * light text, Chakra's black) and `neutral.card` (the dark cards, #1C1C1E in
  * gray) carry what isn't on the scale. In the gray palette every value is
  * Chakra's but the paper, a soft gray under the white cards (0.164.0).
+ *
+ * The skins (Jurassic Park, SKYNET) go further than the scale: they give the
+ * semantic colours their own values by day and by night (`withSkins`), their
+ * own fonts and variables on <html> (SKIN_CSS), square corners, and the
+ * parts components draw with `skin()` (lib/skins).
  *
  * Spacing has a named `xs` (0.25rem, 4px at the base size), `sm` (0.5rem) and
  * `md` (1rem), and `gutter`, the page's padding around the cards and the gap
@@ -301,11 +414,17 @@ function paletteToken(pick: (colors: PaletteColors) => string) {
 const system = createSystem(
   defaultConfig,
   defineConfig({
-    globalCss: { ...CUT_ROWS_HIDDEN, ...BAR_FLOATS },
+    globalCss: {
+      html: { "--display-font": "var(--chakra-fonts-body)" },
+      ...CUT_ROWS_HIDDEN,
+      ...BAR_FLOATS,
+      ...SKIN_CSS,
+    },
     conditions: {
       phone: PHONE_MEDIA,
       ...Object.fromEntries(TINTS.map((p) => [p, `[data-palette=${p}] &`])),
       ...GLASS_MODES,
+      ...SKIN_MODES,
     },
     theme: {
       tokens: {
@@ -316,14 +435,20 @@ const system = createSystem(
         },
       },
       semanticTokens: {
+        fonts: { body: skinFont("body"), heading: skinFont("heading") },
         // The cards' and the navs' corner, and a tile's and a button's —
         // Chakra's own `sm`, which its `l2` names too — rounder in a palette
         // with corners of its own (Apple Home).
         radii: {
           surface: corner("0.75rem", (c) => c.surface),
           sm: corner("0.25rem", (c) => c.sm),
+          xs: squared("0.125rem"),
+          md: squared("0.375rem"),
+          lg: squared("0.5rem"),
+          xl: squared("0.75rem"),
+          "2xl": squared("1rem"),
         },
-        colors: {
+        colors: withSkins({
           // The palette's neutrals (see above) — and the gray palette's
           // `subtle`, Chakra's own (100 / 900) but in a glass palette, where
           // a subtle button's face is iOS's translucent fill.
@@ -543,7 +668,7 @@ const system = createSystem(
               _dark: "{colors.gray.700}",
             }),
           },
-        },
+        }),
         // What lies behind the page where it is a wallpaper (Apple Home):
         // components/Wallpaper's image, by day and by night. None elsewhere.
         gradients: {
@@ -575,6 +700,7 @@ const system = createSystem(
                 EMBOSSED.map((p) => [`_${p}`, EMBOSSED_SHADOW]),
               ),
               ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "none"])),
+              ...SKIN_SURFACE,
             },
           },
           // That recess's halves on their own (lib/floatingSurface's
@@ -619,6 +745,7 @@ const system = createSystem(
               ...Object.fromEntries(OUTLINED.map((p) => [`_${p}`, "none"])),
               ...Object.fromEntries(EMBOSSED.map((p) => [`_${p}`, RAISED_BAR])),
               ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "none"])),
+              ...SKIN_SURFACE,
             },
           },
           // A menu's shade (lib/floatingSurface's menuSurface): Chakra's
@@ -633,6 +760,11 @@ const system = createSystem(
                   [`_${p}Light`, MENU_SHADOW_DAY],
                   [`_${p}Dark`, MENU_SHADOW_NIGHT],
                 ]),
+              ),
+              ...Object.fromEntries(
+                SKIN_PALETTES.flatMap((p) =>
+                  SKINS[p]!.menuShadow ? [[`_${p}`, SKINS[p]!.menuShadow!]] : [],
+                ),
               ),
             },
           },
@@ -691,14 +823,19 @@ const system = createSystem(
               also: BUTTON_TWEENS,
               held: { "--button-shadow": "shadows.recess" },
             }),
+            ...skin("button"),
           },
           variants: {
             variant: {
+              // A skin's solid and subtle buttons keep their palette's colour.
+              solid: skin("buttonColor"),
+              subtle: skin("buttonColor"),
               ghost: {
                 ...UNSHADED,
                 [`&[${PRESSING}]`]: { bg: "colorPalette.subtle" },
+                ...skin("buttonBare"),
               },
-              plain: UNSHADED,
+              plain: { ...UNSHADED, ...skin("buttonBare") },
               // An outline button is its outline on its card's colour: where
               // buttons stand up (Embossed) it is as the header's are — their
               // colour, and no outline — and as the recipe has it in every
@@ -721,19 +858,127 @@ const system = createSystem(
         // has no colour of its own, takes the wells' for a floor: on the
         // card's own the shade is lost by night, as on the dial's.
         badge: {
-          base: { boxShadow: "dip" },
+          base: { boxShadow: "dip", ...skin("chip") },
           variants: {
             variant: {
-              outline: { bg: "emboss.hollow", ...BADGE_PRESSED },
+              outline: {
+                bg: "emboss.hollow",
+                ...BADGE_PRESSED,
+                ...skin("chipOutline"),
+              },
               surface: BADGE_PRESSED,
             },
           },
         },
+        // A skin's form fields and small parts (lib/skins); Chakra's own
+        // elsewhere.
+        input: { base: skin("field") },
+        textarea: { base: skin("field") },
+        skeleton: { base: skin("skeleton") },
+        spinner: { base: skin("spinner") },
+        separator: { base: skin("separator") },
+        link: { base: skin("link") },
       },
       slotRecipes: {
+        nativeSelect: {
+          slots: nativeSelectAnatomy.keys(),
+          base: {
+            field: skin("selectField"),
+            indicator: skin("selectArrow"),
+          },
+        },
+        field: {
+          slots: fieldAnatomy.keys(),
+          base: {
+            label: skin("fieldLabel"),
+            helperText: skin("fieldHelp"),
+            errorText: skin("fieldError"),
+          },
+        },
+        dataList: {
+          slots: dataListAnatomy.keys(),
+          base: { itemLabel: skin("dataLabel"), itemValue: skin("dataValue") },
+        },
+        emptyState: {
+          slots: emptyStateAnatomy.keys(),
+          base: {
+            indicator: skin("emptyIcon"),
+            title: skin("emptyTitle"),
+            description: skin("emptyText"),
+          },
+        },
+        progressCircle: {
+          slots: progressAnatomy.keys(),
+          base: {
+            circleTrack: skin("ringTrack"),
+            circleRange: skin("ringRange"),
+          },
+        },
+        actionBar: {
+          slots: actionBarAnatomy.keys(),
+          base: {
+            content: skin("actionBar"),
+            separator: skin("actionBarRule"),
+          },
+        },
         card: {
           slots: cardAnatomy.keys(),
           base: { root: { borderRadius: "surface" } },
+          variants: {
+            variant: {
+              // A section card (components/Board): the outline card, and a
+              // skin's panel, tab and pane in its slots. A variant of its
+              // own, so that no tile — an outline card too — takes them.
+              panel: {
+                // The section cards' colour, edge and shade (lib/
+                // floatingSurface's SURFACE_SHADOW): here rather than as
+                // Board's props, which would lie over a skin's (a style prop
+                // outranks every recipe).
+                root: {
+                  bg: "bg.surface",
+                  borderWidth: "1px",
+                  borderColor: "border.surface",
+                  boxShadow: "surface",
+                  ...skin("card"),
+                },
+                header: skin("cardHeader"),
+                title: skin("cardTitle"),
+                body: skin("cardBody"),
+              },
+            },
+          },
+        },
+        // An Alert as a card of its own (Home's weather alerts): a card's
+        // padding, corners, edge and shade. And a skin's Alert, every one of
+        // them a row (lib/skins): in the variant every one wears, since a
+        // recipe's base lies under its variants.
+        alert: {
+          slots: alertAnatomy.keys(),
+          variants: {
+            variant: {
+              subtle: {
+                root: skin("alert"),
+                content: skin("alertContent"),
+                title: skin("alertTitle"),
+                description: skin("alertDescription"),
+                indicator: skin("alertIndicator"),
+              },
+            },
+            card: {
+              true: {
+                root: {
+                  // `lg` is named too, or the recipe's own `lg` size would
+                  // win there.
+                  px: { base: "3", md: "6", lg: "6" },
+                  py: { base: "3", md: "6", lg: "6" },
+                  borderRadius: "surface",
+                  borderWidth: "1px",
+                  borderColor: "colorPalette.muted",
+                  boxShadow: "surface",
+                },
+              },
+            },
+          },
         },
         segmentGroup: {
           slots: segmentGroupAnatomy.keys(),
@@ -745,8 +990,10 @@ const system = createSystem(
               // capsule of the fill with no shade inside it, the chosen
               // segment a capsule too (`knob`).
               ...GLASS_SEGMENTS,
+              ...skin("segmentRoot"),
             },
-            item: UNFACED_PRESS,
+            item: { ...UNFACED_PRESS, ...skin("segmentItem") },
+            indicator: skin("segmentIndicator"),
           },
         },
         // A slider where the cards are glass (Apple Home, 0.189.1) is
@@ -756,35 +1003,81 @@ const system = createSystem(
         slider: {
           slots: sliderAnatomy.keys(),
           base: {
-            track: onGlass({ bg: "bg.muted", boxShadow: "none" }),
-            thumb: onGlass({
-              bg: "white",
-              borderWidth: "0",
-              boxShadow: GLASS_THUMB_SHADOW,
-              _disabled: { bg: "gray.400" },
-            }),
+            track: {
+              ...onGlass({ bg: "bg.muted", boxShadow: "none" }),
+              ...skin("sliderTrack"),
+            },
+            range: skin("sliderRange"),
+            thumb: {
+              ...onGlass({
+                bg: "white",
+                borderWidth: "0",
+                boxShadow: GLASS_THUMB_SHADOW,
+                _disabled: { bg: "gray.400" },
+              }),
+              ...skin("sliderThumb"),
+            },
+            marker: skin("sliderMarker"),
+            markerIndicator: skin("sliderMarkerTick"),
           },
+        },
+        // A skin's switch and tooltip (lib/skins); Chakra's own elsewhere.
+        switch: {
+          slots: switchAnatomy.keys(),
+          base: {
+            control: skin("switchControl"),
+            thumb: skin("switchThumb"),
+          },
+        },
+        tooltip: {
+          slots: tooltipAnatomy.keys(),
+          base: { content: skin("tooltip") },
         },
         // Both navs' entries are tabs too.
         tabs: {
           slots: tabsAnatomy.keys(),
-          base: { trigger: UNFACED_PRESS },
+          base: {
+            list: skin("tabList"),
+            trigger: { ...UNFACED_PRESS, ...skin("tab") },
+          },
         },
         progress: {
           slots: progressAnatomy.keys(),
           base: {
             root: { colorPalette: "brand" },
-            range: { borderRadius: "full" },
+            track: skin("progressTrack"),
+            range: { borderRadius: "full", ...skin("progressRange") },
           },
           defaultVariants: { shape: "full" },
+        },
+        // A skin's modals, menus and status dots (lib/skins' parts); Chakra's
+        // own elsewhere.
+        dialog: { slots: dialogAnatomy.keys(), base: MODAL_SLOTS },
+        drawer: { slots: drawerAnatomy.keys(), base: MODAL_SLOTS },
+        popover: {
+          slots: popoverAnatomy.keys(),
+          base: { content: skin("menu"), body: skin("menuFacts") },
+        },
+        menu: {
+          slots: menuAnatomy.keys(),
+          base: { content: skin("menu"), item: skin("menuRow") },
+        },
+        status: {
+          slots: statusAnatomy.keys(),
+          base: { indicator: skin("statusLamp") },
         },
         toast: {
           slots: toastAnatomy.keys(),
           base: {
+            title: skin("toastText"),
+            description: skin("toastText"),
+            indicator: skin("toastIndicator"),
+            closeTrigger: skin("toastClose"),
             root: {
               borderWidth: "1px",
               borderColor: "border",
               boxShadow: "lg",
+              ...skin("toast"),
               ...Object.fromEntries(
                 (
                   [

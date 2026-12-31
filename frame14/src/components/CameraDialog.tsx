@@ -65,7 +65,9 @@ export function CameraDialog({
             pb="env(safe-area-inset-bottom, 0px)"
           >
             <Modal.Header alignItems="center" gap="3" pt="4" pb="3">
-              <Modal.Title flex="1" minW="0" truncate>
+              {/* As wide as its words (a skin draws it as a tab), the rest
+                  at the other end. */}
+              <Modal.Title flex="0 1 auto" marginInlineEnd="auto" minW="0" truncate>
                 {title}
               </Modal.Title>
               {badge}

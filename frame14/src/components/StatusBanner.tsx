@@ -4,6 +4,7 @@ import { FROST, NAV_SURFACE_TINT } from "../lib/floatingSurface";
 import { watchHeaderFit } from "../lib/headerFit";
 import { onGlass } from "../lib/themePalettes";
 import { PHONE_MEDIA } from "../lib/homeLayout";
+import { skin } from "../lib/skins";
 import {
   HEADER_CLEARANCE,
   HEADER_ICON_SIZE,
@@ -172,7 +173,7 @@ export function StatusBanner({
       alignItems="center"
       bg={`bg/${NAV_SURFACE_TINT}`}
       backdropFilter={FROST.backdropFilter}
-      css={{ ...FROST.css, ...FIT_CSS, ...PHONE_CSS }}
+      css={{ ...FROST.css, ...FIT_CSS, ...PHONE_CSS, ...skin("header") }}
       zIndex="sticky"
       inert={veiled || undefined}
       transform={hidden ? "translateY(-100%)" : "translateY(0)"}
@@ -193,29 +194,38 @@ export function StatusBanner({
     >
       {/* The icon and the name, the header's gap clear of the buttons. The
           name is whole or gone (FIT_CSS), never "Fra…"; the icon stays. */}
-      <HStack gap="2" me="3" justifySelf="start" data-header-name>
-        {/* The app icon, at the status icons' size, in a box as tall as the
-            line so the line is no shorter with the name gone — and as wide
-            as the icon by its own word: an image the reset caps at 100% of
-            its box counts for nothing in the least width a column can be,
-            and the name ran on under the buttons by the icon's width. */}
-        <Center height={NAME_ROW} width={HEADER_ICON_SIZE} flexShrink={0}>
-          <Image
-            src="/favicon-96x96.png"
-            alt=""
-            boxSize={HEADER_ICON_SIZE}
-            rounded="sm"
-          />
-        </Center>
-        <Text
-          textStyle={{ base: "md", md: "lg" }}
-          lineHeight={NAME_ROW}
-          fontWeight="semibold"
-          whiteSpace="nowrap"
-          data-header-word
-        >
-          Frame14
-        </Text>
+      <HStack
+        gap="2"
+        me="3"
+        justifySelf="start"
+        data-header-name
+        css={skin("headerName")}
+      >
+        <HStack gap="2" data-header-field="">
+          {/* The app icon, at the status icons' size, in a box as tall as the
+              line so the line is no shorter with the name gone — and as wide
+              as the icon by its own word: an image the reset caps at 100% of
+              its box counts for nothing in the least width a column can be,
+              and the name ran on under the buttons by the icon's width. */}
+          <Center height={NAME_ROW} width={HEADER_ICON_SIZE} flexShrink={0}>
+            <Image
+              src="/favicon-96x96.png"
+              alt=""
+              boxSize={HEADER_ICON_SIZE}
+              rounded="sm"
+            />
+          </Center>
+          <Text
+            textStyle={{ base: "md", md: "lg" }}
+            lineHeight={NAME_ROW}
+            fontWeight="semibold"
+            whiteSpace="nowrap"
+            css={skin("headerWord")}
+            data-header-word
+          >
+            Frame14
+          </Text>
+        </HStack>
       </HStack>
       <HStack ref={buttons} gap="xs" data-header-buttons css={BUTTON_CLUSTER}>
         {voice}

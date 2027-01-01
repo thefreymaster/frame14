@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { PrinterCameraCard } from "../../src/components/PrinterCameraCard";
 import { renderWithProviders } from "./helpers/render";
+import { part, reducedMotion, scaleOf } from "./helpers/zoom";
 
 const img = (container: HTMLElement) => {
   const el = container.querySelector("img");
@@ -39,5 +40,26 @@ describe("PrinterCameraCard", () => {
     expect(screen.queryByText("Offline")).toBeNull();
     expect(screen.queryByText("Live")).toBeNull();
     expect(img(container).getAttribute("src")).toBe("/api/printer/camera/stream?attempt=1");
+  });
+
+  it("the stream's picture is zoomed, and stays so through a reconnect; Retry is outside the zoom", async () => {
+    const matchMedia = window.matchMedia;
+    reducedMotion();
+    const { container } = renderWithProviders(<PrinterCameraCard />);
+    const content = part(container, ".react-transform-component");
+    expect(content).toContainElement(img(container));
+    fireEvent.doubleClick(content);
+    expect(scaleOf(container)).toBe(2.5);
+
+    // The page back in view: the stream is asked for afresh.
+    fireEvent(document, new Event("visibilitychange"));
+    expect(img(container).getAttribute("src")).toBe("/api/printer/camera/stream?attempt=1");
+    expect(content).toContainElement(img(container));
+    expect(scaleOf(container)).toBe(2.5);
+
+    fireEvent.error(img(container));
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(container.querySelector("[data-pinch-zoom]")?.contains(retry) ?? false).toBe(false);
+    window.matchMedia = matchMedia;
   });
 });

@@ -11,6 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { MdVideocamOff } from "react-icons/md";
 import { CameraVideo } from "./CameraVideo";
+import { PinchZoom } from "./PinchZoom";
 
 /** How often the stills fallback asks for the next frame. */
 const STILL_INTERVAL_MS = 5_000;
@@ -29,6 +30,10 @@ export type CameraFeedState = "connecting" | "live" | "stills" | "unavailable";
  * `fill` (0.144, the camera's full screen): the picture fills the box it is
  * in — absolute over it, no corners — with the whole frame shown,
  * letterboxed on the black, rather than the card's 16:9 well cropped to it.
+ *
+ * Two fingers zoom the picture (PinchZoom, 0.196.0), in the card and the full
+ * screen. The zoom is round the video and the still alone, so it outlives
+ * each new still and the change from live to stills.
  */
 export function CameraFeed({
   entityId,
@@ -97,44 +102,48 @@ export function CameraFeed({
       overflow="hidden"
       bg="black"
     >
+      <PinchZoom whole={fill}>
+        {mode === "live" ? (
+          <CameraVideo
+            key={attempt}
+            entityId={entityId}
+            fit={fill ? "contain" : "cover"}
+            onPlaying={() => setLoaded(true)}
+            onFail={() => {
+              setMode("stills");
+              setLoaded(false);
+            }}
+          />
+        ) : (
+          // One element for every still, no key: the last picture stays up
+          // until the next has come (a new element is black until then), and a
+          // pinch stays with the element it began on.
+          <Image
+            src={`/api/camera/snapshot?entity=${encodeURIComponent(entityId)}&t=${attempt}-${tick}`}
+            // The card's title names the camera; a failed still shows nothing.
+            alt=""
+            visibility={unavailable ? "hidden" : undefined}
+            onLoad={() => {
+              setLoaded(true);
+              setStillFailed(false);
+              nextStill();
+            }}
+            onError={() => {
+              setStillFailed(true);
+              nextStill();
+            }}
+            position="absolute"
+            inset="0"
+            width="100%"
+            height="100%"
+            fit={fill ? "contain" : "cover"}
+          />
+        )}
+      </PinchZoom>
       {!loaded && !unavailable && (
         <Center position="absolute" inset="0">
           <Spinner color="gray.400" aria-label="Connecting to the camera" />
         </Center>
-      )}
-      {mode === "live" ? (
-        <CameraVideo
-          key={attempt}
-          entityId={entityId}
-          fit={fill ? "contain" : "cover"}
-          onPlaying={() => setLoaded(true)}
-          onFail={() => {
-            setMode("stills");
-            setLoaded(false);
-          }}
-        />
-      ) : (
-        <Image
-          key={`${attempt}-${tick}`}
-          src={`/api/camera/snapshot?entity=${encodeURIComponent(entityId)}&t=${attempt}-${tick}`}
-          // The card's title names the camera; a failed still shows nothing.
-          alt=""
-          visibility={unavailable ? "hidden" : undefined}
-          onLoad={() => {
-            setLoaded(true);
-            setStillFailed(false);
-            nextStill();
-          }}
-          onError={() => {
-            setStillFailed(true);
-            nextStill();
-          }}
-          position="absolute"
-          inset="0"
-          width="100%"
-          height="100%"
-          fit={fill ? "contain" : "cover"}
-        />
       )}
       {unavailable && (
         <Center position="absolute" inset="0">

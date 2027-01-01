@@ -16,6 +16,7 @@ import { IoVideocamOutline } from "react-icons/io5";
 import { MdFullscreen, MdVideocamOff } from "react-icons/md";
 import { Board } from "./Board";
 import { CameraDialog } from "./CameraDialog";
+import { PinchZoom } from "./PinchZoom";
 import { SectionTitle } from "./SectionTitle/SectionTitle";
 
 // The title's icon by default: a constant, since the React Compiler can't
@@ -45,7 +46,9 @@ const STATE_BADGE = {
  * The header's last button puts the camera full screen (CameraDialog,
  * 0.144) with the chamber light (`chamberLight`, its entity) as the
  * dialog's header button; the stream moves there while it is up — one
- * <img> at a time — and back to the well when it closes.
+ * <img> at a time — and back to the well when it closes. Two fingers zoom
+ * the picture in either place (PinchZoom, 0.196.0), and the zoom outlives a
+ * reconnect.
  *
  * A phone drops the stream's connection while the app sits in the
  * background, and the <img> neither errors nor recovers — it shows a broken
@@ -139,20 +142,22 @@ export function PrinterCameraCard({
       ) : (
         <>
           {!loaded && <Skeleton position="absolute" inset="0" />}
-          <img
-            key={attempt}
-            src={`/api/printer/camera/stream?attempt=${attempt}`}
-            alt="The printer's camera"
-            onLoad={() => setLoaded(true)}
-            onError={() => setFailed(true)}
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: fill ? "contain" : "cover",
-            }}
-          />
+          <PinchZoom whole={fill}>
+            <img
+              key={attempt}
+              src={`/api/printer/camera/stream?attempt=${attempt}`}
+              alt="The printer's camera"
+              onLoad={() => setLoaded(true)}
+              onError={() => setFailed(true)}
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: fill ? "contain" : "cover",
+              }}
+            />
+          </PinchZoom>
         </>
       )}
     </Box>

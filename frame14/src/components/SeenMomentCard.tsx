@@ -6,6 +6,7 @@ import { useFeatures } from "../hooks/useFeatures";
 import { useNow } from "../hooks/useNow";
 import { clipMayCome, type SeenMoment } from "../hooks/useSeen";
 import { Board } from "./Board";
+import { PinchZoom } from "./PinchZoom";
 import { SegmentedControl } from "./ui/segmented-control";
 
 const FILL = {
@@ -25,7 +26,8 @@ type View = "clip" | "photo";
  * clip loads and on its own until it comes (the page polls for it). With both
  * there, Clip / Photo picks: the still is the camera's whole picture, the
  * GIF a smaller one. Then the notification's words, and Watch live for the
- * Cameras page.
+ * Cameras page. Two fingers zoom the picture (PinchZoom, 0.196.0), the still
+ * and the clip as one.
  */
 export function SeenMomentCard({ moment }: { moment: SeenMoment }) {
   const [view, setView] = useState<View>("clip");
@@ -60,25 +62,27 @@ export function SeenMomentCard({ moment }: { moment: SeenMoment }) {
           bg="black"
           data-seen-picture
         >
-          {moment.still && (
-            <img src={moment.still} alt={`${moment.title}, as the notification went out`} style={FILL} data-seen-still />
-          )}
-          {showClip &&
-            moment.clip &&
-            (video ? (
-              <video
-                src={moment.clip.url}
-                poster={moment.still ?? undefined}
-                muted
-                loop
-                autoPlay
-                playsInline
-                style={FILL}
-                data-seen-clip
-              />
-            ) : (
-              <img src={moment.clip.url} alt={`${moment.title}, the clip`} style={FILL} data-seen-clip />
-            ))}
+          <PinchZoom>
+            {moment.still && (
+              <img src={moment.still} alt={`${moment.title}, as the notification went out`} style={FILL} data-seen-still />
+            )}
+            {showClip &&
+              moment.clip &&
+              (video ? (
+                <video
+                  src={moment.clip.url}
+                  poster={moment.still ?? undefined}
+                  muted
+                  loop
+                  autoPlay
+                  playsInline
+                  style={FILL}
+                  data-seen-clip
+                />
+              ) : (
+                <img src={moment.clip.url} alt={`${moment.title}, the clip`} style={FILL} data-seen-clip />
+              ))}
+          </PinchZoom>
           {!moment.still && !moment.clip && (
             <Center position="absolute" inset="0" color="gray.400" textStyle="sm" px="md" textAlign="center">
               {waiting ? "The camera gave no picture; the clip is on its way…" : "The camera gave no picture."}

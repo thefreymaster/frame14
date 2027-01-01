@@ -27,7 +27,7 @@ Frame14 turns a wall-mounted tablet into the house's display and a phone into it
 - **Lights and Climate** — lights and switches grouped by room, under a card of scenes a tap runs; thermostats with a dial, mode and fan controls.
 - **Energy** — the power flow now, today's solar curve, month and year history, and the draw per circuit; Home's Energy card opens the same views in a drawer.
 - **Weather** — conditions and advisories, the moon's phase, hourly and daily forecasts, the radar.
-- **Printer, Vacuum, Cameras, Calendar** — a Bambu Lab printer with its camera and job, Roborock vacuums with their maps, every camera live — and full screen, with its room's lights at hand — and a two-week agenda.
+- **Printer, Vacuum, Cameras, Calendar** — a Bambu Lab printer with its camera and job, Roborock vacuums with their maps, every camera live — and full screen, with its room's lights at hand; two fingers zoom the picture — and a two-week agenda.
 - **Unraid** — with Home Assistant's Unraid integration, the server's CPU, memory and temperature, and the status of every Docker container and VM. Read only. Found in Home Assistant; nothing to configure.
 - **Severe weather alerts** — US only, and off until turned on: while the National Weather Service has a severe or extreme warning or watch for your home, Home shows it across the top, and a tap opens it in full.
 - **Stocks** — the prices of the tickers you list, from [Finnhub](https://finnhub.io) with a free API key: trade by trade while the market is open, with the day's change and range; a tap on a ticker opens its company, key numbers, analysts' ratings and news. No Home Assistant integration needed.
@@ -243,9 +243,9 @@ Light names and icons are derived from entity IDs — `light.kitchen_main_lights
 | `/lights` | Light and switch controls, grouped by room |
 | `/climate` | The thermostats: dial, mode and fan controls |
 | `/energy` | Power flow now — whether the house is importing or exporting in the card's header — with Solar (today, month and year history) and Circuits (per-circuit draw) as tabs; `/solar` and `/power` redirect here |
-| `/printer` | The 3D printer: camera, job progress and controls, temperatures; off by default in a remote's nav |
+| `/printer` | The 3D printer: camera, job progress and controls, temperatures; two fingers zoom the camera's picture; off by default in a remote's nav |
 | `/vacuum` | The robot vacuums: state, controls — Clean everywhere or in one room, picked from the rooms Home Assistant matches to areas, by floor —, map, wear parts; off by default in a remote's nav |
-| `/cameras` | Every camera live (stills when the stream won't start) — each goes full screen, with the lights of its room as buttons in the header — the printer's camera (full screen with its chamber light) and the vacuum maps; off by default in a remote's nav |
+| `/cameras` | Every camera live (stills when the stream won't start) — each goes full screen, with the lights of its room as buttons in the header — the printer's camera (full screen with its chamber light) and the vacuum maps; two fingers zoom a camera's picture; off by default in a remote's nav |
 | `/photos` | The album's photos as a slideshow; frame-only nav item, while `immich_album_ids` has an album |
 | `/album` | A remote's Photos: the album as a grid, tap a photo to show it on the frames; while `immich_album_ids` has an album |
 | `/weather` | Now (conditions + advisories from the forecast, and the moon's phase, worked out from the date), with Hourly, Daily and Radar as tabs; `/radar` redirects to the Radar tab |
@@ -253,7 +253,7 @@ Light names and icons are derived from entity IDs — `light.kitchen_main_lights
 | `/stocks` | The tickers in `stock_tickers`, a card each: the price — trade by trade during the market's regular hours, flashing green or red as it moves — the day's change, the day's range, the open and previous close, and whether the market is open; a tap on a card opens the ticker's drawer — its company, key numbers, analysts' ratings and news; while `finnhub_api_key` is set. Off by default in a remote's nav |
 | `/chat` | A conversation in writing with the voice pipeline's assistant — the conversation agent the mic talks to, with what it can do in Home Assistant: its reply as it is written, a follow-up in the same conversation (Home Assistant forgets one after a few quiet minutes, and the page marks where it did), New chat, Stop and Try again. Kept on the device it was typed on: a frame's tap on it moves no other frame; off by default in a remote's nav |
 | `/speedtest` | A speed test between this device and the add-on: ping and jitter, then download and upload for five seconds each, with the last result kept on the device. It measures the path to the add-on (Wi-Fi, LAN, a tunnel), not your internet connection. Each device's own page: a frame's tap on it moves no other frame; off by default in a remote's nav |
-| `/seen/<id>` | What a camera saw when a notification went out: the still taken as it was sent, the automation's clip once it arrives (Clip / Photo to switch), the notification's words and Watch live. Opened by tapping a notification that named a `camera`; no nav entry |
+| `/seen/<id>` | What a camera saw when a notification went out: the still taken as it was sent, the automation's clip once it arrives (Clip / Photo to switch), the notification's words and Watch live; two fingers zoom the picture. Opened by tapping a notification that named a `camera`; no nav entry |
 | `/timer` | Timer; frame-only nav item |
 | `/marquee` | Plex now-playing poster art; auto-routed while a movie plays — a frame opened mid-movie goes there too |
 | `/football` | Score bug + game detail for a tracked team; in the nav and auto-routed on game day — a frame opened mid-game goes there too |

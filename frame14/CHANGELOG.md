@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.196.0
+
+- Added: two fingers zoom a camera's picture, up to five times its size: on the Cameras page, in a camera's full screen, on the 3D printer's camera, and on the picture a notification opens. One finger then moves it, and a double tap zooms in on a spot and back out. On a computer it is a trackpad's pinch or a double click, and a drag.
+- Fixed: a camera shown as stills no longer goes black for a moment every five seconds, while its next picture is fetched.
+
 ## 0.195.0
 
 - Added: while Apple Music plays on a HomePod, Home shows the song and artist in a chip centred at its top, above the cards. It is there only while music plays, and stays through the short gap between songs. It needs the new add-on option `music_player_entity`, Music Assistant's player for that HomePod; empty, there is no chip.

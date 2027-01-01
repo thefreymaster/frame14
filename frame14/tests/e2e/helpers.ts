@@ -340,3 +340,92 @@ export function dialReading(scope: Locator): Promise<string | null> {
     .locator("[data-dial-reading] number-flow-react")
     .evaluate((el) => (el as HTMLElement & { _internals?: ElementInternals })._internals?.ariaLabel ?? null);
 }
+
+/** A point on the screen, in CSS pixels. */
+export type Point = [x: number, y: number];
+
+/**
+ * Real fingers, over Chrome's debugging protocol (Playwright's touchscreen
+ * only taps): the browser scrolls, cancels and makes its mouse events as it
+ * does for a hand. A finger is its place in the list. `up` lifts them all —
+ * to lift one of two, a `touchEnd` has to name that one, which no test here
+ * needs. Chromium's phone project only.
+ */
+export async function fingers(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", points: Point[]) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const down = (...points: Point[]) => send("touchStart", points);
+  const move = (...points: Point[]) => send("touchMove", points);
+  const up = () => send("touchEnd", []);
+  /** Two places `apart` pixels from one another, on a diagonal about `centre`. */
+  const pair = ([x, y]: Point, apart: number): [Point, Point] => {
+    const half = apart / 2 / Math.SQRT2;
+    return [
+      [x - half, y - half],
+      [x + half, y + half],
+    ];
+  };
+  /** Two fingers already down, `from` apart, moved until they are `to` apart. */
+  async function spread(centre: Point, from: number, to: number, steps = 10) {
+    for (let i = 1; i <= steps; i++) {
+      await move(...pair(centre, from + ((to - from) * i) / steps));
+      await page.waitForTimeout(16);
+    }
+  }
+  return {
+    down,
+    up,
+    pair,
+    spread,
+    /** One finger, then the other, as real ones land; moved apart or together, and both lifted. */
+    async pinch(centre: Point, from: number, to: number) {
+      await down(pair(centre, from)[0]);
+      await down(...pair(centre, from));
+      await spread(centre, from, to);
+      await up();
+    },
+    /** One finger from `from` to `to` and off. */
+    async drag(from: Point, to: Point, steps = 10) {
+      await down(from);
+      for (let i = 1; i <= steps; i++) {
+        await move([from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps]);
+        await page.waitForTimeout(16);
+      }
+      await up();
+    },
+    async tap(at: Point) {
+      await down(at);
+      await page.waitForTimeout(30);
+      await up();
+    },
+  };
+}
+
+/**
+ * A PinchZoom as it is drawn: `zoom` is its box (`[data-pinch-zoom]`). The
+ * `scale` of the picture's content, where it lies in the box (`x`, `y`,
+ * `width`, `height`, as seen), the box's own size, and how far the page it is
+ * on has scrolled.
+ */
+export function zoomOf(zoom: Locator) {
+  return zoom.evaluate((box) => {
+    const content = box.querySelector<HTMLElement>(".react-transform-component")!;
+    const b = box.getBoundingClientRect();
+    const c = content.getBoundingClientRect();
+    let page = box.parentElement;
+    while (page && !(page.scrollHeight > page.clientHeight && /auto|scroll/.test(getComputedStyle(page).overflowY))) {
+      page = page.parentElement;
+    }
+    return {
+      scale: c.width / content.offsetWidth,
+      x: c.left - b.left,
+      y: c.top - b.top,
+      width: c.width,
+      height: c.height,
+      boxWidth: b.width,
+      boxHeight: b.height,
+      scrolled: page?.scrollTop ?? document.scrollingElement!.scrollTop,
+    };
+  });
+}

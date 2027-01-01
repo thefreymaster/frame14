@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { decrypt } from "http_ece";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { resetStub, stub } from "./helpers";
+import { fingers, resetStub, settled, stub, zoomOf } from "./helpers";
 import { APP_URL, STUB_URL } from "./ports";
 
 // 0.160.0, the user: "We have existing notifications on HA, they are power
@@ -171,6 +171,14 @@ test.describe("notifications", () => {
     await expect(page.locator("[data-seen-waiting]")).toHaveText("The clip is on its way…");
     await expect(page.locator("[data-seen-clip]")).toHaveCount(0);
     await expect(page.getByRole("radiogroup", { name: "Show" })).toHaveCount(0);
+    // Two fingers enlarge what the camera saw (0.196.0).
+    if (info.project.name === "phone") {
+      await settled(page);
+      const box = (await page.locator("[data-seen-picture]").boundingBox())!;
+      const zoom = page.locator("[data-seen-picture] [data-pinch-zoom]");
+      await (await fingers(page)).pinch([box.x + box.width / 2, box.y + box.height / 2], 60, 180);
+      await expect.poll(async () => (await zoomOf(zoom)).scale).toBeGreaterThan(2.6);
+    }
 
     // The automation's clip, a GIF under HA's /media/: it shows without a reload.
     await stub(request, "/_stub/event", {

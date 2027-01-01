@@ -111,7 +111,7 @@ configuration:
     description: "Optional: the Plex media player whose movie poster fills the frames while a movie plays."
   music_player_entity:
     name: "Music player"
-    description: "Optional: the Music Assistant media player of the HomePod whose Apple Music song and artist Home shows, in a chip at its top above the cards, while it plays. Empty: no chip."
+    description: "Optional: the Music Assistant media player of the HomePod whose Apple Music song and artist Home shows, in a tag in its weather card, while it plays. Empty: no tag."
   printer_status_entity:
     name: "3D printer status"
     description: "Optional: the printer's status sensor, from ha-bambulab (sensor.xxx_print_status) or Bambuddy (sensor.xxx_status); its other entities are found from it. Empty: no Printer page."

@@ -29,7 +29,7 @@ Frame14 needs Home Assistant 2026.3 or newer.
 - `immich_album_ids` — optional: the Immich albums the frames can play, by id — the last part of an album's address in Immich (`…/albums/<id>`). The photos come through Home Assistant's Immich integration, signed in with `ha_token`. Without any, there are no Photos pages.
 - `plex_url`, `plex_token` — optional: your Plex server by its `plex.direct` hostname, and its token, for full-resolution movie posters.
 - `media_player_entity` — the Plex player whose movie poster fills the frames while a movie plays.
-- `music_player_entity` — optional: the HomePod whose song and artist Home shows, in a chip centred at its top above the cards, while Apple Music plays on it. Give Music Assistant's `media_player` for that speaker: Music Assistant reports what the HomePod plays even when it didn't start the music (Siri, the Home app, an iPhone). Apple Music only; a TV show's sound or the HomePod's ambient sounds don't count. Empty: no chip.
+- `music_player_entity` — optional: the HomePod whose song and artist Home shows, in a tag in its weather card (above the cards where there is no weather card), while Apple Music plays on it. Give Music Assistant's `media_player` for that speaker: Music Assistant reports what the HomePod plays even when it didn't start the music (Siri, the Home app, an iPhone). Apple Music only; a TV show's sound or the HomePod's ambient sounds don't count. Empty: no tag.
 - `assist_pipeline_id` — optional: the Assist pipeline the mic, the wake word and the Chat page run. Empty uses Home Assistant's preferred one; the wake word is the pipeline's own.
 - `assist_speaker` — optional: a `media_player` that also speaks the reply.
 

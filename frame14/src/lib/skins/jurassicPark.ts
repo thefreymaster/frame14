@@ -583,6 +583,20 @@ const TB_MOON: SystemStyleObject = {
     fontSize: "max(0.875rem, 0.4em)",
   },
 };
+/** The song playing's box, and its tag drawn as words in it. */
+const TB_SONG: SystemStyleObject = {
+  ...TB_BOX,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
+const TB_SONG_TAG: SystemStyleObject = {
+  m: "0",
+  py: "0",
+  bg: "transparent",
+  borderWidth: "0",
+  color: "#ffffff",
+};
 const HAS_TEMP = "&:has([data-tb=temp])";
 const HAS_MOON = "&:has([data-moon-line])";
 
@@ -1926,6 +1940,10 @@ export const jurassicPark: Skin = {
           alignContent: "center",
           "&::before": { content: '"· " / ""' },
         },
+        // The song playing: a box across the block, under the moon's band.
+        "& [data-tb=moon-row]": { display: "contents" },
+        "& [data-tb=song]": { ...TB_SONG, gridColumn: "1 / -1", py: "0.25rem" },
+        "& [data-tb=song] [data-now-playing]": TB_SONG_TAG,
       },
     },
     // A phone's: the conditions big in the middle, the hours under it all.
@@ -1998,6 +2016,10 @@ export const jurassicPark: Skin = {
           whiteSpace: "normal",
           "&::before": { content: '"· " / ""' },
         },
+        // The song playing, under the moon's band and over the hours.
+        "& [data-tb=moon-row]": { display: "contents" },
+        "& [data-tb=song]": { ...TB_SONG, gridColumn: "1 / -1", py: "0.25rem" },
+        "& [data-tb=song] [data-now-playing]": TB_SONG_TAG,
         "& [data-tb=hours]": { gridColumn: "1 / -1" },
         // All five, however narrow (HourlyForecast drops the later ones).
         "& [data-hour]:nth-child(n)": { display: "flex" },
@@ -2052,7 +2074,12 @@ export const jurassicPark: Skin = {
         "& [data-moon-line]": {
           ...TB_BOX,
           justifyContent: "center",
+          flexGrow: "1",
         },
+        // The song playing: its own box beside the moon's, or under it.
+        "& [data-tb=moon-row]": { gap: "0.25rem", alignItems: "stretch" },
+        "& [data-tb=song]": TB_SONG,
+        "& [data-tb=song] [data-now-playing]": TB_SONG_TAG,
         "& [data-tb=offline]": { m: "0" },
         "& [data-forecast=hourly] .chakra-card__body > div": { gap: "0.25rem" },
         "& [data-forecast=hourly] [data-hour]": { gap: "0", py: "0.125rem" },

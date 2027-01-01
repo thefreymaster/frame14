@@ -5,7 +5,8 @@ import type { HomeInternet, HomeWeather } from "../hooks/useHomeData";
 import { Board } from "./Board";
 import { roundTemp as round } from "../lib/forecast";
 import { conditionLabel, weatherIcon } from "../lib/weatherIcons";
-import { MoonLine } from "./MoonLine";
+import { MoonAndSong } from "./MoonAndSong";
+import type { NowPlaying } from "../lib/nowPlaying";
 import { HourlyForecast } from "./HourlyForecast";
 import { useThemeMode } from "../hooks/useThemeMode";
 import { drawsPart, skin } from "../lib/skins";
@@ -17,7 +18,9 @@ import { WeatherDialog } from "./WeatherDialog";
  * temperature, today's high and low under both from the card's left edge
  * (0.159.1, the user's ask; from the daily forecast, as the desktop card's
  * header has them), and the condition and humidity on the right, centred on
- * the two rows; under them all the moon tonight (MoonLine, 0.176.0). Same
+ * the two rows; under them all the moon tonight (MoonLine, 0.176.0), and the
+ * song playing, on a line under that where it doesn't fit beside it
+ * (MoonAndSong, 0.196.1). Same
  * card id ("header"), so a saved layout keeps its place.
  * A tap opens WeatherDialog (0.136; it went to /weather from 0.97).
  */
@@ -25,10 +28,12 @@ export function HomeWeatherCard({
   internet: { connected = true },
   weather,
   loading = false,
+  song,
 }: {
   internet: HomeInternet;
   weather?: HomeWeather | null;
   loading?: boolean;
+  song?: NowPlaying | null;
 }) {
   const [open, setOpen] = useState(false);
   const today = weather?.forecastDaily?.[0];
@@ -145,9 +150,18 @@ export function HomeWeatherCard({
               </Text>
             )
           )}
-          {/* The moon tonight (0.176.0), a line across the card's foot. */}
-          {!loading && weather && (
-            <MoonLine gridColumn="1 / -1" mt="1.5" textStyle="sm" />
+          {/* The moon tonight (0.176.0), a line across the card's foot, and
+              the song playing (0.196.1). */}
+          {!loading && (weather || song) && (
+            <MoonAndSong
+              moon={!!weather}
+              song={song}
+              gridColumn="1 / -1"
+              mt="1.5"
+              // The tag's overhang, where it is the card's last line.
+              mb={song ? "1" : undefined}
+              textStyle="sm"
+            />
           )}
         </Grid>
 

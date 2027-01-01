@@ -5,7 +5,8 @@ import type { HomeInternet, HomeWeather } from "../hooks/useHomeData";
 import { Board } from "./Board";
 import { HERO_SUFFIX_SIZE, HERO_TEXT } from "../lib/hero";
 import { conditionLabel } from "../lib/weatherIcons";
-import { MoonLine } from "./MoonLine";
+import { MoonAndSong } from "./MoonAndSong";
+import type { NowPlaying } from "../lib/nowPlaying";
 import { drawsPart, skin } from "../lib/skins";
 import { useThemeMode } from "../hooks/useThemeMode";
 import { WeatherDialog } from "./WeatherDialog";
@@ -39,7 +40,8 @@ const MONTHS = [
  * The date, the clock and the weather now — the condition, humidity and
  * today's high and low (0.127) on the top line, the temperature beside the
  * clock, and under both the moon tonight (MoonLine, 0.176.0: "Add the moon
- * phase to the weather card on the home page"). The clock is the device's
+ * phase to the weather card on the home page"), with the song playing at its
+ * end (MoonAndSong, 0.196.1). The clock is the device's
  * own, so it shows at once; while the
  * weather is loading its two figures are placeholders. Once it has landed, a
  * tap opens WeatherDialog (0.136; it went to /weather from 0.97).
@@ -48,10 +50,12 @@ export function HomeHeader({
   internet: { connected = true },
   weather,
   loading = false,
+  song,
 }: {
   internet: HomeInternet;
   weather?: HomeWeather | null;
   loading?: boolean;
+  song?: NowPlaying | null;
 }) {
   const [now, setNow] = useState(new Date());
   const [open, setOpen] = useState(false);
@@ -183,9 +187,16 @@ export function HomeHeader({
           )}
         </HStack>
 
-        {/* The moon tonight (0.176.0), with the weather it belongs to. */}
-        {weather && (
-          <MoonLine mt="2" textStyle={{ base: "sm", sm: "md", md: "xl" }} />
+        {/* The moon tonight (0.176.0), with the weather it belongs to, and
+            the song playing at its end (0.196.1). */}
+        {(weather || song) && (
+          <MoonAndSong
+            moon={!!weather}
+            song={song}
+            mt="2"
+            textStyle={{ base: "sm", sm: "md", md: "xl" }}
+            songTextStyle={{ base: "sm", md: "lg" }}
+          />
         )}
         </Box>
       </Board>

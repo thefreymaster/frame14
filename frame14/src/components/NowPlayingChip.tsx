@@ -1,29 +1,29 @@
-import { HStack, Icon, Text } from "@chakra-ui/react";
+import { HStack, Icon, Text, type StackProps } from "@chakra-ui/react";
 import { IoMusicalNotes } from "react-icons/io5";
-import { SURFACE_SHADOW } from "../lib/floatingSurface";
+import { TILE_CAPSULE, TILE_WELL } from "../lib/floatingSurface";
 import type { NowPlaying } from "../lib/nowPlaying";
 
 /**
- * The song playing, in a chip centred above Home's cards (0.195.0), drawn as
- * the cards and the navs are in each palette. Nothing to press, and no
- * entrance: a launch revealed from the kept screen is at rest.
+ * The song playing, in a tag (0.195.0; in Home's weather card since 0.196.1,
+ * MoonAndSong), drawn as a tile that is read: a capsule in Apple Home.
+ * Nothing to press, and no entrance: a launch revealed from the kept screen is
+ * at rest.
  */
-export function NowPlayingChip({ song }: { song: NowPlaying }) {
+export function NowPlayingChip({ song, ...props }: { song: NowPlaying } & StackProps) {
   return (
     <HStack
       data-now-playing=""
       width="fit-content"
       maxW="full"
-      mx="auto"
-      mb="gutter"
+      minW="0"
       gap="2"
-      px="4"
-      py="2"
-      bg="bg.surface"
-      borderWidth="1px"
-      borderColor="border.surface"
-      rounded="surface"
-      boxShadow={SURFACE_SHADOW}
+      px="3"
+      py="1"
+      textStyle="sm"
+      {...TILE_WELL}
+      rounded="sm"
+      css={TILE_CAPSULE}
+      {...props}
     >
       <Icon color="fg.muted" flexShrink={0}>
         <IoMusicalNotes />

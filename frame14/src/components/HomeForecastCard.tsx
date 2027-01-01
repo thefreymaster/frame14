@@ -15,7 +15,8 @@ import { IoPartlySunnyOutline } from "react-icons/io5";
 import type { HomeInternet, HomeWeather } from "../hooks/useHomeData";
 import { Board } from "./Board";
 import { HourlyForecast } from "./HourlyForecast";
-import { MoonLine } from "./MoonLine";
+import { MoonAndSong } from "./MoonAndSong";
+import type { NowPlaying } from "../lib/nowPlaying";
 import { SectionTitle } from "./SectionTitle/SectionTitle";
 import { roundTemp as round } from "../lib/forecast";
 import { conditionLabel, weatherIcon } from "../lib/weatherIcons";
@@ -39,7 +40,8 @@ const NARROW_CSS = {
  * /home's first card on a desktop, in place of HomeHeader (the header has the
  * clock there): the weather now and the next 8 hours, from the WeatherKit
  * forecasts in useHomeData, with the moon tonight in a line between them
- * (MoonLine, 0.176.0). Built from the board's own parts — a collapsible
+ * (MoonLine, 0.176.0), the song playing at its right end (MoonAndSong,
+ * 0.196.1). Built from the board's own parts — a collapsible
  * Board with a SectionTitle, today's high and low as its summary, and a
  * subtle `sm` well like the calendar's rows (HourlyForecast). Same card id
  * ("header"), so a saved layout keeps its place. A tap on the body (the header
@@ -49,10 +51,12 @@ export function HomeForecastCard({
   internet: { connected = true },
   weather,
   loading = false,
+  song,
 }: {
   internet: HomeInternet;
   weather?: HomeWeather | null;
   loading?: boolean;
+  song?: NowPlaying | null;
 }) {
   const [open, setOpen] = useState(false);
   const now = new Date();
@@ -112,9 +116,9 @@ export function HomeForecastCard({
           }
         >
           {/* Now: the condition's icon and the temperature, the words beside,
-              and under them the moon tonight (0.176.0). The card can be cut
-              under it to fit the screen (usePackedGrid), leaving the hours
-              for the dialog. */}
+              and under them the moon tonight (0.176.0) and the song (0.196.1).
+              The card can be cut under it to fit the screen (usePackedGrid),
+              leaving the hours for the dialog. */}
           <Stack gap="3" minW="0" data-fit-row="block">
             <HStack
               data-tb="top"
@@ -186,7 +190,9 @@ export function HomeForecastCard({
                 )
               )}
             </HStack>
-            {!loading && weather && <MoonLine textStyle="sm" />}
+            {!loading && (weather || song) && (
+              <MoonAndSong moon={!!weather} song={song} textStyle="sm" />
+            )}
           </Stack>
 
           {connected === false && (

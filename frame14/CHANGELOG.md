@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.196.1
+
+- Changed: the song and artist playing on the HomePod are now inside Home's weather card, in a tag at the right end of the moon's line (under it on a phone, or wherever there isn't room beside it), and no longer above the cards. Only an install with no weather card still shows the tag above them.
+
 ## 0.196.0
 
 - Added: two fingers zoom a camera's picture, up to five times its size: on the Cameras page, in a camera's full screen, on the 3D printer's camera, and on the picture a notification opens. One finger then moves it, and a double tap zooms in on a spot and back out. On a computer it is a trackpad's pinch or a double click, and a drag.

@@ -86,10 +86,8 @@ export function HomeOverview() {
   const desktop = useDesktop();
   const features = useFeatures();
   const advanced = useAdvanced();
-  // The song on the configured HomePod, in a chip above the board (0.195.0).
-  // It was a card first, which the fitted board folded at its foot, and the
-  // user: "maybe the music playing could be in a center chip above content.
-  // I dont like it just burried like this".
+  // The song on the configured HomePod, a tag in the first card (0.196.1, the
+  // user: "lets move the music tag there, keep it in the tag").
   const { data: config } = useEntitiesConfig();
   const song = useNowPlaying(features.music ? (config?.musicPlayer ?? "") : "");
 
@@ -115,18 +113,21 @@ export function HomeOverview() {
         internet={data.internet}
         weather={data.weather}
         loading={loading.weather}
+        song={song}
       />
     ) : desktop ? (
       <HomeForecastCard
         internet={data.internet}
         weather={data.weather}
         loading={loading.weather}
+        song={song}
       />
     ) : (
       <HomeHeader
         internet={data.internet}
         weather={data.weather}
         loading={loading.weather}
+        song={song}
       />
     );
 
@@ -176,7 +177,12 @@ export function HomeOverview() {
       key={columns}
       columns={columns}
       cards={cards}
-      top={song ? <NowPlayingChip song={song} /> : undefined}
+      // With no first card (no weather, off the frame) it goes above the board.
+      top={
+        song && !cards.header ? (
+          <NowPlayingChip song={song} mx="auto" mb="gutter" />
+        ) : undefined
+      }
     />
   );
 }

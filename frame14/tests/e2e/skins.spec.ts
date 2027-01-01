@@ -708,6 +708,32 @@ test("Jurassic Park: a phone's weather card is the title block with the hours as
   expect(tops).toBe(1);
 });
 
+test("Jurassic Park: the song playing has a black box of its own in the title block", async ({ page, request }) => {
+  await jurassic(page, "/home");
+  await stub(request, "/_stub/state", {
+    entity_id: "media_player.dining_room_2",
+    state: "playing",
+    attributes: { app_id: "com.apple.Music", source: "AirMusic", media_title: "Milord", media_artist: "Fred Mollin" },
+  });
+  const block = page.locator('[data-card="header"] [data-title-block]');
+  const song = block.locator('[data-tb="song"]');
+  await expect(song).toContainText("Milord · Fred Mollin");
+  await expect.poll(async () => (await css(song, ["background-color"]))["background-color"]).toBe(BLACK);
+  expect(await css(song.locator("[data-now-playing]"), ["background-color", "color", "border-top-width"])).toEqual({
+    "background-color": "rgba(0, 0, 0, 0)",
+    color: WHITE,
+    "border-top-width": "0px",
+  });
+  // Inside the block's lemon, clear of the moon's boxes.
+  const [inside, box, moon] = await Promise.all(
+    [block, song, block.locator("[data-moon-name]")].map(async (el) => (await el.boundingBox())!),
+  );
+  expect(box.x).toBeGreaterThanOrEqual(inside.x);
+  expect(box.x + box.width).toBeLessThanOrEqual(inside.x + inside.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(inside.y + inside.height);
+  expect(box.y >= moon.y + moon.height || box.x >= moon.x + moon.width).toBe(true);
+});
+
 test("Jurassic Park: the other palettes' phone card has no hours", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the phone project's");
   await wear(page, "gray");

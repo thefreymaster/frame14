@@ -102,8 +102,8 @@ const moreRow: GridFit["row"] = () =>
  * even while arranging, and keeps its saved place for when it is.
  *
  * `top` is drawn above the cards, no card of the layout (the song playing,
- * 0.195.0), and not while arranging: the column lanes are drawn from the
- * board's top gutter.
+ * where there is no first card to hold it), and not while arranging: the
+ * column lanes are drawn from the board's top gutter.
  */
 export function HomeBoard({
   columns,

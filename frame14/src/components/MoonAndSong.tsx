@@ -16,19 +16,23 @@ const OVERHANG = `calc(-1 * (var(--chakra-spacing-1) + ${TILE_EDGE_WIDTH}))`;
  * end (0.196.1, the user: "lets move the music tag there, keep it in the
  * tag"). Where less than 12rem is left beside the moon the tag takes a line of
  * its own under it. With no song it is the MoonLine alone, and `moon={false}`
- * (no weather to put it with) is the song alone. `textStyle` is the moon's
- * line's and `songTextStyle` the tag's, which must be no taller; the rest
- * places the row.
+ * (no weather to put it with) is the song alone. `wide` is a phone's: the tag
+ * always on its own line and as wide as the card's content (0.196.2, the user:
+ * "make the music tag full width on mobile"). `textStyle` is the moon's line's
+ * and `songTextStyle` the tag's, which must be no taller; the rest places the
+ * row.
  */
 export function MoonAndSong({
   song,
   moon = true,
+  wide = false,
   textStyle,
   songTextStyle = "sm",
   ...props
 }: StackProps & {
   song?: NowPlaying | null;
   moon?: boolean;
+  wide?: boolean;
   songTextStyle?: StackProps["textStyle"];
 }) {
   if (!song) return moon ? <MoonLine textStyle={textStyle} {...props} /> : null;
@@ -46,11 +50,12 @@ export function MoonAndSong({
       {...props}
     >
       {moon && <MoonLine textStyle={textStyle} />}
-      <Flex data-tb="song" flex="1 1 12rem" minW="0" justify="flex-end">
+      <Flex data-tb="song" flex={wide ? "1 0 100%" : "1 1 12rem"} minW="0" justify="flex-end">
         {/* Raised, as a card header's buttons are: a cut card's foot lies
             over what is under its last row, the tag's overhang with it. */}
         <NowPlayingChip
           song={song}
+          width={wide ? "full" : "fit-content"}
           textStyle={songTextStyle}
           my={OVERHANG}
           position="relative"

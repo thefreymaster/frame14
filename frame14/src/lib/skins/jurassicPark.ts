@@ -592,6 +592,7 @@ const TB_SONG: SystemStyleObject = {
 };
 const TB_SONG_TAG: SystemStyleObject = {
   m: "0",
+  justifyContent: "center",
   py: "0",
   bg: "transparent",
   borderWidth: "0",

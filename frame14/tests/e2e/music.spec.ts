@@ -18,7 +18,8 @@ const card = (page: Page) => page.locator('[data-card="header"]');
 
 /**
  * How the tag lies in the weather card: by the moon's line, by the content's
- * right edge (the top line's words end there), inside the card, and painted
+ * right edge (the top line's words end there), from one edge of the content to
+ * the other, inside the card, and painted
  * down to its bottom edge (a cut card's foot lies over what is under its row).
  * Null until all are on the page.
  */
@@ -37,6 +38,7 @@ const lie = (page: Page) =>
       beside: Math.abs(middle(t) - middle(m)) <= 2 && t.left >= m.right,
       under: t.top >= m.bottom,
       atTheRight: Math.abs(t.right - w.right) <= 2,
+      across: Math.abs(t.left - m.left) <= 2 && Math.abs(t.right - w.right) <= 2,
       inside: t.left >= c.left && t.right <= c.right && t.top >= c.top && t.bottom <= c.bottom,
     };
   });
@@ -50,7 +52,7 @@ async function besideTheMoon(page: Page, request: APIRequestContext) {
   const before = await height(page);
   await play(request, HOLD_ON);
   await expect(title(page)).toHaveText("Hold On");
-  await expect.poll(() => lie(page)).toEqual({ beside: true, under: false, atTheRight: true, inside: true, whole: true });
+  await expect.poll(() => lie(page)).toEqual({ beside: true, under: false, atTheRight: true, across: false, inside: true, whole: true });
   expect(await height(page)).toBe(before);
 }
 
@@ -97,10 +99,10 @@ test("shows the song and artist in the weather card, changes with them, and goes
   await expect(artist(page)).toHaveText("The California Honeydrops");
   await expect(chip(page)).toHaveCount(1);
   await expect(page.locator('[data-card="music"]')).toHaveCount(0);
-  // Beside the moon where there is room, on a line under it on a phone.
+  // Beside the moon where there is room; on a phone a line under it, all across.
   await expect
     .poll(() => lie(page))
-    .toEqual({ beside: !isMobile, under: isMobile, atTheRight: true, inside: true, whole: true });
+    .toEqual({ beside: !isMobile, under: isMobile, atTheRight: true, across: isMobile, inside: true, whole: true });
   if (!isMobile) expect(await height(page)).toBe(before);
   expect(await cornersRounderThanConcentric(page)).toEqual([]);
 
@@ -125,7 +127,7 @@ test("cuts a long song short inside the card", async ({ page, request, isMobile 
   await expect(title(page)).toBeVisible();
   await expect
     .poll(() => lie(page))
-    .toEqual({ beside: !isMobile, under: isMobile, atTheRight: true, inside: true, whole: true });
+    .toEqual({ beside: !isMobile, under: isMobile, atTheRight: true, across: isMobile, inside: true, whole: true });
   // One line, ended with an ellipsis.
   const words = chip(page).locator("p");
   expect(await words.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
@@ -139,7 +141,7 @@ test("takes its own line in a laptop's narrow card, whole above the More row", a
   await play(request, HOLD_ON);
   await home(page);
   await expect(title(page)).toBeVisible();
-  await expect.poll(() => lie(page)).toEqual({ beside: false, under: true, atTheRight: true, inside: true, whole: true });
+  await expect.poll(() => lie(page)).toEqual({ beside: false, under: true, atTheRight: true, across: false, inside: true, whole: true });
 });
 
 test.describe("on the wall's frame", () => {

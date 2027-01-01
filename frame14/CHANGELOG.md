@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.196.2
+
+- Changed: on a phone, the tag with the song and artist in Home's weather card runs the full width of the card.
+
 ## 0.196.1
 
 - Changed: the song and artist playing on the HomePod are now inside Home's weather card, in a tag at the right end of the moon's line (under it on a phone, or wherever there isn't room beside it), and no longer above the cards. Only an install with no weather card still shows the tag above them.

@@ -19,8 +19,8 @@ import { WeatherDialog } from "./WeatherDialog";
  * (0.159.1, the user's ask; from the daily forecast, as the desktop card's
  * header has them), and the condition and humidity on the right, centred on
  * the two rows; under them all the moon tonight (MoonLine, 0.176.0), and the
- * song playing, on a line under that where it doesn't fit beside it
- * (MoonAndSong, 0.196.1). Same
+ * song playing in a tag across the card under that (MoonAndSong, 0.196.1;
+ * the whole width since 0.196.2). Same
  * card id ("header"), so a saved layout keeps its place.
  * A tap opens WeatherDialog (0.136; it went to /weather from 0.97).
  */
@@ -156,9 +156,10 @@ export function HomeWeatherCard({
             <MoonAndSong
               moon={!!weather}
               song={song}
+              wide
               gridColumn="1 / -1"
               mt="1.5"
-              // The tag's overhang, where it is the card's last line.
+              // The tag's overhang: it is the card's last line.
               mb={song ? "1" : undefined}
               textStyle="sm"
             />

@@ -133,7 +133,9 @@ test("cuts a long song short inside the card", async ({ page, request, isMobile 
 
 test("takes its own line in a laptop's narrow card, whole above the More row", async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "a phone's card is the one above");
-  await page.setViewportSize({ width: 1280, height: 800 });
+  // Narrow enough for any font: at 1280 it wraps in this machine's DejaVu and
+  // not in the narrower Liberation GitHub's runners have.
+  await page.setViewportSize({ width: 1100, height: 800 });
   await play(request, HOLD_ON);
   await home(page);
   await expect(title(page)).toBeVisible();

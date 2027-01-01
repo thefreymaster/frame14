@@ -28,8 +28,7 @@ export function PowerDot({
       transform="translate(-50%, -50%)"
       boxSize="3"
       rounded="full"
-      css={{ ...skin("squared"), ...skin("powerDot") }}
-      data-series={color}
+      css={skin("squared")}
       bg={ENERGY_COLORS[color]}
       borderWidth="2px"
       borderColor={ring}

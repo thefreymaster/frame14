@@ -396,6 +396,13 @@ export function createStub({ port = 8310, host = "127.0.0.1", log = () => {} } =
     S("fan.living_room_ceiling_fan", "on", { friendly_name: "Living Room Ceiling Fan", percentage: 50, percentage_step: 25, supported_features: 49 }),
     S("fan.aidens_fan", "off", { friendly_name: "Guest Room Fan", percentage: 50, percentage_step: 25, preset_mode: "normal", preset_modes: ["normal", "natural", "sleep", "auto"], supported_features: 59 }),
     S("media_player.plex_plex_for_apple_tv_apple_tv", "idle", { friendly_name: "Plex (Apple TV)", supported_features: 131584 }),
+    // The dining room's HomePod as Music Assistant reports it (0.195.0):
+    // paused, so Home shows no song unless a test sets it playing.
+    S("media_player.dining_room_2", "paused", {
+      friendly_name: "Dining Room", device_class: "speaker", mass_player_type: "player", app_id: "com.apple.Music", source: "AirMusic",
+      media_title: "Ripple", media_artist: "The California Honeydrops", media_album_name: "Covers from the Cave", media_content_type: "music",
+      media_duration: 324, media_position: 0, media_position_updated_at: iso(inMin(-1)), volume_level: 0.01, supported_features: 8320575,
+    }),
     S("media_player.living_room_tv", "on", { friendly_name: "Living Room TV", supported_features: 23997, volume_level: 0.18, is_volume_muted: false, source: "Apple TV", source_list: ["Apple TV", "HDMI 1", "HDMI 2", "Live TV", "Netflix"], app_name: "Apple TV" }),
 
     S("sensor.teamtracker_fsu", "PRE", {

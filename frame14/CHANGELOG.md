@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.195.0
+
+- Added: while Apple Music plays on a HomePod, Home shows the song and artist in a chip centred at its top, above the cards. It is there only while music plays, and stays through the short gap between songs. It needs the new add-on option `music_player_entity`, Music Assistant's player for that HomePod; empty, there is no chip.
+- Changed: the Gray theme takes the Claude app's grays, by day and by night, and its corners: fields, buttons and the chosen item in a control are a little rounder.
+- Removed: the Embossed, Outlines and SKYNET themes. A device, or the wall's frames, that wore one wears Gray.
+- Fixed: on a phone, the header shows everything it has room for again after the theme is changed; it could stay with a button hidden until the page was reloaded.
+
 ## 0.194.1
 
 - Fixed: the app's icon has rounded corners where a computer draws it as it is: on Windows, in the taskbar, the Start menu and on the desktop shortcut, and beside a notification. They are the corners of the icon on the launch screen and an iPhone's Home Screen. An app already installed picks the new icon up when the browser next updates it, or when it is installed again. Android's icon is unchanged.

@@ -107,11 +107,11 @@ test.describe("the Settings page", () => {
         await expect.poll(pageColour).toBe("#a9a9a9");
       }
       // A change reaches the frames live.
-      await colors.getByText("Embossed", { exact: true }).click();
-      await expect(frame.locator("html")).toHaveAttribute("data-palette", "embossed");
+      await colors.getByText("Apple Home", { exact: true }).click();
+      await expect(frame.locator("html")).toHaveAttribute("data-palette", "apple");
       // Sand, a palette until 0.169.0, is offered no more; Apple Home is,
-      // since 0.188.0; Slate no more, and the two skins.
-      await expect(colors.getByRole("radio")).toHaveCount(6);
+      // since 0.188.0; Slate, SKYNET, Outlines and Embossed no more.
+      await expect(colors.getByRole("radio")).toHaveCount(3);
       await expect(colors.getByText("Slate", { exact: true })).toHaveCount(0);
       await expect(colors.getByRole("radio", { name: "Apple Home" })).toHaveCount(1);
       await expect(colors.getByText("Sand", { exact: true })).toHaveCount(0);
@@ -124,90 +124,17 @@ test.describe("the Settings page", () => {
     }
   });
 
-  test("Outlines draws the cards and the nav by their outline alone: the page's colour, no shadow (0.166.0)", async ({ page, isMobile }) => {
+  test("Gray's cards and nav stand on the page with a shade, and the three themes fit their card", async ({ page, isMobile }) => {
     await page.emulateMedia({ colorScheme: "dark" });
-    // A frame's theme is the Display card's (the server's, put back below); a
-    // remote's its own, under Device.
+    // A frame's theme is the Display card's; a remote's its own, under Device.
     await page.goto(isMobile ? "/control/device" : "/control/display");
     const html = page.locator("html");
     const board = page.locator(".chakra-card__root", {
       has: page.getByRole("heading", { name: isMobile ? "Appearance" : "Display", exact: true }),
     });
-    const theme = board.getByRole("radiogroup", { name: "Appearance" });
     const colors = board.getByRole("radiogroup", { name: "Theme" });
     // The nav this screen shows: a phone's portrait bar, a desktop's rail.
     const nav = page.locator(`[data-nav="${isMobile ? "bar" : "rail"}"]`);
-    // The page as painted: Chakra puts `bg` on <html> (body is transparent).
-    const pageColour = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-    const drawn = (el: typeof board) =>
-      el.evaluate((node) => {
-        const s = getComputedStyle(node);
-        return { shadow: s.boxShadow, edge: s.borderTopWidth, edgeColour: s.borderTopColor };
-      });
-    try {
-      await theme.getByText("Dark", { exact: true }).click();
-      await expect(html).toHaveAttribute("data-theme-mode", "dark");
-      // Gray: a card of its own colour on the page, casting the navs' shadow.
-      await expect(html).toHaveAttribute("data-palette", "gray");
-      await expect(board).toHaveCSS("background-color", "rgb(28, 28, 30)");
-      expect((await drawn(board)).shadow).not.toBe("none");
-      expect((await drawn(nav)).shadow).not.toBe("none");
-
-      await colors.getByText("Outlines", { exact: true }).click();
-      await expect(html).toHaveAttribute("data-palette", "outlines");
-      await expect(colors.getByRole("radio", { name: "Outlines" })).toBeChecked();
-      // The page's own near-black, and only the 1px edge to say where it is.
-      await expect.poll(pageColour).toBe("rgb(9, 9, 11)");
-      await expect(board).toHaveCSS("background-color", "rgb(9, 9, 11)");
-      await expect.poll(() => drawn(board)).toEqual({ shadow: "none", edge: "1px", edgeColour: "rgb(63, 63, 70)" });
-      await expect.poll(() => drawn(nav)).toEqual({ shadow: "none", edge: "1px", edgeColour: "rgb(63, 63, 70)" });
-
-      // By day: white on white.
-      await theme.getByText("Bright", { exact: true }).click();
-      await expect(html).toHaveAttribute("data-theme-mode", "bright");
-      await expect.poll(pageColour).toBe("rgb(255, 255, 255)");
-      await expect(board).toHaveCSS("background-color", "rgb(255, 255, 255)");
-      await expect.poll(() => drawn(board)).toEqual({ shadow: "none", edge: "1px", edgeColour: "rgb(228, 228, 231)" });
-
-      // Worn from the first paint after a reload (index.html's early script).
-      await page.reload();
-      await expect(html).toHaveAttribute("data-palette", "outlines");
-      await expect(board).toHaveCSS("background-color", "rgb(255, 255, 255)");
-
-    } finally {
-      // Back to what every later page expects: Dark, Gray (the frames' is the
-      // add-on's to keep; a remote's goes with its context).
-      if (!isMobile) {
-        await theme.getByText("Dark", { exact: true }).click();
-        await colors.getByText("Gray", { exact: true }).click();
-        await expect(colors.getByRole("radio", { name: "Gray" })).toBeChecked();
-      }
-    }
-  });
-
-  test("Embossed presses the cards and the nav into the page — an inner shadow, the cards the page's floor by night (0.168.0; the nav again since 0.172.0, a phone's bar standing up since 0.184.1)", async ({ page, isMobile }) => {
-    await page.emulateMedia({ colorScheme: "dark" });
-    await page.goto(isMobile ? "/control/device" : "/control/display");
-    const html = page.locator("html");
-    const board = page.locator(".chakra-card__root", {
-      has: page.getByRole("heading", { name: isMobile ? "Appearance" : "Display", exact: true }),
-    });
-    const theme = board.getByRole("radiogroup", { name: "Appearance" });
-    const colors = board.getByRole("radiogroup", { name: "Theme" });
-    const nav = page.locator(`[data-nav="${isMobile ? "bar" : "rail"}"]`);
-    const pageColour = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-    // A shadow's layers: how many are drawn inside the box, and, of those
-    // cast outside it, how many are blurred — a shade under a floating card,
-    // where a hairline (the lip's light) has no blur.
-    const shadow = (el: typeof board) =>
-      el.evaluate((node) => {
-        const layers = getComputedStyle(node).boxShadow.split(/,(?![^(]*\))/).map((l) => l.trim());
-        const cast = layers.filter((l) => l !== "none" && !l.includes("inset"));
-        // "<colour> <x> <y> <blur> <spread>": the blur is the third length
-        // (the colour is rgb(), rgba() or color(), as Chromium writes it).
-        const blur = (l: string) => parseFloat(l.replace(/^[a-z-]+\([^)]*\)\s*/, "").split(/\s+/)[2]);
-        return { inset: layers.filter((l) => l.includes("inset")).length, shade: cast.filter((l) => blur(l) > 0).length, hairline: cast.filter((l) => blur(l) === 0).length };
-      });
     // How far the Theme (palette) control's right edge is past the inside of its card.
     const overflow = () =>
       colors.evaluate((group) => {
@@ -215,64 +142,18 @@ test.describe("the Settings page", () => {
         const inner = body.getBoundingClientRect().right - parseFloat(getComputedStyle(body).paddingRight);
         return group.getBoundingClientRect().right - inner;
       });
-    try {
-      await theme.getByText("Dark", { exact: true }).click();
-      await expect(html).toHaveAttribute("data-theme-mode", "dark");
-      // Gray: the card stands on the page and casts a shade under it.
-      await expect(html).toHaveAttribute("data-palette", "gray");
-      expect((await shadow(board)).shade).toBeGreaterThan(0);
-      expect((await shadow(nav)).shade).toBeGreaterThan(0);
-
-      // The palettes, each its swatch over its name, inside the card: a
-      // desktop's half-width one here, a phone's below — six, two of their
-      // names two words.
-      await expect(colors.getByRole("radio")).toHaveCount(6);
-      // Within a fraction of a pixel: six flexed items round that much.
-      expect(await overflow()).toBeLessThanOrEqual(0.5);
-
-      await colors.getByText("Embossed", { exact: true }).click();
-      await expect(html).toHaveAttribute("data-palette", "embossed");
-      await expect(colors.getByRole("radio", { name: "Embossed" })).toBeChecked();
-      // A charcoal page, and the card darker than it: the floor of a recess.
-      await expect.poll(pageColour).toBe("rgb(31, 31, 35)");
-      await expect(board).toHaveCSS("background-color", "rgb(17, 17, 19)");
-      // Shaded inside its edge, and no shade cast under it: all there is
-      // outside is the hairline of light on its lower lip. The rail is
-      // pressed in with it (0.172.0, "Make the navigation concave also. It
-      // is currently convex" — it stood up for one version, 0.171.3, with
-      // nothing inside its edge and a shade cast under it); a phone's bar
-      // stands up so again (0.184.1, "The footer should stick out not
-      // depressed on mobile"): nothing inside, a shade cast.
-      await expect.poll(() => shadow(board)).toEqual({ inset: 2, shade: 0, hairline: 1 });
-      await expect
-        .poll(() => shadow(nav))
-        .toEqual(isMobile ? { inset: 0, shade: 2, hairline: 0 } : { inset: 2, shade: 0, hairline: 1 });
-
-      // By day: the cards keep their white, in a page a step deeper than
-      // gray's, and are pressed in the same.
-      await theme.getByText("Bright", { exact: true }).click();
-      await expect(html).toHaveAttribute("data-theme-mode", "bright");
-      await expect.poll(pageColour).toBe("rgb(236, 236, 240)");
-      await expect(board).toHaveCSS("background-color", "rgb(255, 255, 255)");
-      await expect.poll(() => shadow(board)).toEqual({ inset: 2, shade: 0, hairline: 1 });
-
-      // Worn from the first paint after a reload (index.html's early script).
-      await page.reload();
-      await expect(html).toHaveAttribute("data-palette", "embossed");
-      await expect.poll(pageColour).toBe("rgb(236, 236, 240)");
-      await expect.poll(() => shadow(board)).toEqual({ inset: 2, shade: 0, hairline: 1 });
-
-      if (isMobile) {
-        // The palettes still fit a small phone's card.
-        await page.setViewportSize({ width: 360, height: 780 });
-        await expect.poll(overflow).toBeLessThanOrEqual(0);
-      }
-    } finally {
-      if (!isMobile) {
-        await theme.getByText("Dark", { exact: true }).click();
-        await colors.getByText("Gray", { exact: true }).click();
-        await expect(colors.getByRole("radio", { name: "Gray" })).toBeChecked();
-      }
+    await expect(html).toHaveAttribute("data-palette", "gray");
+    await expect(board).toHaveCSS("background-color", "rgb(44, 44, 42)");
+    await expect(board).not.toHaveCSS("box-shadow", "none");
+    await expect(nav).not.toHaveCSS("box-shadow", "none");
+    // The palettes, each its swatch over its name, inside the card.
+    await expect(colors.getByRole("radio")).toHaveCount(3);
+    // Within a fraction of a pixel: flexed items round that much.
+    expect(await overflow()).toBeLessThanOrEqual(0.5);
+    if (isMobile) {
+      // The palettes still fit a small phone's card.
+      await page.setViewportSize({ width: 360, height: 780 });
+      await expect.poll(overflow).toBeLessThanOrEqual(0);
     }
   });
 
@@ -285,8 +166,8 @@ test.describe("the Settings page", () => {
     await expect(tile).toBeVisible();
     const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
     const inner = await tile.evaluate((node) => getComputedStyle(node).borderTopLeftRadius);
-    // The theme's `sm`, a quarter of a rem.
-    expect(parseFloat(inner)).toBeCloseTo(0.25 * rem, 1);
+    // Gray's `sm`, half a rem.
+    expect(parseFloat(inner)).toBeCloseTo(0.5 * rem, 1);
 
     await page.goto(isMobile ? "/control/device" : "/control/display");
     const board = page.locator(".chakra-card__root", {
@@ -338,10 +219,10 @@ test.describe("the Settings page", () => {
     await expect(html).toHaveAttribute("data-theme-mode", "bright");
     await expect(appearance.getByText("device · bright")).toBeVisible();
     // Its colors: worn here, kept through a reload, and the frames' untouched.
-    await appearance.getByRole("radiogroup", { name: "Theme" }).getByText("Embossed", { exact: true }).click();
-    await expect(html).toHaveAttribute("data-palette", "embossed");
+    await appearance.getByRole("radiogroup", { name: "Theme" }).getByText("Apple Home", { exact: true }).click();
+    await expect(html).toHaveAttribute("data-palette", "apple");
     await page.reload();
-    await expect(html).toHaveAttribute("data-palette", "embossed");
+    await expect(html).toHaveAttribute("data-palette", "apple");
     const other = await browser.newContext({ baseURL: APP_URL });
     await other.addInitScript(() => localStorage.setItem("device-mode", "frame"));
     const frame = await other.newPage();
@@ -448,7 +329,7 @@ test.describe("the Settings page", () => {
     test.use({ storageState: FRESH_DEVICE });
 
     // 0.189.0, the user: "Make color theme default to Apple home theme"
-    // (Embossed from 0.176.0), and "Default to remote" without Advanced. A
+    // and "Default to remote" without Advanced. A
     // device that has kept nothing is a remote — a desktop too — that wears
     // Apple Home and says so on its Appearance card, its palettes under
     // Theme and its modes under Appearance ("Change the title of Colors …

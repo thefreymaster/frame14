@@ -10,9 +10,7 @@ import {
   ENTRY_RADIUS,
   NAV_PAD,
   NAV_SURFACE,
-  PHONE_BAR,
 } from "../lib/floatingSurface";
-import { PHONE_MEDIA } from "../lib/homeLayout";
 import {
   HEADER_CLEARANCE,
   NAV_BAR_BOTTOM,
@@ -82,12 +80,6 @@ function entryCss(placement: "bar" | "rail"): SystemStyleObject {
     _icon: { boxSize: { base: "5", md: "1.375rem" } },
     color: "nav.idle",
     _selected: { bg: "nav.chosen", color: "nav.selected" },
-    // Held, an entry is pushed into the bar's floor, where things are
-    // pressed in (Embossed, 0.171.3: the cards' recess — "depress when
-    // button pressing", asked of a bar that stood up then and kept now it is
-    // pressed in itself, 0.172.0; the shadow is none elsewhere, where an
-    // entry only goes in — the tabs recipe's press).
-    "&[data-pressing]": { boxShadow: "recess" },
     // Where the selected entry wears a pill (Apple Home), it is a capsule in
     // the bar, as iOS 26's tab bar's is — the bar a capsule itself there.
     // Not in the rail (0.189.0, the user: "the border radius of the active
@@ -197,11 +189,8 @@ export function LandscapeNav({
         borderRightWidth={NAV_BAR_SIDE_BORDER}
         borderBottomWidth={NAV_BAR_SIDE_BORDER}
         rounded={NAV_BAR_RADIUS}
-        // A phone's bar stands up out of the page in Embossed, where the
-        // frame's and the rail are pressed in (PHONE_BAR, 0.184.1).
         css={{
           [WITH_RAIL]: { display: "none" },
-          [PHONE_MEDIA]: PHONE_BAR,
           ...skin("nav"),
         }}
         top={`calc(var(--app-height, 100dvh) - ${NAV_BAR_CLEARANCE})`}

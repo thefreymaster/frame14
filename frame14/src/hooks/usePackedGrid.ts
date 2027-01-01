@@ -7,7 +7,8 @@ export const PACKED_ROW_PX = 2;
 
 /**
  * A grid that must fit a height (0.171.0, /home where it doesn't scroll):
- * `frame` is the element whose height, less its padding, the grid may take,
+ * `frame` is the element the grid is held inside — it may take the height
+ * from its own top to the frame's bottom padding, less whatever is above it —,
  * and `box` finds the part of a child that is cut short when it must be —
  * its card — or nothing for a child that is left whole.
  */
@@ -166,7 +167,8 @@ function cut(
  * nothing to show) takes no place. Every child is placed again whenever any
  * of them resizes — data arriving, a section collapsing, text re-flowing.
  *
- * With `fit`, the grid is also held to its frame's height: each child's box
+ * With `fit`, the grid is also held to the room left in its frame below its
+ * top (what stands above it, and changes size, packs it again): each child's box
  * is read for the heights it can be cut to (stopsOf: under a `data-fit-row`
  * of its content, or to its header), lib/fitCards picks one each so no
  * column runs past the frame, and the box is cut to it — a `max-height` and
@@ -250,11 +252,12 @@ export function usePackedGrid(
       // Each card whole — or, held to a frame, at the stop that fits.
       let at = onPage.map((m) => m.stops.length - 1);
       if (frame) {
-        const style = getComputedStyle(frame);
+        // From the grid's own top, which is the frame's top padding unless
+        // something stands above the grid (/home's song).
         const room =
           frame.clientHeight -
-          (parseFloat(style.paddingTop) || 0) -
-          (parseFloat(style.paddingBottom) || 0);
+          (parseFloat(getComputedStyle(frame).paddingBottom) || 0) -
+          topWithin(grid, frame);
         at = fitCards(
           columns,
           onPage.map((m) => ({
@@ -290,7 +293,11 @@ export function usePackedGrid(
 
     pack();
     items.forEach(watch);
-    if (frame) watch(frame);
+    if (frame) {
+      watch(frame);
+      // What's above the grid: its height is room the grid hasn't got.
+      for (const el of frame.children) if (el !== grid) watch(el);
+    }
     return () => {
       observer.disconnect();
       // Whole again: the next run, or a grid no longer held, starts clean.

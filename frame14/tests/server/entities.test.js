@@ -43,6 +43,7 @@ const OPTIONS = {
   vacuum_entities: ["vacuum.v"],
   fan_entities: ["fan.f"],
   media_player_entity: "media_player.plex",
+  music_player_entity: " media_player.dining_room ",
   printer_status_entity: "sensor.a1_print_status",
   team_tracker_entities: ["sensor.tt"],
   person_entity: "binary_sensor.person",
@@ -89,6 +90,8 @@ describe("the add-on's options", () => {
     expect(e.fans).toEqual(["fan.f"]);
     expect(e.mediaPlayer).toBe("media_player.plex");
     expect(e).not.toHaveProperty("mediaPlayers");
+    // The Music chip's player (0.195.0), trimmed.
+    expect(e.musicPlayer).toBe("media_player.dining_room");
     expect(e.printer).toBe("sensor.a1_print_status");
     expect(e.teamTracker).toEqual(["sensor.tt"]);
     expect(e.person).toBe("binary_sensor.person");
@@ -112,7 +115,7 @@ describe("the add-on's options", () => {
   it("turns the helpers off and leaves nothing out when they aren't set", async () => {
     files.set("/data/options.json", JSON.stringify({ weather_entity: "weather.home" }));
     const e = await load();
-    expect(e).toMatchObject({ internet: "", motion: "", route: "", screen: "", albums: [], lightAllOffExclude: [], scenes: [], calendarExclude: [], stocks: [] });
+    expect(e).toMatchObject({ internet: "", motion: "", route: "", screen: "", musicPlayer: "", albums: [], lightAllOffExclude: [], scenes: [], calendarExclude: [], stocks: [] });
   });
 
   it("takes screen_entity only as a switch (0.185.0): anything else leaves the screen to the page, and says so", async () => {
@@ -120,6 +123,13 @@ describe("the add-on's options", () => {
     const e = await load();
     expect(e.screen).toBe("");
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('screen_entity "light.frame14_screen" isn\'t a switch'));
+  });
+
+  it("takes music_player_entity only as a media player (0.195.0): anything else means no Music chip, and says so", async () => {
+    files.set("/data/options.json", JSON.stringify({ music_player_entity: "light.x" }));
+    const e = await load();
+    expect(e.musicPlayer).toBe("");
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('music_player_entity "light.x" isn\'t a media player: no Music chip'));
   });
 
   it("holds stock_tickers to tickers (0.179.0): trimmed, uppercased, each once, the rest left out and said", async () => {
@@ -212,7 +222,7 @@ describe("with nothing to read", () => {
     const e = await load();
     expect(e).toEqual({
       lights: [], lightAreas: [], weather: {}, internet: "", climate: [], climateNames: {}, energy: {},
-      circuits: { main: "", balance: "", items: [] }, vacuums: [], fans: [], mediaPlayer: "",
+      circuits: { main: "", balance: "", items: [] }, vacuums: [], fans: [], mediaPlayer: "", musicPlayer: "",
       printer: "", teamTracker: [], person: "", camera: "", cameras: [],
       motion: "", route: "", screen: "", albums: [], lightAllOffExclude: [], scenes: [], calendarExclude: [], stocks: [],
     });

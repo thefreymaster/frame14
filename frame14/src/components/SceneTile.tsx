@@ -6,9 +6,8 @@ import { useEntity } from "../hooks/useEntity";
 import { runScene } from "../lib/callService";
 import {
   TILE_CAPSULE,
-  TILE_HELD,
   TILE_NAME,
-  TILE_RAISED,
+  TILE_SURFACE,
 } from "../lib/floatingSurface";
 import { onGlass } from "../lib/themePalettes";
 import { mdiIconName } from "../lib/lightModel";
@@ -76,14 +75,13 @@ export function SceneTile({ entityId }: { entityId: string }) {
       variant="outline"
       borderRadius="sm"
       minW="0"
-      // Standing up out of its card where the theme presses the cards in
-      // (Embossed), as a light's tile does — and a capsule where tiles are
-      // the Home app's (Apple Home), as its scenes are.
-      {...TILE_RAISED}
+      // A capsule where tiles are the Home app's (Apple Home), as its scenes
+      // are (TILE_CAPSULE below).
+      {...TILE_SURFACE}
       cursor="pointer"
       focusVisibleRing="outside"
       css={{
-        ...pressable("tile", { held: TILE_HELD }),
+        ...pressable("tile"),
         touchAction: "manipulation",
         ...TILE_CAPSULE,
         ...skin("rowTile"),

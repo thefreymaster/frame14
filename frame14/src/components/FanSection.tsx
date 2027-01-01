@@ -14,7 +14,6 @@ import {
   TILE_RING_TWEENS,
   tileRing,
 } from "../lib/hvac";
-import { TILE_HELD } from "../lib/floatingSurface";
 import { pressable } from "../lib/press";
 import { skin } from "../lib/skins";
 
@@ -63,7 +62,7 @@ function FanTile({ fan, onTap }: { fan: HomeFan; onTap: () => void }) {
       // together, the second would take the first's place. The last is the
       // fan's own: its Stat, laid out as the tag's one row.
       css={[
-        pressable("tile", { also: TILE_RING_TWEENS, held: TILE_HELD }),
+        pressable("tile", { also: TILE_RING_TWEENS }),
         skin("rowTile"),
         skin("fanRow"),
       ]}

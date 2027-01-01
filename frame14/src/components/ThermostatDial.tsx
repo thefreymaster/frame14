@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, type BoxProps } from "@chakra-ui/react";
-import { RECESS_LIP, RECESS_SHADE } from "../lib/floatingSurface";
 import { onGlass } from "../lib/themePalettes";
 import { skin } from "../lib/skins";
 import {
@@ -48,14 +47,6 @@ const RING_WIDTH = "0.25rem";
  * (0.149.0, the user: "when you click the plus minus buttons the tick above
  * should animate when it moves"); under a finger it follows at once, and
  * under reduced motion it never slides.
- *
- * In the Embossed palette the face is pressed in as the cards are (0.169.3,
- * the user: "make the dial component be embossed too in embossed theme"),
- * with the ring as its rim: the recess's shade falls inside the ring — on a
- * layer of its own that starts at the ring's inner edge, so the ring keeps
- * its colour, a standby's translucent one too — and the light on its lip
- * lies outside it. Both are the theme's (`recess.shade` / `recess.lip`),
- * none in the other palettes, so nothing here knows which is worn.
  *
  * The face is the theme's `dial.face`: the page's colour, and in Apple Home
  * (0.189.1, the user: "Apple home theme should influence the thermostat")
@@ -148,9 +139,7 @@ export function ThermostatDial({
     <Box
       position="relative"
       aspectRatio="1"
-      // The lip's light, outside the ring: the face below clips what it holds.
       borderRadius="full"
-      boxShadow={RECESS_LIP}
       data-dial
       {...rest}
       css={skin("dialPane")}
@@ -169,15 +158,6 @@ export function ThermostatDial({
         transition="box-shadow 400ms ease"
         data-dial-face
         css={skin("dialFace")}
-        // The recess's shade, from the ring's inner edge in.
-        _before={{
-          content: '""',
-          position: "absolute",
-          inset: RING_WIDTH,
-          borderRadius: "full",
-          boxShadow: RECESS_SHADE,
-          pointerEvents: "none",
-        }}
       >
         {live && (
           <Box
@@ -226,13 +206,13 @@ export function ThermostatDial({
           pointerEvents="none"
           css={{
             ...skin("dialTicks"),
-            "& [data-dial-marker], & [data-dial-triangle], & [data-dial-reticle]": {
+            "& [data-dial-marker], & [data-dial-triangle]": {
               transition: dragging
                 ? "stroke 400ms ease"
                 : "transform 320ms cubic-bezier(0.2, 0, 0, 1), stroke 400ms ease",
             },
             "@media (prefers-reduced-motion: reduce)": {
-              "& [data-dial-marker], & [data-dial-triangle], & [data-dial-reticle]": {
+              "& [data-dial-marker], & [data-dial-triangle]": {
                 transition: "none",
               },
             },
@@ -291,22 +271,6 @@ export function ThermostatDial({
                 transformOrigin: `${MARKER.center}px ${MARKER.center}px`,
               }}
             />
-            {/* And as a reticle on the ticks, for another skin. */}
-            <g
-              data-dial-reticle
-              display="none"
-              fill="none"
-              pointerEvents="none"
-              style={{
-                transform: `rotate(${valueToDegrees(value, scale)}deg)`,
-                transformOrigin: `${MARKER.center}px ${MARKER.center}px`,
-              }}
-            >
-              <circle cx={MARKER.x1 + 4} cy={MARKER.y} r={3.6} />
-              <path
-                d={`M ${MARKER.x1 + 4} ${MARKER.y - 6} v 4 m 0 4 v 4 M ${MARKER.x1 - 2} ${MARKER.y} h 4 m 4 0 h 4`}
-              />
-            </g>
             {control && (
               <path
                 d={arcPath(0, 1)}

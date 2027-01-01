@@ -180,6 +180,8 @@ const WHITE = [255, 255, 255, 1];
 // gray.900 and gray.50: the words on a lit tile here, and the page's own by night.
 const DARK_INK = [24, 24, 27, 1];
 const LIGHT_INK = [250, 250, 250, 1];
+// Gray's own gray.50, the words on its page by night (the Claude app's).
+const GRAY_INK = [248, 248, 246, 1];
 
 test.describe("the Apple Home theme", () => {
   test.beforeEach(async ({ request }) => {
@@ -200,15 +202,15 @@ test.describe("the Apple Home theme", () => {
     await expect(card).toBeVisible();
     await expect(wallpaper).toHaveCount(0);
     expect((await drawn(headerButtons)).face).toBe("rgba(0, 0, 0, 0)");
-    expect(near((await drawn(headerButton)).face, [24, 24, 27, 1]), (await drawn(headerButton)).face).toBe(true);
-    expect(near((await drawn(card)).face, [28, 28, 30, 1])).toBe(true);
+    expect(near((await drawn(headerButton)).face, [55, 55, 52, 1]), (await drawn(headerButton)).face).toBe(true);
+    expect(near((await drawn(card)).face, [44, 44, 42, 1])).toBe(true);
     expect((await drawn(card)).shadow).not.toBe("none");
     expect((await drawn(card)).corner).toBeCloseTo(0.75 * (await rem(page)), 1);
     // A menu: the cards' own colour, opaque, and unfrosted.
     const menu = page.locator('[data-scope="popover"][data-part="content"]');
     await page.locator("[data-header-status] button").last().click();
     await expect(menu).toBeVisible();
-    expect(near((await drawn(menu)).face, [28, 28, 30, 1]), (await drawn(menu)).face).toBe(true);
+    expect(near((await drawn(menu)).face, [44, 44, 42, 1]), (await drawn(menu)).face).toBe(true);
     expect(await frost(menu)).toBe("none");
     await page.keyboard.press("Escape");
 
@@ -278,7 +280,7 @@ test.describe("the Apple Home theme", () => {
     // alone, in no well (0.139: "it makes it feel like it itself is a button").
     await wear(page, "gray");
     await expect(on).toBeVisible();
-    expect(near((await drawn(name(on))).ink, LIGHT_INK)).toBe(true);
+    expect(near((await drawn(name(on))).ink, GRAY_INK)).toBe(true);
     expect((await drawn(off)).edge).toBe("1px");
     expect((await drawn(icon(off))).face).toBe("rgba(0, 0, 0, 0)");
     expect((await drawn(icon(on))).face).toBe("rgba(0, 0, 0, 0)");
@@ -325,7 +327,7 @@ test.describe("the Apple Home theme", () => {
 
     await wear(page, "gray");
     await expect(scene).toBeVisible();
-    expect((await shape()).corner).toBeCloseTo(0.25 * (await rem(page)), 1);
+    expect((await shape()).corner).toBeCloseTo(0.5 * (await rem(page)), 1);
 
     await wear(page, "apple");
     await expect(scene).toBeVisible();
@@ -346,8 +348,8 @@ test.describe("the Apple Home theme", () => {
     await wear(page, "gray");
     await expect(selected).toHaveCount(1);
     expect((await drawn(selected)).face).toBe("rgba(0, 0, 0, 0)");
-    expect(near((await drawn(selected)).ink, LIGHT_INK)).toBe(true);
-    expect(near((await drawn(other)).ink, [161, 161, 170, 1]), (await drawn(other)).ink).toBe(true);
+    expect(near((await drawn(selected)).ink, GRAY_INK)).toBe(true);
+    expect(near((await drawn(other)).ink, [166, 165, 155, 1]), (await drawn(other)).ink).toBe(true);
 
     await wear(page, "apple");
     await expect(selected).toHaveCount(1);
@@ -382,11 +384,11 @@ test.describe("the Apple Home theme", () => {
     await wear(page, "gray");
     await more.click();
     await expect(chosen).toHaveText("Settings");
-    expect(near((await drawn(menu)).face, [28, 28, 30, 1]), (await drawn(menu)).face).toBe(true);
+    expect(near((await drawn(menu)).face, [44, 44, 42, 1]), (await drawn(menu)).face).toBe(true);
     expect(await frost(menu)).toBe("none");
     expect((await drawn(chosen)).face).toBe("rgba(0, 0, 0, 0)");
-    expect(near((await drawn(chosen)).ink, LIGHT_INK)).toBe(true);
-    expect(near((await drawn(other)).ink, [161, 161, 170, 1]), (await drawn(other)).ink).toBe(true);
+    expect(near((await drawn(chosen)).ink, GRAY_INK)).toBe(true);
+    expect(near((await drawn(other)).ink, [166, 165, 155, 1]), (await drawn(other)).ink).toBe(true);
     expect(await other.evaluate((node) => getComputedStyle(node).fontWeight)).toBe("500");
     // No rule before Settings: the Home app's sections are Apple Home's.
     await expect(menu.locator("[data-menu-rule]")).toBeHidden();
@@ -651,7 +653,7 @@ test.describe("the Apple Home theme", () => {
 
     await wear(page, "gray");
     await expect(heating).toBeVisible();
-    expect(near((await drawn(heating)).ink, LIGHT_INK)).toBe(true);
+    expect(near((await drawn(heating)).ink, GRAY_INK)).toBe(true);
     // Every other palette keeps the ring (0.188.5 took it from Apple Home's
     // alone), on a corner at `sm` and the ring's width rounder.
     await expect.poll(async () => ringWidth(await drawn(heating))).toBeGreaterThan(3);
@@ -716,7 +718,7 @@ test.describe("the Apple Home theme", () => {
     await open();
     expect(parse((await drawn(dialog)).face)[3]).toBe(1);
     expect(await frost(dialog)).toBe("none");
-    expect(near((await drawn(face)).face, [9, 9, 11, 1]), (await drawn(face)).face).toBe(true);
+    expect(near((await drawn(face)).face, [31, 31, 30, 1]), (await drawn(face)).face).toBe(true);
     expect((await shape(raise)).corner).toBeCloseTo(await smOf(page), 0);
     const grey = parse((await drawn(chosen)).face);
     expect(Math.max(...grey.slice(0, 3)) - Math.min(...grey.slice(0, 3))).toBeLessThan(8);
@@ -782,7 +784,7 @@ test.describe("the Apple Home theme", () => {
     await wear(page, "gray");
     await expect(foot).toBeVisible();
     // Gray: the foot closes the card in its colour, over what is hidden.
-    expect(near((await drawn(foot)).face, [28, 28, 30, 1])).toBe(true);
+    expect(near((await drawn(foot)).face, [44, 44, 42, 1])).toBe(true);
 
     await wear(page, "apple");
     await expect(foot).toBeVisible();

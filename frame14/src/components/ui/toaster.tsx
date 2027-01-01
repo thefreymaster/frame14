@@ -11,7 +11,6 @@ import {
 import { NAV_BAR_CLEARANCE } from "../../lib/navMetrics";
 import { WITH_RAIL } from "../../lib/navPlace";
 import { useNavVisible } from "../../lib/navVisibility";
-import { skin } from "../../lib/skins";
 
 // Toasts in the bottom-right corner (0.157.0, the user's ask; top-end
 // before), 1rem in from the edge — clear of the bottom bar while it shows
@@ -48,7 +47,6 @@ export const Toaster = () => {
             ? `calc(${NAV_BAR_CLEARANCE} + ${EDGE})`
             : EDGE,
           [WITH_RAIL]: { "--toast-bottom": EDGE },
-          ...skin("toaster"),
         }}
       >
         {(toast) => (

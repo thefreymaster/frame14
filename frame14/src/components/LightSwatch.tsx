@@ -24,7 +24,6 @@ export function LightSwatch({
         type="button"
         aria-label={label}
         aria-pressed={selected}
-        data-hue="data"
         onClick={onPick}
         width="2.75rem"
         height="2.75rem"

@@ -3,7 +3,7 @@ import path from "node:path";
 
 // What the suite's server has kept before it starts (playwright.config runs
 // this ahead of index.js, with the same FRAME14_DATA_DIR): the frames' theme,
-// Dark and Gray. An install with nothing saved wears Embossed since 0.176.0
+// Dark and Gray. An install with nothing saved wears Apple Home
 // (theme.js's DEFAULT_THEME; theme.test.js holds that), and the suite is of
 // the pages as Gray draws them — every spec that wants another palette wears
 // it, and puts Gray back.

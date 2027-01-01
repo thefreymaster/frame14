@@ -6,9 +6,6 @@ import type { SystemStyleObject } from "@chakra-ui/react";
  * draws its own way and leaves the others alone.
  */
 export type SkinPartName =
-  | "page"
-  | "overlay"
-  | "toaster"
   | "card"
   | "cardHeader"
   | "cardTitle"
@@ -97,8 +94,6 @@ export type SkinPartName =
   // A big figure in its pill, and the unit beside it.
   | "readout"
   | "readoutUnit"
-  // A big figure with no pill of its own.
-  | "figure"
   // A dial and what stands about it.
   | "dialPane"
   | "dialFace"
@@ -144,7 +139,6 @@ export type SkinPartName =
   | "eventList"
   | "eventRow"
   | "printerJob"
-  | "printerStatus"
   // A Chakra Alert, as a row.
   | "alert"
   | "alertContent"
@@ -152,15 +146,6 @@ export type SkinPartName =
   | "alertDescription"
   | "alertIndicator"
   | "voiceWords"
-  // A day's low-to-high bar, the power lines' chart, their key and dot.
-  | "dayRange"
-  | "powerChart"
-  | "powerKey"
-  | "powerDot"
-  // A bar in a team's colour, the digital clock's figures and the timer's.
-  | "hudSquare"
-  | "clockFigure"
-  | "timerReading"
   | "voiceBackdrop";
 
 /** A part's styles: in either mode, and what differs by day and by night. */

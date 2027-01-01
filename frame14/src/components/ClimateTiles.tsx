@@ -17,7 +17,6 @@ import {
   TILE_RING_TWEENS,
   tileRing,
 } from "../lib/hvac";
-import { TILE_HELD } from "../lib/floatingSurface";
 import { pressable } from "../lib/press";
 import { skin } from "../lib/skins";
 import { callClimateService } from "../lib/callService";
@@ -133,9 +132,8 @@ export function ClimateTile({
       // A row /home's Climate card can be cut under, to fit the screen.
       data-fit-row=""
       data-climate={on ? shown : "off"}
-      // Working, holding or off, and how big its reading is (lib/skins).
+      // Working, holding or off (lib/skins).
       data-led={!on ? "off" : running ? "run" : "idle"}
-      data-size={square ? "square" : size}
       size="sm"
       variant="outline"
       colorPalette={palette}
@@ -144,7 +142,7 @@ export function ClimateTile({
       cursor="pointer"
       focusVisibleRing="outside"
       css={{
-        ...pressable("tile", { also: TILE_RING_TWEENS, held: TILE_HELD }),
+        ...pressable("tile", { also: TILE_RING_TWEENS }),
         ...skin("climateTile"),
       }}
       aspectRatio={square ? "1" : undefined}

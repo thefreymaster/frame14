@@ -2,7 +2,6 @@ import { Box, HStack, Spacer, Text, VStack } from "@chakra-ui/react";
 import type { HomeWeather } from "../hooks/useHomeData";
 import { roundTemp } from "../lib/forecast";
 import { conditionLabel, weatherIcon } from "../lib/weatherIcons";
-import { skin } from "../lib/skins";
 
 /**
  * The weather now in one row: the condition's icon and the temperature at
@@ -22,7 +21,6 @@ export function WeatherHero({ weather }: { weather: HomeWeather }) {
       </Box>
       {current != null && (
         <Text
-          css={skin("figure")}
           textStyle="6xl"
           fontWeight="semibold"
           lineHeight="1"

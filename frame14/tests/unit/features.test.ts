@@ -32,9 +32,9 @@ describe("featuresOf", () => {
     expect(on({})).toEqual([]);
   });
 
-  it("counts everything but Unraid, the account, Stocks and the weather alerts as set up until the config has loaded", () => {
+  it("counts everything but Unraid, the account, Stocks, the weather alerts and Music as set up until the config has loaded", () => {
     expect(featuresOf(undefined)).toBe(FEATURES_UNTIL_LOADED);
-    expect(Object.entries(FEATURES_UNTIL_LOADED).filter(([, v]) => !v).map(([k]) => k)).toEqual(["unraid", "account", "stocks", "weatherAlerts"]);
+    expect(Object.entries(FEATURES_UNTIL_LOADED).filter(([, v]) => !v).map(([k]) => k)).toEqual(["unraid", "account", "stocks", "weatherAlerts", "music"]);
   });
 
   it("has Stocks with a ticker (0.179.0) — which the server sends only with a Finnhub key", () => {
@@ -48,6 +48,13 @@ describe("featuresOf", () => {
     expect(on({ weatherAlerts: true })).toEqual(["weatherAlerts"]);
     expect(on({ weatherAlerts: false })).toEqual([]);
     expect(on({ weatherAlerts: undefined })).toEqual([]);
+  });
+
+  it("has Music only with a player for it (0.195.0)", () => {
+    expect(on({ musicPlayer: "media_player.dining_room" })).toEqual(["music"]);
+    expect(on({ musicPlayer: "" })).toEqual([]);
+    // Absent from a config restored from before it: none.
+    expect(on({ musicPlayer: undefined })).toEqual([]);
   });
 
   it("needs both power-now sensors and a pair of totals for solar, and either solar or a circuit for Energy", () => {

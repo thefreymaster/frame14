@@ -59,9 +59,10 @@ export function fitHeader(row: HTMLElement): HeaderFit {
 
 /**
  * Keep the row fitted: now, when its width changes (a window, a phone
- * turned), when what is in it changes size (a theme whose buttons are
- * another size, a font arriving) and when an icon comes or goes in one of
- * `groups`, the row's groups of them — its buttons (the device made a
+ * turned), when the theme changes (`<html data-palette>`: one whose buttons
+ * are another size may leave the groups the same size at the level they are
+ * at, with what would differ hidden), when what is in it changes size, when a
+ * font arrives and when an icon comes or goes in one of `groups`, the row's groups of them — its buttons (the device made a
  * remote) and its status icons (an appliance starting). The fit only writes
  * an attribute on the row, and ends where it began unless something did
  * change, so it never calls itself for ever. Returns the way to stop.
@@ -80,6 +81,7 @@ export function watchHeaderFit(
     changed.observe(group, { childList: true, subtree: true });
     if (group !== row) resized?.observe(group);
   }
+  changed.observe(document.documentElement, { attributeFilter: ["data-palette"] });
   const fonts = document.fonts;
   fonts?.addEventListener?.("loadingdone", fit);
   return () => {

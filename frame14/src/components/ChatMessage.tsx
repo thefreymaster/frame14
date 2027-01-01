@@ -27,7 +27,7 @@ const BUBBLE_MAX_W = "min(85%, 40rem)";
 /**
  * One message of the Chat page and the chat dialog (0.183.0). A question at
  * the right in the logo's bright blue; a reply at the left in a well, as what is read is
- * (pressed into the card in Embossed) — its dots until the first word, its
+ * — its dots until the first word, its
  * words as they are written, and what went wrong when it went wrong, with
  * Try again on the last. A question whose reply came in a new conversation
  * has a line above it saying the assistant has forgotten what came before.

@@ -32,8 +32,7 @@ function middayOf(datetime: string): string {
  * its blue-to-orange fill; today's carries a dot at the temperature now.
  * /weather's; with `fill` (the desktop weather page, where the card is
  * stretched to the column beside it) the well takes the card's height and
- * spreads its rows over it. Where the theme presses the cards in (Embossed)
- * the well is pressed into its card (Well, 0.172.0).
+ * spreads its rows over it.
  */
 export function DailyForecast({
   days,
@@ -144,7 +143,7 @@ function TempRange({
           width={`${width * 100}%`}
           minW="1.5"
           rounded="full"
-          css={{ ...skin("squared"), ...skin("dayRange") }}
+          css={skin("squared")}
           backgroundImage="linear-gradient(to right, var(--chakra-colors-blue-solid), var(--chakra-colors-orange-solid))"
           backgroundSize={width > 0 ? `${100 / width}% 100%` : "100% 100%"}
           backgroundPosition={

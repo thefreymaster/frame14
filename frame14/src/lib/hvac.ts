@@ -4,13 +4,11 @@ import type { HomeClimate } from "../hooks/useHomeData";
 import {
   LIT_FACE,
   LIT_INK,
-  TILE_DROP,
   TILE_EDGE,
   TILE_EDGE_WIDTH,
   TILE_FACE,
   TILE_CORNER,
   TILE_RING_MS,
-  tileFace,
 } from "./floatingSurface";
 import type { Tween } from "./press";
 
@@ -77,21 +75,14 @@ export const TILE_RING_WIDTH = "var(--chakra-border-widths-ring)";
 
 /**
  * A tile's ring while it's on (ClimateTiles, FanSection): the outline's
- * border (1px, or none where buttons stand up: Embossed, TILE_EDGE) plus an
- * inset shadow, TILE_RING_WIDTH in all, so a lit tile is
- * exactly the size of an off one — and its corner the ring's width rounder
- * than an off tile's `sm`, so the ring's inner edge is `sm` too and the ring
- * keeps its width round the corner (0.149.0, the user: "Is it possible to
+ * border (1px, TILE_EDGE) plus an inset shadow, TILE_RING_WIDTH in all, so a
+ * lit tile is exactly the size of an off one — and its corner the ring's width
+ * rounder than an off tile's `sm`, so the ring's inner edge is `sm` too and the
+ * ring keeps its width round the corner (0.149.0, the user: "Is it possible to
  * round the inner corners too?" — on a `sm` corner the inner edge of a ring
  * as wide was square). Off, the plain `sm` outline card.
- *
- * Where the theme presses the cards in (Embossed) the tile stands up out of
- * its card, on or off (0.171.1; pressed in for a version before, 0.170.0),
- * with the ring as its rim (lib/floatingSurface's tileFace): the bevelled
- * face on `_before`, from the ring's inner edge in, and the shadow the tile
- * casts after the ring in the tile's own shadow (TILE_DROP). Off, the ring
- * is still listed — no width, no colour — so the two states are one list of
- * shadows and one fades into the other.
+ * Off, the ring is still listed — no width, no colour — so that one state
+ * fades into the other.
  *
  * Where the theme draws a tile that is on as the Home app does (Apple Home,
  * 0.188.0) an on tile is white with dark words: LIT_FACE and LIT_INK, a
@@ -114,10 +105,8 @@ export function tileRing(on: boolean, ring: string) {
     ...(on ? LIT_INK : {}),
     borderWidth: TILE_EDGE,
     borderColor: on ? ring : undefined,
-    boxShadow: `inset 0 0 0 ${rim} ${on ? ring : "transparent"}, ${TILE_DROP}`,
+    boxShadow: `inset 0 0 0 ${rim} ${on ? ring : "transparent"}`,
     borderRadius: on ? `calc(${TILE_CORNER} + ${TILE_RING_WIDTH})` : TILE_CORNER,
-    isolation: "isolate",
-    _before: tileFace(rim, on ? TILE_CORNER : `calc(${TILE_CORNER} - ${TILE_EDGE_WIDTH})`),
   } as const;
 }
 

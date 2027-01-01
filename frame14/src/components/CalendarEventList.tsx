@@ -31,10 +31,7 @@ function isPast(event: HomeCalendarEvent): boolean {
  * several calendars) each row leads with its calendar as a Badge. The Home
  * calendar card's (the first `max`) and /calendar's day cards'.
  *
- * A row is read, not pressed, so in Embossed it is pressed into its card as
- * the forecast's hours are (0.176.0, the user: "Calendar event sould be
- * concave in embossed theme"; flat there until then) — and the flat grey
- * panel it always was in every other theme. `data-calendar-event`.
+ * A row is read, not pressed: a flat grey panel. `data-calendar-event`.
  */
 export function CalendarEventList({
   events,

@@ -17,9 +17,8 @@ import {
   iconWell,
   LIT_INK,
   LIT_MIX,
-  TILE_HELD,
   TILE_NAME,
-  TILE_RAISED,
+  TILE_SURFACE,
 } from "../lib/floatingSurface";
 import {
   brightnessPct,
@@ -243,25 +242,23 @@ export function LightControl({
       position="relative"
       overflow="hidden"
       minW="0"
-      // Standing up out of its card where the theme presses the cards in
-      // (Embossed), and gone in while it is held — the header's buttons'
-      // colour there, and no outline. Lit, the light's colour over that
-      // face: over nothing in any other palette, where `emboss.face` is
-      // clear and this is the colour at 12% as it always was — and where
-      // a tile that is on is white (Apple Home), over white, its words
-      // dark (LIT_MIX, LIT_INK: the face and words above elsewhere).
-      {...TILE_RAISED}
+      // Lit, the light's colour over the tile's face: over nothing in any
+      // other palette, where `emboss.face` is clear and this is the colour
+      // at 12% as it always was — and where a tile that is on is white
+      // (Apple Home), over white, its words dark (LIT_MIX, LIT_INK: the face
+      // and words above elsewhere).
+      {...TILE_SURFACE}
       bg={
         color
           ? `color-mix(in srgb, ${rgba(color, 1)} 12%, ${LIT_MIX})`
-          : TILE_RAISED.bg
+          : TILE_SURFACE.bg
       }
       {...(color ? LIT_INK : {})}
       borderColor={color ? rgba(color, 0.45) : undefined}
       cursor="pointer"
       focusVisibleRing="outside"
       css={{
-        ...pressable("tile", { also: COLOUR_TWEENS, held: TILE_HELD }),
+        ...pressable("tile", { also: COLOUR_TWEENS }),
         // A dimmable tile takes sideways drags itself; up and down stay the
         // page's scroll.
         touchAction: features.brightness ? "pan-y" : "manipulation",

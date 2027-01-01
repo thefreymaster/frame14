@@ -60,7 +60,6 @@ export function PrinterSection() {
               one (`gray`), the word saying which it is. */}
           <Badge
             colorPalette={drawsPart(theme, "printerJob") ? "gray" : palette}
-            css={skin("printerStatus")}
           >
             {label}
           </Badge>

@@ -78,8 +78,8 @@ function writeOpen(key: string | undefined, open: boolean) {
  * Its 1px edge is the theme's `border.surface` (gray.700 in dark mode), the
  * same as the floating navs'.
  *
- * Its colour is the theme's `bg.surface`: #1C1C1E in dark mode (iOS's
- * grouped-cell grey, since 0.71; #23242b before) rather than the Card's
+ * Its colour is the theme's `bg.surface`: the palette's card in dark mode
+ * (#2c2c2a in Gray, the Claude app's) rather than the Card's
  * `bg.panel` (gray.950), which on the frame's matte NXTPAPER screen sat so
  * close to the page that the cards disappeared. That's a hair under gray.800,
  * which is what Chakra's `bg.emphasized`, `border` and the gray palette's

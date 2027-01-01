@@ -45,20 +45,16 @@ import { skin, SKINS } from "../../lib/skins";
 import { useThemeMode } from "../../hooks/useThemeMode";
 
 // Every palette but Chakra's own gray, each a condition on <html
-// data-palette> (lib/themeMode sets it): `_outlines`, `_embossed`,
-// `_apple`, `_jurassic`, `_skynet`.
+// data-palette> (lib/themeMode sets it): `_apple`, `_jurassic`.
 const TINTS = THEME_PALETTES.filter((p) => p !== "gray");
-// The palettes whose cards are an outline and nothing else (Outlines).
-const OUTLINED = THEME_PALETTES.filter((p) => PALETTES[p].outlined);
-// The palettes whose cards are pressed into the page (Embossed).
-const EMBOSSED = THEME_PALETTES.filter((p) => PALETTES[p].embossed);
 // The palettes whose cards are glass over a wallpaper (Apple Home), and
-// those with corners of their own (Apple Home's rounder ones).
+// those with corners other than Gray's (Apple Home's rounder ones, a skin's
+// square ones).
 const GLASS = GLASS_PALETTES;
-const ROUNDED = THEME_PALETTES.filter((p) => PALETTES[p].corners);
+const ROUNDED = TINTS.filter((p) => PALETTES[p].corners);
 
 // A skin's colours and styles differ by mode as a glass palette's do, so it
-// has the same pair of conditions of its own (`_skynetLight` / `_skynetDark`).
+// has the same pair of conditions of its own (`_jurassicLight` / `_jurassicDark`).
 const SKIN_MODES = Object.fromEntries(
   SKIN_PALETTES.flatMap((p) => [
     [`${p}Light`, `[data-palette=${p}]:not(.dark) &`],
@@ -207,56 +203,17 @@ const BAR_FLOATS = Object.fromEntries(
   GLASS.map((p) => [`[data-palette=${p}]`, { "--nav-docks": "0" }]),
 );
 
-/** A corner: the theme's own, and a palette's where it has its own. */
-function corner(
-  otherwise: string,
-  pick: (c: { sm: string; surface: string }) => string,
-) {
+/** A corner: Gray's, and another palette's where it has its own. */
+function corner(pick: (c: { sm: string; surface: string }) => string) {
   return {
     value: {
-      base: otherwise,
+      base: pick(PALETTES.gray.corners!),
       ...Object.fromEntries(
         ROUNDED.map((p) => [`_${p}`, pick(PALETTES[p].corners!)]),
       ),
     },
   };
 }
-
-// A recess, as a shadow: the shade its top edge throws inside it, and the
-// light on its lower lip, just outside. In rem, so it is as deep on the
-// frame's larger type as on a phone. Its two colours are tokens of their own
-// (`emboss.shade` / `emboss.lip`) because they differ by mode, and a palette's
-// token value can't nest one (see lib/themePalettes). A card wears the two
-// halves as one shadow; a dial wears them apart, either side of its ring
-// (the `recess.shade` / `recess.lip` shadows below).
-const EMBOSSED_SHADE =
-  "inset 0 0.1875rem 0.4375rem {colors.emboss.shade}, inset 0 0 0.0625rem {colors.emboss.shade}";
-const EMBOSSED_LIP = "0 0.0625rem 0 {colors.emboss.lip}";
-const EMBOSSED_SHADOW = `${EMBOSSED_SHADE}, ${EMBOSSED_LIP}`;
-// The same recess at a badge's size (0.173.0): half as deep, since the
-// card's shade alone is as tall as a small badge.
-const BADGE_RECESS = `inset 0 0.09375rem 0.1875rem {colors.emboss.shade}, inset 0 0 0.0625rem {colors.emboss.shade}, ${EMBOSSED_LIP}`;
-// A badge whose own shadow is its outline, where things are pressed in.
-const BADGE_PRESSED = Object.fromEntries(
-  EMBOSSED.map((p) => [`_${p}`, { boxShadow: "dip" }]),
-);
-// And its opposite, for what stands up out of a recess — a button, a tile
-// that is one (0.171.1, the user: "instead of having the buttons feel
-// indented, change them to feel like convexed popping out, so inverted of
-// the embossed feel"): the shadow it casts on the floor of the card under
-// it, and nothing inside it — it had a bevel too for a version, a line of
-// light inside its top edge and one of shade inside its lower one, which
-// the user had taken off (0.171.2, of the header's buttons: "Can we get rid
-// of the little top and bottom inside shadow").
-const RAISED_DROP =
-  "0 0.125rem 0.25rem {colors.emboss.cast}, 0 0 0.0625rem {colors.emboss.cast}";
-// The same for a phone's navigation bar, which stands up out of the page
-// there (0.184.1): a bar, not a button, so its shadow spreads further — and
-// up, not down: on an iPhone the bar is flush with the screen's foot, and a
-// shadow falling below it falls off the screen (tried: nothing showed). What
-// shows is the shade along its top edge, and round a bar that floats.
-const RAISED_BAR =
-  "0 -0.125rem 0.75rem {colors.emboss.cast}, 0 0 0.0625rem {colors.emboss.cast}";
 
 // A segmented control where the cards are glass (Apple Home): iOS's capsule,
 // the fill with no inner shade, the chosen segment the `knob`.
@@ -279,20 +236,6 @@ const MENU_SHADOW_NIGHT =
 const MENU_SHADOW_DAY =
   "inset 0 0.0625rem 0 rgba(255, 255, 255, 0.9), 0 0.75rem 2.5rem rgba(0, 0, 0, 0.14)";
 
-// A shadow of nothing: what `none` is, where `none` can't be written — as
-// one layer of a longer shadow.
-const NO_SHADOW = "0 0 0 0 transparent";
-
-/** A shadow only the palettes that press things in have. */
-function embossedOnly(shadow: string, otherwise = "none") {
-  return {
-    value: {
-      base: otherwise,
-      ...Object.fromEntries(EMBOSSED.map((p) => [`_${p}`, shadow])),
-    },
-  };
-}
-
 // What a button animates besides its press (lib/press): Chakra's `common`
 // transition, at its `moderate` pace, as the recipe had it.
 const BUTTON_TWEENS: Tween[] = [
@@ -308,8 +251,7 @@ const BUTTON_TWEENS: Tween[] = [
 ].map((property) => [property, "{durations.moderate}"] as const);
 
 // A button with no face of its own (ghost, plain) has no top edge to shade:
-// held down it goes in without the shadow — and nothing to stand up, where
-// buttons do (Embossed).
+// held down it goes in without the shadow.
 const UNSHADED = { _after: { display: "none" }, boxShadow: "none" };
 
 // A tab and a segment of a segmented control go in under a finger too: a
@@ -327,7 +269,7 @@ const MODAL_SLOTS = {
 };
 
 /**
- * One neutral as a token per palette: Chakra's value as the base, each tint's
+ * One neutral as a token per palette: Gray's value as the base, each tint's
  * under its condition.
  */
 function paletteToken(pick: (colors: PaletteColors) => string) {
@@ -348,17 +290,15 @@ function paletteToken(pick: (colors: PaletteColors) => string) {
  * thermostats"; 0.169.0 had given them the cards' `surface` radius, and they
  * were fully rounded before that, pills and circles). It is on the button
  * recipe, which also drives IconButton and CloseButton, and on a segmented
- * control's track and indicator. The value is Chakra's own for both (`l2`);
- * it is named here as the tiles name it, so the two are one.
+ * control's track and indicator. Chakra's `l2` resolves to it for both; it is
+ * named here as the tiles name it, so the two are one. Fields (an input, a
+ * select, a textarea) have it too, by `l2`.
  * Buttons go in under a finger (0.170.0, lib/press's `pressable`): smaller
  * while held, shaded along the top edge by the `press` shadow, and sprung
  * back when let go. A ghost button, which has no fill until a pointer is over
  * it — and a touch never is — takes its hover fill while held instead of the
  * shade. Tabs (the navs' entries among them) and a segmented control's
- * segments go in the same way, unshaded. In Embossed, where the cards are
- * pressed into the page, a button with a face stands up out of its card
- * (0.171.1, the `raised` shadow: what it casts on the card) and, held, is
- * pushed in — the cards' recess, in place of the `press` shade.
+ * segments go in the same way, unshaded.
  * Progress bars stay pills (0.138.1, the user's ask): the `full` shape for
  * the track, and the range rounded with it, so the fill ends round rather
  * than cut square by the track's clip — and the logo's blue (0.139, "matching
@@ -367,8 +307,8 @@ function paletteToken(pick: (colors: PaletteColors) => string) {
  * job's, the install's, a circuit's) unless a card says otherwise (a battery,
  * a wear part, where the colour is the warning).
  *
- * Cards have the `bg.surface` colour (#1C1C1E in dark mode), `surface`
- * corners (0.75rem) and a 1px `border.surface` edge, both floating navs' too;
+ * Cards have the `bg.surface` colour (#2c2c2a in Gray's dark mode),
+ * `surface` corners (0.75rem in Gray) and a 1px `border.surface` edge, both floating navs' too;
  * the corners replace the Card recipe's `l3`. Tiles inside a card set Chakra's
  * smaller `sm` themselves, so none is rounder than its card (the thermostat
  * tiles excepted).
@@ -384,34 +324,30 @@ function paletteToken(pick: (colors: PaletteColors) => string) {
  * orange — where Chakra fills the whole toast with it; the snippet
  * (ui/toaster.tsx) colours the indicator to match.
  *
- * The neutrals come in palettes (lib/themePalettes): Chakra's gray,
- * Outlines (0.166.0: gray, its cards and navs drawn by their edge
- * alone — the page's colour, and the `surface` shadow none), Embossed
- * (0.168.0: gray, its cards and navs pressed into the page — the `surface`
- * shadow an inner one, EMBOSSED_SHADOW) and Apple Home (0.188.0: gray on a
+ * The neutrals come in palettes (lib/themePalettes): Gray, the Claude app's
+ * grays and corners (0.195.0), and Apple Home (0.188.0: Chakra's gray on a
  * wallpaper, its cards and navs glass, a tile that is on white, iOS's fills
  * and rounder corners — the `glass` materials by day and by night under
  * `_appleLight` / `_appleDark`, GLASS_MODES above). The gray scale
- * is redefined as semantic tokens whose base is Chakra's own value and whose
- * `_outlines` / `_embossed` / `_apple` / `_jurassic` / `_skynet` conditions (`<html
+ * is redefined as semantic tokens whose base is Gray's value and whose
+ * `_apple` / `_jurassic` conditions (`<html
  * data-palette>`) are the palette's, so everything Chakra builds on gray — bg, fg, border, the
  * gray colorPalette — and every `gray.N` here follows; `neutral.paper` (the
  * light page, where Chakra has white), `neutral.ink` (the dark page and the
- * light text, Chakra's black) and `neutral.card` (the dark cards, #1C1C1E in
- * gray) carry what isn't on the scale. In the gray palette every value is
- * Chakra's but the paper, a soft gray under the white cards (0.164.0).
+ * light text, Chakra's black) and `neutral.card` (the dark cards) carry what
+ * isn't on the scale.
  *
- * The skins (Jurassic Park, SKYNET) go further than the scale: they give the
- * semantic colours their own values by day and by night (`withSkins`), their
- * own fonts and variables on <html> (SKIN_CSS), square corners, and the
- * parts components draw with `skin()` (lib/skins).
+ * A skin (Jurassic Park) goes further than the scale: it gives the semantic
+ * colours its own values by day and by night (`withSkins`), its own fonts and
+ * variables on <html> (SKIN_CSS), square corners, and the parts components
+ * draw with `skin()` (lib/skins).
  *
  * Spacing has a named `xs` (0.25rem, 4px at the base size), `sm` (0.5rem) and
  * `md` (1rem), and `gutter`, the page's padding around the cards and the gap
  * between them — the same, always: md, or sm on a phone (the `phone`
  * condition, PHONE_MEDIA: the one-column screens).
  */
-const system = createSystem(
+export const system = createSystem(
   defaultConfig,
   defineConfig({
     globalCss: {
@@ -436,12 +372,23 @@ const system = createSystem(
       },
       semanticTokens: {
         fonts: { body: skinFont("body"), heading: skinFont("heading") },
-        // The cards' and the navs' corner, and a tile's and a button's —
-        // Chakra's own `sm`, which its `l2` names too — rounder in a palette
-        // with corners of its own (Apple Home).
+        // The cards' and the navs' corner, and a tile's, a button's and a
+        // field's — `sm`, which Chakra's `l2` names too — Gray's (the Claude
+        // app's), and another palette's own (Apple Home's rounder ones).
         radii: {
-          surface: corner("0.75rem", (c) => c.surface),
-          sm: corner("0.25rem", (c) => c.sm),
+          surface: corner((c) => c.surface),
+          sm: corner((c) => c.sm),
+          // A dialog's and a popover's (their recipes): Gray's is the
+          // card's, round enough for the buttons inside; elsewhere Chakra's
+          // own `l3`, which is `md`.
+          overlay: {
+            value: {
+              base: PALETTES.gray.corners!.float!,
+              ...Object.fromEntries(
+                TINTS.map((p) => [`_${p}`, PALETTES[p].corners?.float ?? "{radii.md}"]),
+              ),
+            },
+          },
           xs: squared("0.125rem"),
           md: squared("0.375rem"),
           lg: squared("0.5rem"),
@@ -461,13 +408,27 @@ const system = createSystem(
             ),
             subtle: glassy("fill", {
               _light: "{colors.gray.100}",
-              _dark: "{colors.gray.900}",
+              _dark: "{colors.neutral.subtle}",
             }),
+            // And its `muted`, a subtle button's face under a pointer:
+            // Chakra's own (200 / 800) unless the palette says by night.
+            muted: {
+              value: {
+                _light: "{colors.gray.200}",
+                _dark: "{colors.neutral.hover}",
+              },
+            },
           },
           neutral: {
             paper: paletteToken((c) => c.paper),
             ink: paletteToken((c) => c.ink),
             card: paletteToken((c) => c.card),
+            // The night surfaces a palette may colour itself (`night`), each
+            // what it was where it names none.
+            subtle: paletteToken((c) => c.night?.subtle ?? "{colors.gray.900}"),
+            hover: paletteToken((c) => c.night?.hover ?? "{colors.gray.800}"),
+            tile: paletteToken((c) => c.night?.tile ?? "{colors.bg.panel}"),
+            panel: paletteToken((c) => c.night?.panel ?? "{colors.gray.950}"),
           },
           // A tile that is on, where the theme draws it so (Apple Home: a
           // white tile, its words dark, as the Home app's): an on
@@ -511,80 +472,32 @@ const system = createSystem(
           dial: {
             face: glassy("fill", { base: "{colors.bg}" }),
           },
-          // A recess's shade and the light on its lip (EMBOSSED_SHADOW): black
-          // and white at what each mode can show — a white card takes little
-          // shade, a charcoal page gives back little light.
+          // The shade inside the top edge of anything held down (the `press`
+          // shadow): black at what each mode can show. And the faces of the
+          // tiles and outline buttons, which a glass palette draws its own way.
           emboss: {
             shade: {
               value: { _light: "{colors.blackAlpha.400}", _dark: "{colors.blackAlpha.900}" },
             },
-            lip: {
-              value: { _light: "{colors.white}", _dark: "{colors.whiteAlpha.200}" },
-            },
-            // The shadow a raised button casts: lighter than a recess's,
-            // which falls inside a card — this falls on the card's floor,
-            // and by day a white one shows every bit of it.
-            cast: {
-              value: { _light: "{colors.blackAlpha.300}", _dark: "{colors.blackAlpha.800}" },
-            },
-            // The face of whatever stands up where buttons do (Embossed):
-            // the header's own buttons' colour, the gray palette's `subtle`
-            // (0.171.2, the user: "All buttons should be the same style and
-            // color as the header buttons. I like those the best"). `tile`
-            // for a tile, whose face is the panel's in every other palette;
-            // `face` for what has none of its own there — an outline button
-            // (and, through `lit.mix`, a lit light's tile under its colour).
-            // Glass where the cards are glass (Apple Home): a tile glass on
-            // the card's glass, and an outline button, which has no outline
-            // there, iOS's translucent fill.
+            // `tile` for a tile, whose face is the panel's; `face` for what
+            // has none of its own — an outline button (and, through
+            // `lit.mix`, a lit light's tile under its colour). Glass where
+            // the cards are glass (Apple Home): a tile glass on the card's
+            // glass, and an outline button, which has no outline there,
+            // iOS's translucent fill.
             tile: glassy("tile", {
               base: "{colors.bg.panel}",
-              ...Object.fromEntries(
-                EMBOSSED.map((p) => [`_${p}`, "{colors.gray.subtle}"]),
-              ),
+              _dark: "{colors.neutral.tile}",
             }),
-            face: glassy("fill", {
-              base: "transparent",
-              ...Object.fromEntries(
-                EMBOSSED.map((p) => [`_${p}`, "{colors.gray.subtle}"]),
-              ),
-            }),
-            // The floor of a tile pressed into its card (lib/floatingSurface's
-            // TILE_WELL: an Unraid container's or VM's, which is no button):
-            // the wells' own colour where things are pressed in (Embossed) —
-            // a step off the card's in both modes, since on a floor of the
-            // card's own colour the shade is lost, as on the dial's — and
-            // the panel's in every other palette, where such a tile is an
+            face: glassy("fill", { base: "transparent" }),
+            // The floor of a tile that is no button (lib/floatingSurface's
+            // TILE_WELL: an Unraid container's or VM's): the panel's, as an
             // outlined card; glass, as a tile is, where the cards are glass
             // (Apple Home), whose tiles have no outline.
             well: glassy("tile", {
               base: "{colors.bg.panel}",
-              ...Object.fromEntries(
-                EMBOSSED.map((p) => [`_${p}`, "{colors.bg.muted}"]),
-              ),
+              _dark: "{colors.neutral.tile}",
             }),
-            // And the floor of a well that has no colour of its own to be
-            // pressed into — an outline badge's: the wells' colour where
-            // things are pressed in, clear in every other palette.
-            hollow: {
-              value: {
-                base: "transparent",
-                ...Object.fromEntries(
-                  EMBOSSED.map((p) => [`_${p}`, "{colors.bg.muted}"]),
-                ),
-              },
-            },
-            // A phone's navigation bar (lib/floatingSurface's PHONE_BAR):
-            // the cards' colour, as the navs are everywhere else, but the
-            // buttons' where it stands up with them (Embossed, 0.184.1).
-            bar: {
-              value: {
-                base: "{colors.bg.surface}",
-                ...Object.fromEntries(
-                  EMBOSSED.map((p) => [`_${p}`, "{colors.gray.subtle}"]),
-                ),
-              },
-            },
           },
           // The logo's blue as a palette: `colorPalette="brand"`.
           brand: {
@@ -597,6 +510,15 @@ const system = createSystem(
             focusRing: { value: "#18a0ff" },
           },
           bg: {
+            // A dialog's and a toast's face, and by day a card's: Chakra's
+            // white, and by night its gray 950 unless the palette says
+            // (`night.panel`).
+            panel: {
+              value: {
+                _light: "{colors.white}",
+                _dark: "{colors.neutral.panel}",
+              },
+            },
             // The page: the palette's paper / ink, where Chakra has white /
             // black.
             DEFAULT: {
@@ -605,13 +527,11 @@ const system = createSystem(
                 _dark: "{colors.neutral.ink}",
               },
             },
-            // The colour of every card and both floating navs: in dark mode
-            // iOS's grouped-cell grey, #1C1C1E (UIKit's
-            // secondarySystemGroupedBackground, the Settings app's groups on
-            // black; the user's pick in 0.71, replacing #23242b), Chakra's own
-            // panel white in light mode. Another palette's card in dark mode
-            // (`neutral.card`), and glass over the wallpaper, by day and by
-            // night, where the cards are glass (Apple Home).
+            // The colour of every card and both floating navs: the palette's
+            // card in dark mode (`neutral.card`; Gray's is the Claude app's,
+            // #2c2c2a), Chakra's own panel white in light mode, and glass
+            // over the wallpaper, by day and by night, where the cards are
+            // glass (Apple Home).
             surface: glassy("card", {
               _light: "{colors.bg.panel}",
               _dark: "{colors.neutral.card}",
@@ -690,60 +610,10 @@ const system = createSystem(
         shadows: {
           // The shade under every card and both floating navs (lib/
           // floatingSurface's SURFACE_SHADOW): Chakra's `lg`, none in a
-          // palette that draws them by their outline alone or as glass, and
-          // the recess in one that presses them into the page.
+          // palette that draws them as glass, and a skin's own.
           surface: {
             value: {
               base: "{shadows.lg}",
-              ...Object.fromEntries(OUTLINED.map((p) => [`_${p}`, "none"])),
-              ...Object.fromEntries(
-                EMBOSSED.map((p) => [`_${p}`, EMBOSSED_SHADOW]),
-              ),
-              ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "none"])),
-              ...SKIN_SURFACE,
-            },
-          },
-          // That recess's halves on their own (lib/floatingSurface's
-          // RECESS_SHADE / RECESS_LIP), for a box with a rim wider than a
-          // card's edge — a dial's ring: the shade goes inside the rim, the
-          // lip outside it. None where nothing is pressed in.
-          // The whole recess, and its lip as one layer of a longer shadow
-          // (`edge`: a shadow of nothing where the others are `none`), are
-          // what a raised button and tile wear while they are held down —
-          // and the whole is what a well in a card wears always (0.172.0,
-          // lib/floatingSurface's WELL_SHADOW: the forecasts' wells, an
-          // Unraid container's or VM's tile).
-          recess: {
-            DEFAULT: embossedOnly(EMBOSSED_SHADOW),
-            shade: embossedOnly(EMBOSSED_SHADE),
-            lip: embossedOnly(EMBOSSED_LIP),
-            edge: embossedOnly(EMBOSSED_LIP, NO_SHADOW),
-          },
-          // A badge's recess (the badge recipe below): the cards' own, at
-          // a badge's size — a card's shade is as deep as a small badge is
-          // tall, and would fill it.
-          dip: embossedOnly(BADGE_RECESS),
-          // What stands up out of a recess (lib/floatingSurface) casts a
-          // shadow on it: the button recipe below wears it, and a tile's
-          // own box. `edge` is the same as one layer of a longer shadow,
-          // after a tile's ring: a shadow of nothing where the other is
-          // `none`. None of it outside Embossed.
-          raised: {
-            DEFAULT: embossedOnly(RAISED_DROP),
-            edge: embossedOnly(RAISED_DROP, NO_SHADOW),
-          },
-          // The shade of a phone's navigation bar (lib/floatingSurface's
-          // PHONE_BAR): the cards' and the navs' own — Chakra's `lg`, none
-          // where things are drawn by their outline alone — except where
-          // the cards are pressed in (Embossed), where a phone's bar stands
-          // up out of the page as the buttons do out of the cards (0.184.1,
-          // the user: "The footer should stick out not depressed on
-          // mobile").
-          bar: {
-            value: {
-              base: "{shadows.lg}",
-              ...Object.fromEntries(OUTLINED.map((p) => [`_${p}`, "none"])),
-              ...Object.fromEntries(EMBOSSED.map((p) => [`_${p}`, RAISED_BAR])),
               ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "none"])),
               ...SKIN_SURFACE,
             },
@@ -768,28 +638,20 @@ const system = createSystem(
               ),
             },
           },
-          // The shade inside the top edge of anything held down (lib/press):
-          // a recess's, a little shallower. Not where buttons stand up
-          // (Embossed): there a held button wears the recess itself.
+          // The shade inside the top edge of anything held down (lib/press).
           press: {
-            value: {
-              base: "inset 0 0.125rem 0.3125rem {colors.emboss.shade}",
-              ...Object.fromEntries(EMBOSSED.map((p) => [`_${p}`, "none"])),
-            },
+            value: "inset 0 0.125rem 0.3125rem {colors.emboss.shade}",
           },
         },
         spacing: {
           gutter: { value: { base: "{spacing.md}", _phone: "{spacing.sm}" } },
         },
-        // The outline of a tile or an outline button: none where buttons
-        // stand up (Embossed), as the header's own have none — "Let's get
-        // rid of the borders actually" (0.171.2) — nor where they are glass
-        // (Apple Home), whose tiles and buttons are a fill alone.
+        // The outline of a tile or an outline button: none where they are
+        // glass (Apple Home), whose tiles and buttons are a fill alone.
         borderWidths: {
           edge: {
             value: {
               base: "1px",
-              ...Object.fromEntries(EMBOSSED.map((p) => [`_${p}`, "0px"])),
               ...Object.fromEntries(GLASS.map((p) => [`_${p}`, "0px"])),
             },
           },
@@ -811,18 +673,7 @@ const system = createSystem(
         button: {
           base: {
             borderRadius: "sm",
-            // Standing up out of its card where the cards are pressed in
-            // (Embossed: the `raised` shadow, none elsewhere) — through a
-            // variable, so that held down it goes from pushed out to pushed
-            // in, as a real button does ("When pressed it would go from
-            // pushing out to pushing in like a real button"): the cards'
-            // own recess. A variant with a shadow of its own (surface, whose
-            // edge it is) keeps that.
-            boxShadow: "var(--button-shadow, {shadows.raised})",
-            ...pressable("button", {
-              also: BUTTON_TWEENS,
-              held: { "--button-shadow": "shadows.recess" },
-            }),
+            ...pressable("button", { also: BUTTON_TWEENS }),
             ...skin("button"),
           },
           variants: {
@@ -836,38 +687,16 @@ const system = createSystem(
                 ...skin("buttonBare"),
               },
               plain: { ...UNSHADED, ...skin("buttonBare") },
-              // An outline button is its outline on its card's colour: where
-              // buttons stand up (Embossed) it is as the header's are — their
-              // colour, and no outline — and as the recipe has it in every
-              // other palette.
+              // An outline button is its outline on its card's colour — where
+              // the cards are glass, iOS's fill and no outline.
               outline: { bg: "emboss.face", borderWidth: "edge" },
             },
           },
         },
-        // Every badge is a well where things are pressed in (0.173.0, the
-        // user: "Make all badges like 1 on and 13% be concave in embossed
-        // mode. Edit the theme so it applies to all badges app wide"): read,
-        // not pressed, so it goes in with the cards and the forecasts while
-        // the buttons stand up. The `dip` shadow is none in every other
-        // palette, so a badge there is as Chakra draws it. The variants
-        // whose shadow is their outline (outline, surface) keep that
-        // outline everywhere else and wear the recess in its place here —
-        // by the palette's own condition: the outline is drawn in a colour
-        // the variant sets on the badge (`--shadow-color`), which a token,
-        // resolved at the root, can't read. And an outline badge, which
-        // has no colour of its own, takes the wells' for a floor: on the
-        // card's own the shade is lost by night, as on the dial's.
         badge: {
-          base: { boxShadow: "dip", ...skin("chip") },
+          base: skin("chip"),
           variants: {
-            variant: {
-              outline: {
-                bg: "emboss.hollow",
-                ...BADGE_PRESSED,
-                ...skin("chipOutline"),
-              },
-              surface: BADGE_PRESSED,
-            },
+            variant: { outline: skin("chipOutline") },
           },
         },
         // A skin's form fields and small parts (lib/skins); Chakra's own
@@ -1052,11 +881,20 @@ const system = createSystem(
         },
         // A skin's modals, menus and status dots (lib/skins' parts); Chakra's
         // own elsewhere.
-        dialog: { slots: dialogAnatomy.keys(), base: MODAL_SLOTS },
+        dialog: {
+          slots: dialogAnatomy.keys(),
+          base: {
+            ...MODAL_SLOTS,
+            content: { borderRadius: "overlay", ...MODAL_SLOTS.content },
+          },
+        },
         drawer: { slots: drawerAnatomy.keys(), base: MODAL_SLOTS },
         popover: {
           slots: popoverAnatomy.keys(),
-          base: { content: skin("menu"), body: skin("menuFacts") },
+          base: {
+            content: { borderRadius: "overlay", ...skin("menu") },
+            body: skin("menuFacts"),
+          },
         },
         menu: {
           slots: menuAnatomy.keys(),

@@ -11,49 +11,15 @@ export const NAV_PAD = "0.375rem";
  * The drop shadow of a floating surface — and, since 0.126, of every card
  * (Board, and the framed Photos on a desktop): the user asked for the cards
  * to have the same shade as the side navigation. The theme's `surface`
- * shadow: Chakra's `lg`, none in the Outlines palette, whose cards and
- * navs are their outline alone, nor in Apple Home, whose are glass over
- * the wallpaper, and an inner one in Embossed, whose cards and navs are
- * pressed into the page.
+ * shadow: Chakra's `lg`, none in Apple Home, whose cards and navs are
+ * glass over the wallpaper, and a skin's own.
  */
 export const SURFACE_SHADOW = "surface";
 
 /**
- * A recess's two halves as shadows of their own (0.169.3): the shade its top
- * edge throws inside it, and the light on its lower lip, just outside. The
- * theme's `recess.shade` / `recess.lip`: what Embossed's `surface` shadow is
- * made of, and none in every other palette. For a box whose rim is wider
- * than a card's 1px edge — a dial's ring (ThermostatDial) — where the shade
- * belongs inside the rim and the lip outside it, so neither can ride on the
- * one box as a card's do.
- */
-export const RECESS_SHADE = "recess.shade";
-export const RECESS_LIP = "recess.lip";
-
-/**
- * A button standing up out of its card, where the theme presses the cards in
- * (Embossed; 0.171.1, the user: "In embossed mode instead of having the
- * buttons feel indented, change them to feel like convexed popping out, so
- * inverted of the embossed feel" — the tiles were pressed in too for a
- * version, 0.170.0). The theme's `raised` shadow, none in every other
- * palette: what the button casts on the card, which the button recipe wears
- * — and nothing inside the button (0.171.2: a bevel there, a line of light
- * inside the top edge and of shade inside the lower one, was taken off at
- * the user's word, "Can we get rid of the little top and bottom inside
- * shadow"; don't put it back unasked).
- *
- * Held down it goes from pushed out to pushed in, as a real button does (the
- * user again: "When pressed it would go from pushing out to pushing in like
- * a real button"): the recess the cards have, in place of the shadow.
- *
- * And everything that stands up is as the header's own buttons are (0.171.2:
- * "Let's get rid of the borders actually in the buttons on the climate
- * buttons. And the light buttons, as well as fan. All buttons should be the
- * same style and color as the header buttons. I like those the best"): their
- * colour and no outline. For a tile that is the theme's `emboss.tile` colour
- * (the panel's in every other palette) and `edge` border width (1px in every
- * other palette) — TILE_FACE and TILE_EDGE, which no tile need know mean
- * Embossed.
+ * A tile's face and its outline's width: the theme's `emboss.tile` colour
+ * (the panel's, glass in Apple Home) and `edge` border width (1px, none in
+ * Apple Home), so no tile need name the palette.
  */
 export const TILE_FACE = "emboss.tile";
 export const TILE_EDGE = "edge";
@@ -78,77 +44,18 @@ export const CARD_TILE_CORNER =
 export const TILE_CORNER = "var(--tile-corner, var(--chakra-radii-sm))";
 
 /**
- * A well pressed into its card, where the theme presses the cards in
- * (Embossed; 0.172.0, the user: "The forcast on the home page and both
- * forecasts on the weather route should be concave in embossed theme. The VM
- * and Container chips should also be concave in embossed mode on the unraid
- * route"): what holds something to read — the hours and the days of a
- * forecast, an Unraid container or VM — is a recess in the card, as the
- * card is one in the page, while what is pressed (a button, a tile that is
- * one) stands up. The theme's whole `recess` shadow — the shade inside the
- * top edge, the light under the lower lip — and none in every other
- * palette, so the well names none.
- *
- * A well that is filled already (a `subtle` card: the forecasts') wears the
- * shadow alone: its `bg.muted` is a step off the card's by day and by night,
- * and the shade shows on it. One that is an outlined card (an Unraid tile)
- * is the card's own colour, where the shade is lost by night — so it takes
- * the whole of TILE_WELL: the wells' colour where things are pressed in (the
- * theme's `emboss.well`, the panel's elsewhere) and no outline there
- * (TILE_EDGE), the recess's own edge in its place.
+ * A tile that is read rather than pressed (an Unraid container or VM, a
+ * signed-in device's row): an outlined card of the theme's `emboss.well`
+ * colour (the panel's, glass in Apple Home), with no outline there
+ * (TILE_EDGE).
  */
-export const WELL_SHADOW = "recess";
 export const TILE_WELL = {
   bg: "emboss.well",
   borderWidth: TILE_EDGE,
-  boxShadow: WELL_SHADOW,
 } as const;
 
-/** How long a tile's ring, and the face inside it, take to come and go. */
+/** How long a tile's ring takes to come and go. */
 export const TILE_RING_MS = "400ms";
-
-/**
- * The shadow a raised tile casts, for the tile's own box: alone, or listed
- * after its ring (lib/hvac's tileRing) — so it is the theme's `raised.edge`,
- * a shadow of nothing outside Embossed, where `raised` is `none`, which a
- * list can't hold. Through `--tile-drop`, and the face's shadow through
- * `--tile-face` (tileFace: none at rest), so that held down (TILE_HELD, for
- * the tile's `pressable`) the tile is pushed in: the recess's shade inside
- * it and its lip under it, where the shadow was.
- */
-export const TILE_DROP = "var(--tile-drop, var(--chakra-shadows-raised-edge))";
-export const TILE_HELD = {
-  "--tile-drop": "shadows.recess.edge",
-  "--tile-face": "shadows.recess.shade",
-};
-
-/**
- * The layer a raised tile — a light's, a scene's, a thermostat's and a
- * fan's, the tiles that are buttons — is pushed in on, for the tile's
- * `_before`: inside the tile's edge, and inside its ring where it has one
- * (`rim`, the ring's width within the edge; under a ring the shade would
- * dirty it), it wears nothing at rest and the recess's shade while the tile
- * is held (`--tile-face`). The tile isolates, so the layer lies over its
- * fill and under everything it holds; the tile's own box casts the shadow
- * (TILE_DROP). The tile names no palette.
- *
- * `radius` is the layer's corner: the tile's less what lies between them.
- */
-export function tileFace(
-  rim = "0px",
-  radius = `calc(var(--chakra-radii-sm) - ${TILE_EDGE_WIDTH})`,
-) {
-  return {
-    content: '""',
-    position: "absolute",
-    inset: rim,
-    borderRadius: radius,
-    boxShadow: "var(--tile-face, none)",
-    zIndex: -1,
-    pointerEvents: "none",
-    transition: `inset ${TILE_RING_MS} ease, border-radius ${TILE_RING_MS} ease`,
-  } as const;
-}
 
 /**
  * A tile that is on, where the theme draws one so (Apple Home, 0.188.0: a
@@ -156,8 +63,8 @@ export function tileFace(
  * which are a tile's own colours in every other palette, so no tile names
  * the palette. LIT_FACE is an on thermostat's or fan's face (lib/hvac's
  * tileRing: a tile's own face elsewhere); LIT_MIX is what a lit light's
- * colour is mixed over (LightControl: `emboss.face` elsewhere — clear, or
- * Embossed's buttons' colour); LIT_INK, spread on the tile, its words —
+ * colour is mixed over (LightControl: `emboss.face` elsewhere, clear);
+ * LIT_INK, spread on the tile, its words —
  * the colour they inherit and the `fg` / `fg.muted` those that name one
  * read (the page's own elsewhere, so a no-op).
  */
@@ -196,20 +103,16 @@ export const TILE_NAME = onGlass({ fontWeight: "semibold" });
 
 /**
  * A tile that is a capsule where tiles are drawn as the Home app's (a
- * scene's, as its scenes' are), the layer it is pushed in on with it.
+ * scene's, as its scenes' are).
  */
 export const TILE_CAPSULE = onGlass({
   borderRadius: "full",
-  _before: { borderRadius: "full" },
 });
 
-/** The whole of a raised tile with no ring (a light's, a scene's), to spread on it. */
-export const TILE_RAISED = {
-  isolation: "isolate",
+/** The face and edge of a tile with no ring (a light's, a scene's), to spread on it. */
+export const TILE_SURFACE = {
   bg: TILE_FACE,
   borderWidth: TILE_EDGE,
-  boxShadow: TILE_DROP,
-  _before: tileFace(),
 } as const;
 
 /**
@@ -297,33 +200,12 @@ export const FLOAT_SHEET = Object.fromEntries(
  * NAV_SURFACE_TINT over FROST, so the page scrolling beneath shows through
  * and the colour stays the cards'. The lights strip keeps the opaque surface.
  *
- * The cards' shadow with it, in every palette: in Embossed the navigation is
- * pressed into the page as the cards are (0.172.0, the user: "Make the
- * navigation concave also. It is currently convex" — as it was from 0.168.0,
- * but for one version, 0.171.3, when it stood up out of the page in the
- * buttons' colour with a shadow under it, at the user's word then; don't
- * stand it up again unasked) — but for a phone's bar, PHONE_BAR. An entry
- * held down is still pushed in (LandscapeNav's entryCss: the cards' recess,
- * in the bar's floor).
+ * The cards' shadow with it, in every palette.
  */
 export const NAV_SURFACE = {
   ...FLOATING_SURFACE,
   bg: `bg.surface/${NAV_SURFACE_TINT}`,
   ...FROST,
-} as const;
-
-/**
- * A phone's navigation bar (LandscapeNav's, under PHONE_MEDIA): NAV_SURFACE
- * in every palette but Embossed, where it stands up out of the page as the
- * buttons do out of the cards — the header buttons' colour, frosted at
- * NAV_SURFACE_TINT, and a shadow cast round it, nothing inside its edge
- * (0.184.1, the user: "The footer should stick out not depressed on
- * mobile"). The frame's bar and the rail stay pressed in with the cards
- * (0.172.0, above). The theme's `emboss.bar` colour and `bar` shadow.
- */
-export const PHONE_BAR = {
-  bg: `emboss.bar/${NAV_SURFACE_TINT}`,
-  boxShadow: "bar",
 } as const;
 
 /**
@@ -337,7 +219,7 @@ export const ENTRY_RADIUS = `calc(var(--chakra-radii-surface) - 1px - ${NAV_PAD}
 
 /**
  * Chakra's dark-mode shades that equal gray.800 — a hair above the cards' and
- * these surfaces' `bg.surface` (#1C1C1E) — one step up for everything on them,
+ * these surfaces' `bg.surface` (the palette's card) — one step up for everything on them,
  * so skeleton bars, switch tracks, outline buttons and borders don't vanish.
  * Apply under `_dark` (see Board).
  */

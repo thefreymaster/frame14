@@ -331,7 +331,7 @@ test("a card dragged while arranging stays where it was dropped, through Done an
   const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   const eye = a.getByRole("button", { name: /^Hide / });
   const corner = await eye.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
-  expect(parseFloat(corner)).toBeCloseTo(0.25 * rem, 1);
+  expect(parseFloat(corner)).toBeCloseTo(0.5 * rem, 1);
   await expect(a.locator("[data-drag-grip]")).toHaveCSS("border-radius", corner);
   const picker = a.getByRole("radiogroup", { name: / width$/ });
   await expect(picker).toHaveCSS("border-radius", corner);

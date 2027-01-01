@@ -204,8 +204,8 @@ body {
   src: url("./assets/fonts/creepster/Creepster-Regular.ttf") format("truetype");
 }
 
-/* The skins' fonts (lib/skins: Jurassic Park's Arimo and Archivo Black,
-   SKYNET's Share Tech Mono and VT323), latin only, each family's files and
+/* The skins' fonts (lib/skins: Jurassic Park's Arimo and Archivo Black),
+   latin only, each family's files and
    licence in its own folder under src/assets/fonts. A browser fetches one
    only where something is drawn in it, so the other palettes pay nothing. */
 @font-face {
@@ -242,20 +242,6 @@ body {
   font-weight: 400;
   font-display: swap;
   src: url("./assets/fonts/archivo-black/archivo-black-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Share Tech Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("./assets/fonts/share-tech-mono/share-tech-mono-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "VT323";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("./assets/fonts/vt323/vt323-latin-400-normal.woff2") format("woff2");
 }
 
 @keyframes hw-twinkle {
@@ -370,52 +356,4 @@ html[data-palette="jurassic"] .home-card[data-fit-cut="header"] > .home-card-foo
 html[data-palette="jurassic"] .home-card[data-fit-cut="header"] > .home-card-foot > .home-card-more {
   border: 0;
   background: none;
-}
-
-/* SKYNET (lib/skins): a cut card's foot lies inside its brackets, and "+N
-   more" is an outline button's row (its height unchanged: the board leaves
-   room for it). Here rather than in the skin because the foot's own rules
-   above are unlayered. */
-html[data-palette="skynet"] .home-card-foot {
-  inset: auto 0.25rem 0.25rem;
-  border-radius: 0;
-}
-
-html[data-palette="skynet"] .home-card-more {
-  box-sizing: border-box;
-  border: 1px solid var(--hud-hot);
-  border-radius: 0;
-  background: color-mix(in srgb, var(--hud-hot) 7%, transparent);
-  color: var(--hud-hot);
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-html[data-palette="skynet"] .home-card-more[data-pressing] {
-  background: var(--hud-pale);
-  color: var(--hud-ink);
-}
-
-html[data-palette="skynet"] .home-card[data-fit-cut="header"] > .home-card-foot {
-  inset: 0;
-}
-
-html[data-palette="skynet"] .home-card[data-fit-cut="header"] > .home-card-foot > .home-card-more {
-  border: 0;
-  background: none;
-}
-
-/* The cards are translucent and a lit tile glows: the rows a cut card leaves
-   out are not drawn under its foot (nor their glow below it). */
-html[data-palette="skynet"] .home-card[data-fit-cut] [data-fit-row][inert] {
-  visibility: hidden;
-}
-
-/* Its header buttons are 80px on the wall: a taller row, but on a phone, whose
-   buttons are small (lib/navMetrics' HEADER_HEIGHT). */
-@media not all and (max-width: 767.98px) {
-  html[data-palette="skynet"] {
-    --header-height: 3.5rem;
-  }
 }

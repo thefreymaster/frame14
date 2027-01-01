@@ -22,7 +22,7 @@ A home dashboard for a tablet on the wall — clock, weather, photos, lights, cl
 
 Frame14 turns a wall-mounted tablet into the house's display and a phone into its remote. It runs as a Home Assistant add-on and follows Home Assistant's WebSocket API, so everything on screen is live.
 
-- **Home** — weather, thermostats, energy, the calendar, the lights that are on, fans, the 3D printer and the robot vacuums as cards you can rearrange, resize and hide per device (press and hold).
+- **Home** — weather, thermostats, energy, the calendar, the lights that are on, fans, the 3D printer and the robot vacuums as cards you can rearrange, resize and hide per device (press and hold). While Apple Music plays on a HomePod, a chip above the cards shows the song and artist.
 - **Clock and Photos** — an analog or digital clock, and an Immich album as a slideshow, through Home Assistant's Immich integration; a remote picks the photo the frames show.
 - **Lights and Climate** — lights and switches grouped by room, under a card of scenes a tap runs; thermostats with a dial, mode and fan controls.
 - **Energy** — the power flow now, today's solar curve, month and year history, and the draw per circuit; Home's Energy card opens the same views in a drawer.
@@ -82,6 +82,7 @@ A new install starts with nothing of anyone's house: every option is empty but `
 | `plex_url` | Optional: the Plex server, by its `plex.direct` hostname, for full-resolution marquee posters | |
 | `plex_token` | Optional: the Plex token | |
 | `media_player_entity` | The marquee's Plex player: its poster fills the frames while a movie plays | `media_player.plex_plex_for_apple_tv_apple_tv` |
+| `music_player_entity` | Optional: Music Assistant's player for a HomePod; Home shows the song and artist in a chip at its top while Apple Music plays on it. Empty: no chip | `media_player.dining_room` |
 | `assist_pipeline_id` | Optional: the Assist pipeline the mic, the wake word and the Chat page run; empty uses Home Assistant's preferred one. The wake word is the pipeline's own, set in Home Assistant's Voice assistants settings | |
 | `assist_speaker` | Optional: a `media_player` that also speaks the reply | |
 

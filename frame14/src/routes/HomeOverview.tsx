@@ -9,6 +9,9 @@ import { VacuumSection } from "../components/VacuumSection";
 import { TeamTracker } from "../components/TeamTracker";
 import { FanSection } from "../components/FanSection";
 import { HomeLightsSection } from "../components/HomeLightsSection";
+import { NowPlayingChip } from "../components/NowPlayingChip";
+import { useNowPlaying } from "../hooks/useNowPlaying";
+import { useEntitiesConfig } from "../hooks/useEntitiesConfig";
 import { RadarSection } from "../components/RadarSection";
 import { HomeHeader } from "../components/HomeHeader";
 import { WeatherAlertsCard } from "../components/WeatherAlertsCard";
@@ -83,6 +86,12 @@ export function HomeOverview() {
   const desktop = useDesktop();
   const features = useFeatures();
   const advanced = useAdvanced();
+  // The song on the configured HomePod, in a chip above the board (0.195.0).
+  // It was a card first, which the fitted board folded at its foot, and the
+  // user: "maybe the music playing could be in a center chip above content.
+  // I dont like it just burried like this".
+  const { data: config } = useEntitiesConfig();
+  const song = useNowPlaying(features.music ? (config?.musicPlayer ?? "") : "");
 
   if (isError || !data) {
     return (
@@ -162,5 +171,12 @@ export function HomeOverview() {
   };
 
   // Keyed so each grid loads its own saved arrangement.
-  return <HomeBoard key={columns} columns={columns} cards={cards} />;
+  return (
+    <HomeBoard
+      key={columns}
+      columns={columns}
+      cards={cards}
+      top={song ? <NowPlayingChip song={song} /> : undefined}
+    />
+  );
 }

@@ -100,13 +100,19 @@ const moreRow: GridFit["row"] = () =>
  * `cards` holds what this install has (lib/features, 0.159.0): a card left
  * out of it — a feature that isn't set up — isn't on the board at all, not
  * even while arranging, and keeps its saved place for when it is.
+ *
+ * `top` is drawn above the cards, no card of the layout (the song playing,
+ * 0.195.0), and not while arranging: the column lanes are drawn from the
+ * board's top gutter.
  */
 export function HomeBoard({
   columns,
   cards,
+  top,
 }: {
   columns: HomeColumns;
   cards: Partial<Record<HomeCardId, React.ReactNode>>;
+  top?: React.ReactNode;
 }) {
   const grid = homeGridFor(columns);
   const [layout, setLayout] = useState<HomeLayout>(() => loadHomeLayout(grid));
@@ -180,11 +186,15 @@ export function HomeBoard({
     .map((card) => `${card.id}:${spanOf(card.span)}`)
     .join();
 
+  // What's above the grid takes room from it: fitted again as it comes and
+  // goes.
+  const showTop = !editing && Boolean(top);
+
   usePackedGrid(
     gridRef,
     columns,
     // `fits` and `columns` are the hook's own to watch.
-    `${layoutKey}|${editing ? "arranging" : "arranged"}`,
+    `${layoutKey}|${editing ? "arranging" : "arranged"}|${showTop ? "top" : ""}`,
     fits
       ? { frame: boardRef, box: cardOf, foot: footOf, row: moreRow }
       : undefined,
@@ -326,6 +336,7 @@ export function HomeBoard({
         }
         {...longPress}
       >
+        {showTop && top}
         {/* While arranging, the columns themselves show as dashed lanes, so
             a width reads as "this many of these". */}
         {editing && columns > 1 && (

@@ -54,6 +54,11 @@ export interface EntitiesConfig {
   fans: string[];
   /** The marquee's media player. */
   mediaPlayer: string;
+  /**
+   * The player whose song Home shows at its top (`music_player_entity`,
+   * 0.195.0). Empty, or absent from a config restored from before it: none.
+   */
+  musicPlayer?: string;
   printer: string;
   teamTracker: string[];
   person: string;

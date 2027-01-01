@@ -10,7 +10,6 @@ import {
   type Game,
   type Side,
 } from "../lib/teamTracker";
-import { skin } from "../lib/skins";
 import {
   BROADCAST,
   LAYOUT_VAR,
@@ -55,7 +54,6 @@ function LogoCap({ side, edge }: { side: Side; edge: "left" | "right" }) {
   return (
     <Box
       data-team-cap=""
-      data-hue="data"
       position="relative"
       flexShrink={0}
       alignSelf="stretch"
@@ -104,7 +102,6 @@ function LogoCap({ side, edge }: { side: Side; edge: "left" | "right" }) {
         top="0"
         bottom="0"
         width={u(1.2)}
-        data-hue="data"
         bg={side.trim}
         css={{
           // Stacked, every cap is on the left, so the stripe faces inward.
@@ -127,7 +124,6 @@ function Rank({ side }: { side: Side }) {
       as="span"
       fontSize={u(2.6)}
       fontWeight="700"
-      data-hue="data"
       color={side.trim}
       letterSpacing="0.02em"
       mr={u(1)}
@@ -147,11 +143,9 @@ function StatusBar({ side }: { side: Side }) {
     return (
       <Box
         data-team-down=""
-        data-hue="data"
         alignSelf="center"
         bg={side.color}
         borderRadius={u(0.4)}
-        css={skin("hudSquare")}
         px={u(1.6)}
         py={u(0.3)}
       >
@@ -181,9 +175,7 @@ function StatusBar({ side }: { side: Side }) {
             flex="1"
             height="100%"
             borderRadius={u(0.4)}
-            data-hue="data"
             bg={side.color}
-            css={skin("hudSquare")}
             opacity={i < side.timeouts! ? 1 : 0.25}
           />
         ))}
@@ -195,9 +187,8 @@ function StatusBar({ side }: { side: Side }) {
     <Box
       height={u(1.2)}
       borderRadius={u(0.4)}
-      data-hue="data"
       bg={side.color}
-      css={{ ...strip, ...skin("hudSquare") }}
+      css={strip}
     />
   );
 }
@@ -335,7 +326,6 @@ function TeamRow({
               display="inline-flex"
               verticalAlign={u(-0.4)}
               mr={u(1.4)}
-              data-hue="data"
               color={side.trim}
               fontSize={u(3.4)}
               aria-label="has possession"
@@ -467,7 +457,6 @@ function WinBar({ away, home }: { away: Side; home: Side }) {
         <Text
           fontSize={u(2.6, SMALL_PRINT)}
           fontWeight="600"
-          data-hue={away.color === NEUTRAL ? undefined : "data"}
           color={away.color === NEUTRAL ? "fg" : away.trim}
         >
           {awayPct}%
@@ -482,7 +471,6 @@ function WinBar({ away, home }: { away: Side; home: Side }) {
         <Text
           fontSize={u(2.6, SMALL_PRINT)}
           fontWeight="600"
-          data-hue={home.color === NEUTRAL ? undefined : "data"}
           color={home.color === NEUTRAL ? "fg" : home.trim}
         >
           {100 - awayPct}%
@@ -494,9 +482,8 @@ function WinBar({ away, home }: { away: Side; home: Side }) {
         width="100%"
         borderRadius={u(0.7)}
         overflow="hidden"
-        css={skin("hudSquare")}
       >
-        <Box display="flex" height="100%" width="100%" data-hue="data">
+        <Box display="flex" height="100%" width="100%">
           <Box
             width={`${awayPct}%`}
             height="100%"

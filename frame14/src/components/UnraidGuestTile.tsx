@@ -26,11 +26,7 @@ import { Status } from "./ui/status";
  * memory sensors enabled in Home Assistant, what it uses on a line under
  * that (beside the status, it ran out of room on the frame).
  *
- * Nothing to press, so where the theme presses the cards in (Embossed) it
- * doesn't stand up as the button tiles do: it is a well in its card
- * (TILE_WELL, 0.172.0, the user: "The VM and Container chips should also be
- * concave in embossed mode on the unraid route"). An outlined card in every
- * other theme.
+ * Nothing to press: an outlined card (TILE_WELL).
  */
 export function UnraidGuestTile({
   kind,

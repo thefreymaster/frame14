@@ -32,8 +32,8 @@ describe("the panels' theme (0.146.0)", () => {
   it("keeps a theme that was picked before, Gray among them", async () => {
     fs.writeFileSync(file, JSON.stringify({ mode: "auto", palette: "gray" }));
     expect((await load()).startTheme().state()).toEqual({ mode: "auto", palette: "gray" });
-    fs.writeFileSync(file, JSON.stringify({ mode: "dark", palette: "outlines" }));
-    expect((await load()).startTheme().state()).toEqual({ mode: "dark", palette: "outlines" });
+    fs.writeFileSync(file, JSON.stringify({ mode: "dark", palette: "jurassic" }));
+    expect((await load()).startTheme().state()).toEqual({ mode: "dark", palette: "jurassic" });
   });
 
   it("takes a mode and a palette it knows, and refuses others", async () => {
@@ -43,12 +43,12 @@ describe("the panels' theme (0.146.0)", () => {
       expect(theme.setMode(mode)).toBe(true);
       expect(theme.state().mode).toBe(mode);
     }
-    for (const palette of ["outlines", "embossed", "apple", "jurassic", "skynet", "gray"]) {
+    for (const palette of ["apple", "jurassic", "gray"]) {
       expect(theme.setPalette(palette)).toBe(true);
       expect(theme.state().palette).toBe(palette);
     }
-    // Sand and Slate were palettes once.
-    for (const bad of ["sepia", "sand", "slate", "", null, 3, { mode: "dark" }]) {
+    // Sand, Slate, SKYNET, Outlines and Embossed were palettes once.
+    for (const bad of ["sepia", "sand", "slate", "skynet", "outlines", "embossed", "", null, 3, { mode: "dark" }]) {
       expect(theme.setMode(bad)).toBe(false);
       expect(theme.setPalette(bad)).toBe(false);
     }
@@ -58,15 +58,15 @@ describe("the panels' theme (0.146.0)", () => {
   it("is kept across a restart", async () => {
     const first = (await load()).startTheme();
     first.setMode("device");
-    first.setPalette("outlines");
-    expect(JSON.parse(fs.readFileSync(file, "utf-8"))).toEqual({ mode: "device", palette: "outlines" });
+    first.setPalette("jurassic");
+    expect(JSON.parse(fs.readFileSync(file, "utf-8"))).toEqual({ mode: "device", palette: "jurassic" });
     const second = (await load()).startTheme();
-    expect(second.state()).toEqual({ mode: "device", palette: "outlines" });
+    expect(second.state()).toEqual({ mode: "device", palette: "jurassic" });
   });
 
   it("falls back on what a damaged file doesn't say", async () => {
-    fs.writeFileSync(file, JSON.stringify({ mode: "sepia", palette: "outlines" }));
-    expect((await load()).startTheme().state()).toEqual({ mode: "dark", palette: "outlines" });
+    fs.writeFileSync(file, JSON.stringify({ mode: "sepia", palette: "jurassic" }));
+    expect((await load()).startTheme().state()).toEqual({ mode: "dark", palette: "jurassic" });
     // The frames that wore Sand, a palette until 0.169.0: Gray, their mode
     // kept — as they have been since, not the default of an install that
     // saved nothing.
@@ -75,6 +75,14 @@ describe("the panels' theme (0.146.0)", () => {
     // And the frames that wore Slate, the same.
     fs.writeFileSync(file, JSON.stringify({ mode: "bright", palette: "slate" }));
     expect((await load()).startTheme().state()).toEqual({ mode: "bright", palette: "gray" });
+    // And SKYNET.
+    fs.writeFileSync(file, JSON.stringify({ mode: "bright", palette: "skynet" }));
+    expect((await load()).startTheme().state()).toEqual({ mode: "bright", palette: "gray" });
+    // And Outlines and Embossed.
+    for (const palette of ["outlines", "embossed"]) {
+      fs.writeFileSync(file, JSON.stringify({ mode: "bright", palette }));
+      expect((await load()).startTheme().state()).toEqual({ mode: "bright", palette: "gray" });
+    }
     // A file with a mode alone says nothing of the colours: the default.
     fs.writeFileSync(file, JSON.stringify({ mode: "bright" }));
     expect((await load()).startTheme().state()).toEqual({ mode: "bright", palette: "apple" });

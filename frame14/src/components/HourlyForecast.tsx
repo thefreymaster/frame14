@@ -21,8 +21,6 @@ function hourLabel(datetime: string, now: Date): string {
  * reaches RAIN_SHOWN_FROM) and the temperature. The desktop weather card's;
  * with `scroll` (/weather's full day of hours) the columns keep a readable
  * width and the well scrolls sideways instead of dropping the later hours.
- * Where the theme presses the cards in (Embossed) the well is pressed into
- * its card (Well, 0.172.0).
  */
 export function HourlyForecast({
   hours,

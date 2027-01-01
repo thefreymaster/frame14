@@ -3,7 +3,6 @@ import { Box, HStack, Text } from "@chakra-ui/react";
 import type { EnergyTodayPoint } from "../hooks/useEnergyToday";
 import { useNow } from "../hooks/useNow";
 import { ENERGY_VARS, fmtKwh, fmtW } from "../lib/energy";
-import { skin } from "../lib/skins";
 import {
   curveMax,
   curvePath,
@@ -175,7 +174,6 @@ export function TodayPowerChart({
         onKeyDown={onKeyDown}
         onBlur={() => setActive(null)}
         rounded="xs"
-        css={skin("powerChart")}
         _focusVisible={{
           outline: "2px solid",
           outlineColor: "colorPalette.focusRing",
@@ -228,7 +226,6 @@ export function TodayPowerChart({
           <path
             d={curvePath(points, "consumption", xOf, yOf)}
             fill="none"
-            data-series="home"
             stroke={ENERGY_VARS.home}
             strokeWidth={2}
             strokeLinejoin="round"

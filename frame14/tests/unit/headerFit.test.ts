@@ -147,4 +147,51 @@ describe("watching the header's fit", () => {
     await vi.waitFor(() => expect(el.dataset.headerFit).toBe("all"));
     stop();
   });
+
+  // Back from a theme with bigger buttons, the groups at the level worn may
+  // be the same size in both: no resize, and the name would stay away.
+  it("fits again when the theme changes", async () => {
+    let wide = true;
+    const el = row(() => (wide && el.dataset.headerFit === "all" ? "116px 324px 0px" : "32px 176px 166px"));
+    const group = document.createElement("div");
+    el.append(group);
+    const stop = watchHeaderFit(el, group);
+    expect(el.dataset.headerFit).toBe("icon");
+
+    wide = false;
+    document.documentElement.dataset.palette = "gray";
+    await vi.waitFor(() => expect(el.dataset.headerFit).toBe("all"));
+    stop();
+    delete document.documentElement.dataset.palette;
+  });
+
+  it("fits again when the row or a group changes size", () => {
+    let wide = false;
+    let resize = () => {};
+    const observed: Element[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe(target: Element) {
+          observed.push(target);
+        }
+        disconnect() {}
+      },
+    );
+    const el = row(() => (wide && el.dataset.headerFit === "all" ? "116px 324px 0px" : "32px 176px 166px"));
+    const group = document.createElement("div");
+    el.append(group);
+    const stop = watchHeaderFit(el, group);
+    expect(observed).toEqual([el, group]);
+    expect(el.dataset.headerFit).toBe("all");
+
+    wide = true;
+    resize();
+    expect(el.dataset.headerFit).toBe("icon");
+    stop();
+    vi.unstubAllGlobals();
+  });
 });

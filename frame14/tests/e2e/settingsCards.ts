@@ -49,10 +49,9 @@ const ADVANCED = { name: "advanced-settings", value: "on" };
  * The suite's browsers: ones that have opened every Settings card, that
  * chose Gray — the frames' palette as a frame last heard it, and a remote's
  * own — and that turned Advanced on. Gray was the default until 0.176.0
- * (the user: "Make embossed theme the default theme going forward"; Apple
- * Home since 0.189.0), and the suite is of the pages as Gray draws them;
- * what Embossed and Apple Home do is embossed.spec's and applehome.spec's,
- * which wear them. The suite is of everything there is, so of Advanced too
+ * (Apple Home is since 0.189.0), and the suite is of the pages as Gray draws
+ * them; what Apple Home and Jurassic Park do is applehome.spec's and
+ * skins.spec's, which wear them. The suite is of everything there is, so of Advanced too
  * (what its being off hides is control.spec's). The server the suite runs
  * against has Gray saved for the frames too (tests/e2e/seed.mjs). A test of
  * the default asks for FRESH_DEVICE.

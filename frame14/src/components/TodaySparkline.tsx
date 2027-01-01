@@ -60,7 +60,6 @@ export function TodaySparkline({
       borderBottomWidth="1px"
       borderColor="border"
       aria-hidden
-      data-sparkline=""
       css={skin("sparkline")}
     >
       <svg

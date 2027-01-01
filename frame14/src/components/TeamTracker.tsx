@@ -17,7 +17,6 @@ import {
   type Game,
   type Side,
 } from "../lib/teamTracker";
-import { skin } from "../lib/skins";
 
 /**
  * The home screen's sports chip: one score bug per tracked team.
@@ -53,7 +52,6 @@ function LogoCap({ side, edge }: { side: Side; edge: "left" | "right" }) {
       width="8vmin"
       gridArea={edge === "left" ? "awayCap" : "homeCap"}
       alignSelf="stretch"
-      data-hue="data"
       bg={side.color}
       display="flex"
       alignItems="center"
@@ -94,7 +92,6 @@ function LogoCap({ side, edge }: { side: Side; edge: "left" | "right" }) {
         top="0"
         bottom="0"
         width="0.5vmin"
-        data-hue="data"
         bg={side.trim}
         {...(edge === "left" ? { right: 0 } : { left: 0 })}
         // Stacked, both caps lead their rows, so both stripes face the name.
@@ -111,7 +108,6 @@ function Rank({ side }: { side: Side }) {
       as="span"
       fontSize="1.6vmin"
       fontWeight="700"
-      data-hue="data"
       color={side.trim}
       letterSpacing="0.02em"
       mr="0.6vmin"
@@ -131,12 +127,11 @@ function StatusBar({ side }: { side: Side }) {
   if (side.down) {
     return (
       <Box
-        data-hue="data"
         bg={side.color}
         borderRadius="0.2vmin"
         px="0.8vmin"
         py="0.2vmin"
-        css={{ [NARROW]: { borderRadius: "l1", px: "1.5", py: "0.5" }, ...skin("hudSquare") }}
+        css={{ [NARROW]: { borderRadius: "l1", px: "1.5", py: "0.5" } }}
       >
         <Text
           fontSize="1.5vmin"
@@ -168,8 +163,7 @@ function StatusBar({ side }: { side: Side }) {
             borderRadius="0.2vmin"
             bg={side.color}
             opacity={i < side.timeouts! ? 1 : 0.25}
-            data-hue="data"
-            css={{ [NARROW]: { borderRadius: "l1" }, ...skin("hudSquare") }}
+            css={{ [NARROW]: { borderRadius: "l1" } }}
           />
         ))}
       </HStack>
@@ -180,9 +174,8 @@ function StatusBar({ side }: { side: Side }) {
     <Box
       height="0.8vmin"
       borderRadius="0.2vmin"
-      data-hue="data"
       bg={side.color}
-      css={{ [NARROW]: { height: "1.5", borderRadius: "l1" }, ...skin("hudSquare") }}
+      css={{ [NARROW]: { height: "1.5", borderRadius: "l1" } }}
     />
   );
 }
@@ -325,7 +318,7 @@ function WinBar({ away, home }: { away: Side; home: Side }) {
       width="100%"
       css={{ [NARROW]: { height: "1" } }}
     >
-      <HStack gap="0" height="100%" width="100%" data-hue="data">
+      <HStack gap="0" height="100%" width="100%">
         <Box
           width={`${awayPct}%`}
           height="100%"

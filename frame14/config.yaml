@@ -1,5 +1,5 @@
 name: Frame14
-version: "0.194.1"
+version: "0.195.0"
 slug: frame14
 description: A wall-frame dashboard for Home Assistant — rooms, climate, energy, cameras, calendar and a photo slideshow
 url: https://github.com/thefreymaster/frame14
@@ -47,6 +47,7 @@ options:
   vacuum_entities: []
   fan_entities: []
   media_player_entity: ""
+  music_player_entity: ""
   printer_status_entity: ""
   team_tracker_entities: []
   person_entity: ""
@@ -105,6 +106,7 @@ schema:
   fan_entities:
     - str
   media_player_entity: str?
+  music_player_entity: str?
   printer_status_entity: str?
   team_tracker_entities:
     - str

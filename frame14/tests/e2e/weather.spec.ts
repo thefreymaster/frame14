@@ -4,8 +4,7 @@ import { appUp, pageErrors, resetStub, settled } from "./helpers";
 // 0.174.0, the user, of the Weather sheet: "These two should be concave also
 // like the forecast" — the conditions and the hours' chart — "Add another
 // concave area that has the current moon phase with an icon". The Now card's
-// conditions and its moon, and the chart, are wells (how they are drawn, by
-// theme, is embossed.spec's); this is what is in them and where they lie.
+// conditions and its moon, and the chart, are wells; this is what is in them and where they lie.
 // The moon is the date's (lib/moon: Apple Weather, as Home Assistant passes
 // it on, says nothing of it), so the browser's clock is fixed — only Date;
 // the page's timers run.

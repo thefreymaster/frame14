@@ -72,9 +72,9 @@ describe("the header's bright and dark switch", () => {
   });
 
   it("leaves the colours as they are", async () => {
-    const { getTheme } = await load("controller", { "local-theme-mode": "dark", "local-theme-palette": "outlines" });
+    const { getTheme } = await load("controller", { "local-theme-mode": "dark", "local-theme-palette": "jurassic" });
     tap();
-    expect(getTheme().local).toEqual({ preference: "bright", palette: "outlines" });
-    expect(document.documentElement.dataset.palette).toBe("outlines");
+    expect(getTheme().local).toEqual({ preference: "bright", palette: "jurassic" });
+    expect(document.documentElement.dataset.palette).toBe("jurassic");
   });
 });

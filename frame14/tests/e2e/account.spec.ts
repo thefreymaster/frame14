@@ -60,33 +60,11 @@ test.describe("who is signed in", () => {
     await fold.click();
     await expect(card.locator("[data-account-user]")).toBeVisible();
 
-    // In the Embossed theme the row is a well pressed into its card — the
-    // card's own recess, and no outline — and an outlined card in any other
-    // (0.172.0, the user: "The signed in devices should also be concave on
-    // embossed mode").
-    const drawn = (el: typeof row) =>
-      el.evaluate((node) => {
-        const cs = getComputedStyle(node);
-        return { shadow: cs.boxShadow, edge: parseFloat(cs.borderTopWidth), floor: cs.backgroundColor };
-      });
-    // This browser as a remote wearing its own colours: nothing is sent to the server.
-    const wear = async (palette: "gray" | "embossed") => {
-      await page.evaluate((palette) => {
-        localStorage.setItem("device-mode", "controller");
-        localStorage.setItem("local-theme-palette", palette);
-      }, palette);
-      await page.reload();
-      await expect(page.locator("html")).toHaveAttribute("data-palette", palette);
-      await expect(row).toBeVisible();
-    };
-    await wear("gray");
-    expect(await drawn(row)).toMatchObject({ shadow: "none", edge: 1 });
-    await wear("embossed");
-    const [pressed, around] = [await drawn(row), await drawn(card)];
-    expect(around.shadow).toContain("inset");
-    expect(pressed.shadow).toBe(around.shadow);
-    expect(pressed.edge).toBe(0);
-    expect(pressed.floor).not.toBe(around.floor);
+    // The row is an outlined card.
+    expect(await row.evaluate((node) => ({ shadow: getComputedStyle(node).boxShadow, edge: parseFloat(getComputedStyle(node).borderTopWidth) }))).toEqual({
+      shadow: "none",
+      edge: 1,
+    });
     expect(errors).toEqual([]);
   });
 

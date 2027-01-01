@@ -115,14 +115,7 @@ export function HomeHeader({
               {inBoxes ? (
                 <>
                   <span data-tb="conditions">{conditions}</span>
-                  {range && (
-                    <span data-tb="range">
-                      {/* The dot after the conditions, apart: a skin with
-                          the range in a place of its own leaves it out. */}
-                      <span data-tb-sep=""> · </span>
-                      {range.slice(3)}
-                    </span>
-                  )}
+                  {range && <span data-tb="range">{range}</span>}
                 </>
               ) : (
                 `${conditions}${range}`

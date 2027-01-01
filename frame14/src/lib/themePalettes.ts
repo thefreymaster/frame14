@@ -1,6 +1,8 @@
 // The palettes the dashboard can wear: the neutrals every surface is drawn
-// from, in Chakra's own light and dark modes alike. "gray" is Chakra's stock
-// scale; the others re-tint it. components/ui/provider.tsx swaps the scale
+// from, in Chakra's own light and dark modes alike. "gray" is the Claude
+// app's grays (0.195.0, the user: "make gray use the same gray pallet as the
+// Claude app"), Chakra's stock scale until then; the others have their own.
+// components/ui/provider.tsx swaps the scale
 // under `<html data-palette>` (lib/themeMode sets it), so every token built on
 // gray — bg, fg, border, the gray colorPalette, the cards' DARK_RAISED
 // steps — follows without a component knowing.
@@ -9,34 +11,22 @@
 // whisper of hue rather than a colour. Sand, a warm gray, went in 0.169.0
 // ("Get rid of the sand theme") and Slate, a blue gray, later: a device that
 // wore either wears Gray, as for any name that isn't a palette's (paletteOf).
+// So does one that wore SKYNET, a skin since removed, or Outlines or Embossed,
+// two ways of drawing the cards, removed too.
 //
-// - The light half (50–400, 600) keeps Chakra gray's lightness step for step
-//   and changes only the hue, at a chroma that stays a gray's (TINT_CHROMA_MAX
-//   in the test). Each palette's light page (`paper`) is a faint tint of it
-//   under the white cards, lighter than the wells (100) inside them.
-// - The dark half (700–950, `ink`, `card`) is gray's own near-black in Gray.
+// - A quiet neutral's chroma stays a gray's (TINT_CHROMA_MAX in the test),
+//   and its light page (`paper`) is a faint tint under the white cards,
+//   lighter than the wells (100) inside them.
+// - Gray's values are the Claude app's gray primitives, from its published
+//   stylesheet; by night its wells are darker than its cards, and its page
+//   lies between them.
 //
-// The values were made in OKLCH (a hue, a chroma, and the lightness above) and
-// are kept as hex; index.html's splash copies each `paper` and `ink`.
+// The values are kept as hex; index.html's splash copies each `paper` and
+// `ink`.
 
 //
-// Outlines (0.166.0, "the cards are just outline only with the same
-// background color") isn't a tint but a way of drawing the cards: gray's
-// scale, with the cards and the navs the page's own colour — white on white
-// by day, gray's near-black on itself by night — so their 1px edge is all
-// that sets them off, and no shadow under them (`outlined`).
-//
-// Embossed (0.168.0, "a new theme called embossed where all the cards are
-// indented") is a way of drawing them too: gray's scale, and every card and
-// both navs pressed into the page rather than floating over it — the
-// `surface` shadow an inner one, the shade along a recess's top edge and the
-// light on its lower lip (`embossed`). A recess is only seen in a page with
-// some body to it, so its page isn't gray's near-white or near-black: a
-// deeper off-white by day under the cards' white, and by night a charcoal
-// with the cards darker than it, the one palette where they are.
-//
 // Apple Home (0.188.0, the user: "create a new theme that looks like the
-// Apple home app") is a way of drawing as well: gray's scale, and the page
+// Apple home app") is a way of drawing the cards: Chakra's gray scale, and the page
 // a wallpaper — blue to teal (0.188.2), dimmed by night as the Home app
 // dims its own — with the cards and the navs glass over it, the
 // wallpaper's colour through them and no shade cast (`glass`). Its tiles
@@ -46,40 +36,27 @@
 // colour (`paper` / `ink`) is what lies under the wallpaper — the splash's,
 // the header's frost and an overscroll's — a quiet neutral like the others.
 //
-// Jurassic Park and SKYNET are skins (`skin`): palettes whose components are
-// drawn their own way too, not only in other colours — lib/skins holds what
-// each draws. Their scales are their own (a grey chassis, one red), none of
-// the quiet neutrals' rules apply to them, and their corners are square.
+// Jurassic Park is a skin (`skin`): a palette whose components are drawn
+// their own way too, not only in other colours — lib/skins holds what it
+// draws. Its scale is its own (a grey chassis), none of the quiet neutrals'
+// rules apply to it, and its corners are square.
 
-export type ThemePalette =
-  | "gray"
-  | "outlines"
-  | "embossed"
-  | "apple"
-  | "jurassic"
-  | "skynet";
+export type ThemePalette = "gray" | "apple" | "jurassic";
 
-export const THEME_PALETTES: readonly ThemePalette[] = [
-  "gray",
-  "outlines",
-  "embossed",
-  "apple",
-  "jurassic",
-  "skynet",
-];
+export const THEME_PALETTES: readonly ThemePalette[] = ["gray", "apple", "jurassic"];
 
 /**
  * What a device, or the frames, wear until someone picks: Apple Home
  * (0.189.0, the user: "Make color theme default to Apple home theme";
  * Embossed from 0.176.0, Gray before). Going forward: whoever has picked
  * keeps what they picked — the add-on keeps the frames' (theme.js) and each
- * remote its own (lib/themeMode), Gray and Embossed among them.
+ * remote its own (lib/themeMode), Gray among them.
  */
 export const DEFAULT_PALETTE: ThemePalette = "apple";
 
 /**
  * What a kept name that is no palette's stands for — Sand, a palette until
- * 0.169.0, and Slate: Gray. Not the default, which is for a
+ * 0.169.0, Slate, SKYNET, Outlines and Embossed: Gray. Not the default, which is for a
  * device that has kept nothing: one that wore one of those is in Gray, and
  * stays there.
  */
@@ -112,15 +89,23 @@ export interface PaletteColors {
   /** The cards and the navs in dark mode (`bg.surface`; light uses bg.panel). */
   card: string;
   /**
-   * The cards and the navs are drawn by their edge alone: the page's colour
-   * (`card` is `ink`, `paper` the light cards' white) and no shadow.
+   * Surfaces by night that want a colour the scale's step can't give: one
+   * step serves surfaces that need different ones. Each is what it always was
+   * where a palette names none.
    */
-  outlined?: boolean;
-  /**
-   * The cards and the navs are pressed into the page: an inner shadow in
-   * place of the one they cast, and in dark mode a `card` darker than `ink`.
-   */
-  embossed?: boolean;
+  night?: {
+    /**
+     * A subtle button's and a badge's face (`gray.subtle`; else gray 900):
+     * it has to show on the page and on a card.
+     */
+    subtle?: string;
+    /** That button's under a pointer (`gray.muted`; else gray 800). */
+    hover?: string;
+    /** A tile's face (`emboss.tile`, `emboss.well`; else `bg.panel`). */
+    tile?: string;
+    /** A dialog's and a toast's face (`bg.panel`; else gray 950). */
+    panel?: string;
+  };
   /**
    * The page is a wallpaper and the cards and the navs are glass over it
    * (Apple Home): these materials, by day and by night, in place of the
@@ -133,13 +118,13 @@ export interface PaletteColors {
    */
   skin?: boolean;
   /**
-   * Corners of its own, where they aren't the theme's: a tile's and a
-   * button's (`sm`, Chakra's 0.25rem elsewhere) and a card's and a nav's
-   * (`surface`, 0.75rem elsewhere). Still concentric: a tile's corner is no
-   * rounder than its card's less the card's padding (1rem, 0.75rem on a
-   * phone).
+   * Its corners: a tile's, a button's and a field's (`sm`) and a card's and a
+   * nav's (`surface`). Gray's are the theme's base; the others' are worn in
+   * their place. Still concentric: a tile's corner is no rounder than its
+   * card's less the card's padding (1rem, 0.75rem on a phone), `sm` being
+   * the floor. `float` is a dialog's and a popover's (else Chakra's `l3`).
    */
-  corners?: { sm: string; surface: string };
+  corners?: { sm: string; surface: string; float?: string };
 }
 
 /** A material by day (Chakra's light mode) and by night (its dark mode). */
@@ -227,8 +212,25 @@ export function wallpaperImage({ wash, glows }: Wallpaper): string {
   ].join(", ");
 }
 
-// Chakra's gray scale (Tailwind's zinc, with a #111 950).
+// The Claude app's grays (the later build of its stylesheet): its primitives
+// 20, 40, 80, 150, 300, 400, 500, 600, 700, 820 and 860, lightness falling
+// step by step. 400 is the muted words by night, 600 by day.
 const GRAY_SCALE: Record<PaletteStep, string> = {
+  "50": "#f8f8f6",
+  "100": "#f4f4f1",
+  "200": "#e6e5e0",
+  "300": "#d2d1c6",
+  "400": "#a6a59b",
+  "500": "#888681",
+  "600": "#6e6c68",
+  "700": "#51504d",
+  "800": "#373734",
+  "900": "#1d1d1b",
+  "950": "#121212",
+};
+
+// Chakra's gray scale (Tailwind's zinc, with a #111 950): Apple Home's.
+const ZINC_SCALE: Record<PaletteStep, string> = {
   "50": "#fafafa",
   "100": "#f4f4f5",
   "200": "#e4e4e7",
@@ -242,45 +244,25 @@ const GRAY_SCALE: Record<PaletteStep, string> = {
   "950": "#111111",
 };
 
-/** The light cards' colour in every palette: Chakra's `bg.panel` by day. */
-export const LIGHT_CARD = "#ffffff";
-
 export const PALETTES: Record<ThemePalette, PaletteColors> = {
-  // Chakra's own: its gray scale (Tailwind's zinc, with a #111 950), its
-  // #09090B black, and iOS's #1C1C1E grouped-cell grey for the cards (0.71,
-  // the user's pick). The light page alone isn't Chakra's white: a soft gray,
-  // so the white cards stand on it.
+  // The Claude app's: its page by day and by night, its cards by night
+  // (white by day), and its grays. Its corners are the app's too (0.195.0,
+  // "the same border radius as form and selected elemnts as claude code
+  // app"): 0.5rem on a field, a button and a selected item, 0.75rem on a
+  // card.
   gray: {
     label: "Gray",
     scale: GRAY_SCALE,
-    paper: "#f6f6f8",
-    ink: "#09090B",
-    card: "#1C1C1E",
+    paper: "#f8f8f6",
+    ink: "#1f1f1e",
+    card: "#2c2c2a",
+    // By night a button shows on the page and on a card, a tile is the
+    // page's colour in its card, and a dialog is a card, so that its wells
+    // show as they do on one.
+    night: { subtle: "#373734", hover: "#444341", tile: "#1f1f1e", panel: "#2c2c2a" },
+    corners: { sm: "0.5rem", surface: "0.75rem", float: "0.75rem" },
   },
-  // Gray with nothing filled in: the page is the cards' white by day and
-  // gray's near-black by night, and a card is the same colour as the page it
-  // is on — its outline alone draws it.
-  outlines: {
-    label: "Outlines",
-    scale: GRAY_SCALE,
-    paper: LIGHT_CARD,
-    ink: "#09090B",
-    card: "#09090B",
-    outlined: true,
-  },
-  // Gray with the cards pressed in. By day the cards keep their white, in a
-  // page a step deeper than gray's so the recess has an edge to catch the
-  // light; by night the page is a charcoal and the cards the darker floor of
-  // it, their tiles (900) standing back up from that.
-  embossed: {
-    label: "Embossed",
-    scale: GRAY_SCALE,
-    paper: "#ececf0",
-    ink: "#1f1f23",
-    card: "#111113",
-    embossed: true,
-  },
-  // Gray under glass, on a wallpaper. The wash runs blue at the top to teal
+  // Chakra's gray under glass, on a wallpaper. The wash runs blue at the top to teal
   // at the foot (0.188.2, the user: "Replace the gradient with a blue to
   // teal gradient"; a warm wash of amber, rose and blue until then), with a
   // blue glow in the top corner and a teal one at the foot: sky blue to aqua
@@ -293,7 +275,7 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
   // buttons.
   apple: {
     label: "Apple Home",
-    scale: GRAY_SCALE,
+    scale: ZINC_SCALE,
     paper: "#e9edee",
     ink: "#121b22",
     card: "#191c1f",
@@ -364,29 +346,6 @@ export const PALETTES: Record<ThemePalette, PaletteColors> = {
     card: "#9a9a9a",
     skin: true,
     // "0px", not "0": the radii go into calc()s.
-    corners: { sm: "0px", surface: "0px" },
-  },
-  // A red head-up display: near-black red glass by night, pale pink by day
-  // (lib/skins/skynet). `card` is its translucent face as it shows over `ink`.
-  skynet: {
-    label: "SKYNET",
-    scale: {
-      "50": "#fff3f1",
-      "100": "#fbe6e3",
-      "200": "#f0c2bd",
-      "300": "#ffa59f",
-      "400": "#d9776e",
-      "500": "#bc645c",
-      "600": "#8c3a33",
-      "700": "#5a1410",
-      "800": "#3a0a08",
-      "900": "#200605",
-      "950": "#120202",
-    },
-    paper: "#fbe6e3",
-    ink: "#0d0101",
-    card: "#1a0302",
-    skin: true,
     corners: { sm: "0px", surface: "0px" },
   },
 };

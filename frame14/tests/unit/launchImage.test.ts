@@ -234,7 +234,7 @@ describe("keeping the launch image in the page", () => {
     const w = win();
     watch(w);
     // The app sets the theme's class as it starts: no drawing for that.
-    document.documentElement.setAttribute("data-palette", "embossed");
+    document.documentElement.setAttribute("data-palette", "apple");
     await Promise.resolve();
     vi.advanceTimersByTime(AGAIN_MS);
     expect(drawn).toHaveLength(0);

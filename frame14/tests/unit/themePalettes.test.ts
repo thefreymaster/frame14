@@ -5,7 +5,6 @@ import {
   FORMER_PALETTE,
   PALETTE_STEPS,
   PALETTES,
-  LIGHT_CARD,
   THEME_PALETTES,
   GLASS_PALETTES,
   SKIN_PALETTES,
@@ -52,24 +51,23 @@ function colours(p: PaletteColors): Record<string, string> {
   return { ...p.scale, paper: p.paper, ink: p.ink, card: p.card };
 }
 
-// The steps that keep gray's lightness in every quiet palette.
-const LIGHT_HALF = ["50", "100", "200", "300", "400", "600"] as const;
-// Dark surfaces from the page up: the page, the wells in a card, the muted
-// wells, the card, its borders, the raised steps.
-const DARK_ORDER = ["ink", "950", "900", "card", "800", "700"] as const;
+// Dark surfaces from the darkest up: the wells in a card (the tiles' and the
+// muted), the page, the card, its borders, the raised steps. The Claude app's
+// page is lighter than its wells.
+const DARK_ORDER = ["950", "900", "ink", "card", "800", "700"] as const;
+
+// Chakra's stock gray (Tailwind's zinc, with a #111 950): Apple Home's scale.
+const ZINC = ["#fafafa", "#f4f4f5", "#e4e4e7", "#d4d4d8", "#a1a1aa", "#71717a", "#52525b", "#3f3f46", "#27272a", "#18181b", "#111111"];
 
 // The most colour a neutral may carry, and a light page under white cards.
 const TINT_CHROMA_MAX = 0.03;
 const PAPER_CHROMA_MAX = 0.008;
 
 // The palettes whose cards stand on their page with a colour of their own.
-// Outlines' are the page's (0.166.0), Embossed's are pressed into it
-// (0.168.0) and Apple Home's are glass over a wallpaper (0.188.0), so the
-// rules about a card on its page aren't theirs.
+// Apple Home's are glass over a wallpaper (0.188.0), so the rules about a card
+// on its page aren't its.
 const FILLED = THEME_PALETTES.filter(
   (name) =>
-    !PALETTES[name].outlined &&
-    !PALETTES[name].embossed &&
     !PALETTES[name].glass &&
     !PALETTES[name].skin,
 );
@@ -95,8 +93,8 @@ function over(top: string, under: string) {
 }
 
 describe("the palettes", () => {
-  it("are gray, outlines, embossed, apple, jurassic and skynet, each a whole scale of colours", () => {
-    expect(THEME_PALETTES).toEqual(["gray", "outlines", "embossed", "apple", "jurassic", "skynet"]);
+  it("are gray, apple and jurassic, each a whole scale of colours", () => {
+    expect(THEME_PALETTES).toEqual(["gray", "apple", "jurassic"]);
     expect(FILLED).toEqual(["gray"]);
     for (const name of THEME_PALETTES) {
       expect(Object.keys(PALETTES[name].scale)).toEqual([...PALETTE_STEPS]);
@@ -110,18 +108,21 @@ describe("the palettes", () => {
     expect(isThemePalette("sand")).toBe(false);
     expect(isThemePalette("slate")).toBe(false);
     expect(paletteOf("slate")).toBe("gray");
+    // And SKYNET, a skin since removed.
+    expect(isThemePalette("skynet")).toBe(false);
+    expect(paletteOf("skynet")).toBe("gray");
+    // And Outlines and Embossed.
+    for (const gone of ["outlines", "embossed"]) {
+      expect(isThemePalette(gone), gone).toBe(false);
+      expect(paletteOf(gone), gone).toBe("gray");
+    }
     expect(Object.keys(PALETTES)).toEqual([...THEME_PALETTES]);
   });
 
-  it("keep Chakra gray's lightness through the light half, so its contrast holds", () => {
-    const gray = colours(PALETTES.gray);
+  it("step down in lightness from 50 to 950 in every palette but the skins", () => {
     for (const name of NEUTRALS) {
-      const own = colours(PALETTES[name]);
-      for (const step of LIGHT_HALF) {
-        // As a contrast ratio against gray's own step: within 6%.
-        const ratio = contrast(own[step], gray[step]);
-        expect(ratio, `${name} ${step}`).toBeLessThan(1.06);
-      }
+      const levels = PALETTE_STEPS.map((step) => luminance(PALETTES[name].scale[step]));
+      expect([...levels].sort((a, b) => b - a), name).toEqual(levels);
     }
   });
 
@@ -152,69 +153,48 @@ describe("the palettes", () => {
     }
   });
 
-  it("are Chakra's own values in gray, but the light page", () => {
-    expect(PALETTES.gray.ink).toBe("#09090B");
-    expect(PALETTES.gray.card).toBe("#1C1C1E");
-    expect(PALETTES.gray.scale["50"]).toBe("#fafafa");
-    expect(PALETTES.gray.scale["800"]).toBe("#27272a");
-    expect(PALETTES.gray.scale["950"]).toBe("#111111");
+  it("keep the words readable by day: on the page, on a white card and in a well", () => {
+    for (const name of FILLED) {
+      const own = colours(PALETTES[name]);
+      for (const ground of [own.paper, "#ffffff", own["100"]]) {
+        // fg (the ink) and fg.muted (600).
+        expect(contrast(own.ink, ground), `${name} text on ${ground}`).toBeGreaterThan(12);
+        expect(contrast(own["600"], ground), `${name} muted text on ${ground}`).toBeGreaterThan(4.5);
+      }
+    }
   });
 
-  it("draw Outlines' cards as the page: gray's scale, the card the page's colour in both modes (0.166.0)", () => {
-    const { scale, paper, ink, card, outlined } = PALETTES.outlines;
-    expect(outlined).toBe(true);
-    expect(scale).toEqual(PALETTES.gray.scale);
-    // Dark: `bg.surface` is the card, the page the ink. Light: the cards are
-    // Chakra's panel white, so the page is too.
-    expect(card).toBe(ink);
-    expect(ink).toBe(PALETTES.gray.ink);
-    expect(paper).toBe(LIGHT_CARD);
-    expect(paper).toBe("#ffffff");
-    // The outline is all there is: `border.surface` (200 by day, 700 by
-    // night) off the page, and the tiles' wells off the card.
-    expect(contrast(scale["200"], paper), "outline by day").toBeGreaterThan(1.2);
-    expect(contrast(scale["700"], ink), "outline by night").toBeGreaterThan(1.8);
-    expect(contrast(scale["900"], card), "well in a card").toBeGreaterThan(1.1);
-    // And the text on it.
-    expect(contrast(ink, paper), "text by day").toBeGreaterThan(15);
-    expect(contrast(scale["600"], paper), "muted text by day").toBeGreaterThan(7);
-    expect(contrast(scale["50"], card), "text by night").toBeGreaterThan(15);
-    expect(contrast(scale["400"], card), "muted text by night").toBeGreaterThan(7);
-    expect(contrast(scale["500"], card), "subtle text by night").toBeGreaterThan(3.4);
-    // No other palette is outlined.
-    expect(THEME_PALETTES.filter((name) => PALETTES[name].outlined)).toEqual(["outlines"]);
+  it("keep the words readable on the page by night", () => {
+    for (const name of FILLED) {
+      const own = colours(PALETTES[name]);
+      expect(contrast(own["50"], own.ink), `${name} text`).toBeGreaterThan(12);
+      expect(contrast(own["400"], own.ink), `${name} muted text`).toBeGreaterThan(5.5);
+    }
   });
 
-  it("press Embossed's cards into the page: gray's scale, a page with body to it, the cards its floor by night (0.168.0)", () => {
-    const { scale, paper, ink, card, embossed, outlined } = PALETTES.embossed;
-    expect(embossed).toBe(true);
-    expect(outlined).toBeUndefined();
-    expect(scale).toEqual(PALETTES.gray.scale);
-    // By day the cards keep their white (`bg.surface` is the panel's), so
-    // what Chakra draws on a white card still shows; the page is deeper than
-    // gray's, for the recess to have an edge, and still lighter than the
-    // borders drawn on it.
-    expect(contrast(paper, LIGHT_CARD), "page under the cards by day").toBeGreaterThan(1.15);
-    expect(luminance(paper), "deeper than gray's page").toBeLessThan(luminance(PALETTES.gray.paper));
-    expect(luminance(paper), "lighter than a border").toBeGreaterThan(luminance(scale["200"]));
-    // By night the one palette whose cards are darker than its page, with
-    // the tiles' wells (900) standing back up from them.
-    expect(luminance(card), "card under the page").toBeLessThan(luminance(ink));
-    expect(contrast(ink, card), "card in the page by night").toBeGreaterThan(1.12);
-    expect(luminance(scale["900"]), "tile on the card").toBeGreaterThan(luminance(card));
-    expect(contrast(scale["700"], card), "card border").toBeGreaterThan(1.8);
-    // The text: on the white cards and the page by day, on the cards and the
-    // page by night (fg, fg.muted, and the cards' faintest).
-    expect(contrast(ink, LIGHT_CARD), "text by day").toBeGreaterThan(15);
-    expect(contrast(ink, paper), "text on the page by day").toBeGreaterThan(13);
-    expect(contrast(scale["600"], paper), "muted text on the page by day").toBeGreaterThan(6);
-    expect(contrast(scale["50"], card), "text by night").toBeGreaterThan(15);
-    expect(contrast(scale["400"], card), "muted text by night").toBeGreaterThan(7);
-    expect(contrast(scale["500"], card), "subtle text by night").toBeGreaterThan(3.4);
-    expect(contrast(scale["50"], ink), "text on the page by night").toBeGreaterThan(13);
-    expect(contrast(scale["400"], ink), "muted text on the page by night").toBeGreaterThan(5.5);
-    // No other palette is embossed.
-    expect(THEME_PALETTES.filter((name) => PALETTES[name].embossed)).toEqual(["embossed"]);
+  // A button by night was the wells' colour, 1.03:1 on the page: unseen.
+  it("shows Gray's subtle button by night, on the page and on a card", () => {
+    const { night, ink, card } = PALETTES.gray;
+    expect(contrast(night!.subtle!, ink), "on the page").toBeGreaterThan(1.15);
+    expect(contrast(night!.subtle!, card), "on a card").toBeGreaterThan(1.15);
+  });
+
+  // 0.195.0, the user: "make gray use the same gray pallet as the Claude app".
+  it("are the Claude app's grays in Gray", () => {
+    expect(PALETTES.gray.paper).toBe("#f8f8f6");
+    expect(PALETTES.gray.ink).toBe("#1f1f1e");
+    expect(PALETTES.gray.card).toBe("#2c2c2a");
+    expect(PALETTES.gray.night).toEqual({ subtle: "#373734", hover: "#444341", tile: "#1f1f1e", panel: "#2c2c2a" });
+    expect(PALETTE_STEPS.map((step) => PALETTES.gray.scale[step])).toEqual([
+      "#f8f8f6", "#f4f4f1", "#e6e5e0", "#d2d1c6", "#a6a59b", "#888681", "#6e6c68", "#51504d", "#373734", "#1d1d1b", "#121212",
+    ]);
+  });
+
+  // …"and the same border radius as form and selected elemnts as claude code app".
+  it("have the Claude app's corners in Gray, Apple Home's and Jurassic Park's their own", () => {
+    expect(PALETTES.gray.corners).toEqual({ sm: "0.5rem", surface: "0.75rem", float: "0.75rem" });
+    expect(PALETTES.apple.corners).toEqual({ sm: "1rem", surface: "2rem" });
+    expect(PALETTES.jurassic.corners).toEqual({ sm: "0px", surface: "0px" });
   });
 
   // 0.188.0, the user: "create a new theme that looks like the Apple home app".
@@ -230,13 +210,11 @@ describe("the palettes", () => {
     const onCard = (mode: "light" | "dark") => points(mode).map((p) => over(glass.card[mode], p));
     const least = (text: string, grounds: string[]) => Math.min(...grounds.map((g) => contrast(text, g)));
 
-    it("is gray's scale under glass on a wallpaper: neither outlined nor pressed in, with corners of its own", () => {
+    it("is Chakra's gray scale under glass on a wallpaper, with corners of its own", () => {
       expect(apple.label).toBe("Apple Home");
-      expect(apple.scale).toEqual(PALETTES.gray.scale);
-      expect(apple.outlined).toBeUndefined();
-      expect(apple.embossed).toBeUndefined();
+      expect(PALETTE_STEPS.map((step) => apple.scale[step])).toEqual(ZINC);
       expect(THEME_PALETTES.filter((name) => PALETTES[name].glass)).toEqual(["apple"]);
-      expect(THEME_PALETTES.filter((name) => PALETTES[name].corners)).toEqual(["apple", "jurassic", "skynet"]);
+      expect(THEME_PALETTES.filter((name) => PALETTES[name].corners)).toEqual(["gray", "apple", "jurassic"]);
     });
 
     it("draws with glass: every material translucent, by day and by night, the wallpaper's wash opaque under its glows", () => {
@@ -437,8 +415,8 @@ describe("the palettes", () => {
       const rems = (v: string) => parseFloat(v);
       expect(sm).toMatch(/^[\d.]+rem$/);
       expect(surface).toMatch(/^[\d.]+rem$/);
-      // Rounder than the theme's own: 0.25rem and 0.75rem.
-      expect(rems(sm)).toBeGreaterThan(0.25);
+      // Rounder than Gray's: 0.5rem and 0.75rem.
+      expect(rems(sm)).toBeGreaterThan(0.5);
       expect(rems(surface)).toBeGreaterThan(0.75);
       // A card's padding: 1rem above a phone, 0.75rem on one.
       expect(rems(sm)).toBeLessThanOrEqual(rems(surface) - 1);
@@ -457,13 +435,11 @@ describe("the palettes", () => {
     // Each page's ground, its brightest and darkest places among them.
     const PAGE = {
       jurassic: { light: ["#a9a9a9"], dark: ["#8d8d8d"] },
-      skynet: { light: ["#fff7f6", "#fbe6e3", "#f2d2ce"], dark: ["#210404", "#0d0101", "#040000"] },
     };
 
-    it("are Jurassic Park and SKYNET, named so, with square corners and a skin each", () => {
-      expect(SKIN_PALETTES).toEqual(["jurassic", "skynet"]);
+    it("is Jurassic Park, named so, with square corners and a skin", () => {
+      expect(SKIN_PALETTES).toEqual(["jurassic"]);
       expect(PALETTES.jurassic.label).toBe("Jurassic Park");
-      expect(PALETTES.skynet.label).toBe("SKYNET");
       for (const name of SKIN_PALETTES) {
         expect(PALETTES[name].corners, name).toEqual({ sm: "0px", surface: "0px" });
         expect(SKINS[name], name).toBeDefined();
@@ -472,7 +448,7 @@ describe("the palettes", () => {
     });
 
     it("reads its words on its page and on a card's face, by day and by night", () => {
-      for (const name of ["jurassic", "skynet"] as const) {
+      for (const name of ["jurassic"] as const) {
         const { tokens } = SKINS[name]!;
         for (const mode of ["light", "dark"] as const) {
           const pages = PAGE[name][mode];
@@ -500,7 +476,7 @@ describe("the palettes", () => {
     });
 
     it("reads a badge in every status colour", () => {
-      for (const name of ["jurassic", "skynet"] as const) {
+      for (const name of ["jurassic"] as const) {
         const { tokens } = SKINS[name]!;
         for (const mode of ["light", "dark"] as const) {
           const face = over(hexOf(tokens["bg.surface"][mode]), PAGE[name][mode][1] ?? PAGE[name][mode][0]);
@@ -512,29 +488,15 @@ describe("the palettes", () => {
       }
     });
 
-    it("gives SKYNET one hue: every status colour the HUD's red", () => {
-      const { tokens } = SKINS.skynet!;
-      for (const hue of ["red", "orange", "yellow", "green", "teal", "blue", "cyan", "purple", "pink", "brand"]) {
-        for (const part of ["solid", "fg", "subtle", "muted", "emphasized", "focusRing", "border"]) {
-          const { light, dark } = tokens[`${hue}.${part}`];
-          expect(light, `${hue}.${part}`).toMatch(/^#b00d06/);
-          expect(dark, `${hue}.${part}`).toMatch(/^#ff3b30/);
-        }
-      }
-    });
-
-    it("styles a part by each skin's conditions, and nothing for a palette without one", () => {
-      expect(Object.keys(skin("page"))).toEqual(["_skynetLight", "_skynetDark"]);
-      expect(Object.keys(skin("card"))).toEqual(["_jurassic", "_skynet"]);
-      expect(Object.keys(skin("overlay"))).toEqual(["_skynetLight", "_skynetDark"]);
+    it("styles a part by the skin's conditions, and nothing for a palette without one", () => {
+      expect(Object.keys(skin("card"))).toEqual(["_jurassic"]);
       for (const name of THEME_PALETTES.filter((n) => !PALETTES[n].skin)) {
-        for (const part of ["page", "card", "overlay", "toaster"] as const) {
+        for (const part of ["card", "button", "sheet", "menu"] as const) {
           expect(Object.keys(skin(part)).join(), name).not.toContain(name);
           expect(drawsPart(name, part), `${name} ${part}`).toBe(false);
         }
       }
-      expect(drawsPart("skynet", "overlay")).toBe(true);
-      expect(drawsPart("jurassic", "overlay")).toBe(false);
+      expect(drawsPart("jurassic", "card")).toBe(true);
     });
   });
 
@@ -559,6 +521,11 @@ describe("the palettes", () => {
     // stored it launches in Gray.
     expect(html).not.toContain('"sand"');
     expect(html).not.toContain('"slate"');
+    expect(html).not.toContain('"skynet"');
+    expect(html).not.toContain('"outlines"');
+    expect(html).not.toContain('"embossed"');
+    expect(html).not.toContain('data-palette="outlines"');
+    expect(html).not.toContain('data-palette="embossed"');
   });
 
   // 0.189.0, the user: "Make color theme default to Apple home theme"
@@ -571,6 +538,9 @@ describe("the palettes", () => {
     // A name that is a palette no more is Gray, as it has been — not the default.
     expect(FORMER_PALETTE).toBe("gray");
     expect(paletteOf("sand")).toBe("gray");
+    expect(paletteOf("skynet")).toBe("gray");
+    expect(paletteOf("outlines")).toBe("gray");
+    expect(paletteOf("embossed")).toBe("gray");
     expect(paletteOf("")).toBe("gray");
     // index.html's early script: the same default, a stored Gray worn, and
     // any other stored name Gray.

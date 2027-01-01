@@ -146,7 +146,7 @@ function loadFrames(): ThemeChoice {
 /**
  * This device's own theme. A device from before 0.148.0 keeps what it showed
  * — the frames' theme it had stored — and a new one follows its system in
- * the default palette (Embossed since 0.176.0, Gray before); either is saved
+ * the default palette (Apple Home since 0.189.0); either is saved
  * at once, so a later change of the frames', or of the default, doesn't move
  * it.
  */

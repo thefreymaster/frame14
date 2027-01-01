@@ -17,7 +17,7 @@ import {
   TILE_RING_WIDTH,
   tileRing,
 } from "../../src/lib/hvac";
-import { CARD_TILE_CORNER, TILE_CORNER, TILE_HELD } from "../../src/lib/floatingSurface";
+import { CARD_TILE_CORNER, TILE_CORNER } from "../../src/lib/floatingSurface";
 
 const unit = (over: Partial<HomeClimate> = {}): HomeClimate => ({
   entity_id: "climate.test",
@@ -265,7 +265,7 @@ describe("displayClimateName", () => {
 describe("tileRing", () => {
   const layers = (shadow: string) => shadow.split(/,(?![^(]*\))/).map((l) => l.trim());
   // The ring's shadow is what the tile's own edge leaves of its width: the
-  // theme's `edge`, 1px, or none where buttons stand up (Embossed, 0.171.2).
+  // theme's `edge`, 1px, or none where tiles are glass (Apple Home).
   const rim = `calc(${TILE_RING_WIDTH} - var(--chakra-border-widths-edge))`;
 
   it("on: the border in the ring's colour and the rest of its width inside it, on a corner that much rounder", () => {
@@ -316,30 +316,12 @@ describe("tileRing", () => {
     });
   });
 
-  it("lists what the tile casts after the ring: the layer that is nothing outside Embossed, and the recess's lip while held", () => {
+  it("is the ring alone: no shadow cast after it, no layer behind the content", () => {
     for (const on of [true, false]) {
-      // Through `--tile-drop`, which the tile's `pressable` sets while it is
-      // held (TILE_HELD): pushed in, where it stood up.
-      expect(tileRing(on, "red").boxShadow).toMatch(/ (red|transparent), var\(--tile-drop, var\(--chakra-shadows-raised-edge\)\)$/);
+      const ring = tileRing(on, "red");
+      expect(layers(ring.boxShadow)).toHaveLength(1);
+      expect(ring).not.toHaveProperty("_before");
     }
-    expect(TILE_HELD).toEqual({ "--tile-drop": "shadows.recess.edge", "--tile-face": "shadows.recess.shade" });
-  });
-
-  it("starts the layer it is pushed in on where the ring ends, under what the tile holds", () => {
-    const on = tileRing(true, "red");
-    const off = tileRing(false, "red");
-    // Nothing on it at rest (no bevel, 0.171.2); the recess's shade while held.
-    const face = "var(--tile-face, none)";
-    expect(on._before).toMatchObject({ inset: rim, borderRadius: TILE_CORNER, boxShadow: face, zIndex: -1 });
-    expect(off._before).toMatchObject({
-      inset: "0px",
-      borderRadius: `calc(${TILE_CORNER} - var(--chakra-border-widths-edge))`,
-      boxShadow: face,
-      zIndex: -1,
-    });
-    expect(on._before).not.toHaveProperty("bg");
-    // A layer behind the content needs the tile to hold it.
-    expect(on.isolation).toBe("isolate");
   });
 
   it("names what the tile animates, for its transition list — its face and words with its ring", () => {

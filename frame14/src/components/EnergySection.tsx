@@ -123,9 +123,6 @@ export function EnergySection({
               align="stretch"
               data-fit-row="block"
               css={skin("energyToday")}
-              // The share of the day's use, in twentieths as a percentage,
-              // for a skin's meter.
-              style={{ "--meter": Math.min(100, Math.round(pct / 5) * 5) } as React.CSSProperties}
             >
               <Stack gap="1" justify="center" flexShrink={0} data-energy-share="">
                 <Text

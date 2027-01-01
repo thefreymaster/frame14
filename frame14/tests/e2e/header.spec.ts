@@ -618,8 +618,8 @@ test("on a phone the header's fit follows a theme whose buttons are another size
     }));
   await expect.poll(fit).toEqual({ fit: "icon", inside: true });
   const row = page.getByRole("radiogroup", { name: "Theme" });
-  await row.getByText("SKYNET", { exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-palette", "skynet");
+  await row.getByText("Jurassic Park", { exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "jurassic");
   await expect.poll(fit).toEqual({ fit: "tight", inside: true });
   await row.getByText("Gray", { exact: true }).click();
   await expect.poll(fit).toEqual({ fit: "icon", inside: true });

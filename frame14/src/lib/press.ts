@@ -19,7 +19,7 @@ import { hapticTick } from "./haptics";
  *   quickest tap: the press is held MIN_PRESS_MS at least;
  * - **further than before** (PRESS_SCALE: a button most, a whole card least —
  *   the same travel reads as less on a bigger thing), shaded along its top
- *   edge as a recess is (the theme's `press` shadow);
+ *   edge (the theme's `press` shadow);
  * - and **springs back** when let go (PRESS_OUT_MS, a little past flat and
  *   back).
  *
@@ -229,9 +229,6 @@ const SPRING = "cubic-bezier(0.3, 1.9, 0.5, 1)";
  * edge, on `::after`: for anything with a face to shade — not a bare icon or
  * a label with no box round it. It needs the element positioned.
  *
- * `held` is anything else the element wears while it is down — a raised
- * button losing the shadow it stands on (Embossed).
- *
  * The scale is the `scale` property, not a transform, so it composes with
  * whatever transform the element already has (a card being dragged).
  */
@@ -240,11 +237,9 @@ export function pressable(
   {
     shade = true,
     also = [],
-    held: whileHeld,
   }: {
     shade?: boolean;
     also?: readonly Tween[];
-    held?: SystemStyleObject;
   } = {},
 ): SystemStyleObject {
   const tweens: Tween[] = [
@@ -259,7 +254,6 @@ export function pressable(
       .map(([, , easing]) => easing ?? "ease")
       .join(", "),
     [held]: {
-      ...whileHeld,
       scale: String(PRESS_SCALE[depth]),
       "--press-ms": `${PRESS_IN_MS}ms`,
       "--press-ease": PUSH,

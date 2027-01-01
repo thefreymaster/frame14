@@ -73,6 +73,20 @@ export function screenEntityFrom(value) {
   return "";
 }
 
+/**
+ * The song at Home's top (0.195.0, `music_player_entity`): the Music
+ * Assistant player whose Apple Music song and artist the chip shows. A media
+ * player's id, else "" — no chip.
+ */
+export function musicPlayerFrom(value) {
+  if (typeof value !== "string") return "";
+  const id = value.trim();
+  if (!id) return "";
+  if (/^media_player\.[a-z0-9_]+$/.test(id)) return id;
+  console.warn(`[entities] music_player_entity "${id}" isn't a media player: no Music chip`);
+  return "";
+}
+
 function loadEntities() {
   // HA addon: read entity config from options.json, which the Supervisor
   // always writes. Any option may be left empty, the weather's too (0.159.0;
@@ -110,6 +124,7 @@ function loadEntities() {
       vacuums: options.vacuum_entities ?? [],
       fans: options.fan_entities ?? [],
       mediaPlayer: options.media_player_entity ?? "",
+      musicPlayer: musicPlayerFrom(options.music_player_entity),
       printer: options.printer_status_entity ?? "",
       teamTracker: options.team_tracker_entities ?? [],
       person: options.person_entity ?? "",
@@ -145,6 +160,7 @@ function loadEntities() {
       vacuums: frame14.vacuums ?? [],
       fans: frame14.fans ?? [],
       mediaPlayer: frame14.mediaPlayer ?? "",
+      musicPlayer: musicPlayerFrom(frame14.musicPlayer),
       printer: frame14.printer ?? "",
       teamTracker: frame14.teamTracker ?? [],
       person: frame14.person ?? "",
@@ -174,6 +190,7 @@ function loadEntities() {
     vacuums: [],
     fans: [],
     mediaPlayer: "",
+    musicPlayer: "",
     printer: "",
     teamTracker: [],
     person: "",

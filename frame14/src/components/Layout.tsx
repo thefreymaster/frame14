@@ -9,7 +9,6 @@ import { DoorbellCard } from "./DoorbellCard";
 import { useDesktop } from "../hooks/useDesktop";
 import { StatusBanner } from "./StatusBanner";
 import { Wallpaper } from "./Wallpaper";
-import { SkinOverlay } from "./SkinOverlay";
 import { VoiceAssistButton } from "./VoiceAssistButton";
 import { ChatButton } from "./ChatButton";
 import { VoiceAssistOverlay } from "./VoiceAssistOverlay";
@@ -149,9 +148,6 @@ export function Layout() {
     <>
       {/* Behind everything, where the palette has one (Apple Home). */}
       <Wallpaper />
-      {/* Over everything, where a skin lays something there — not over a
-          black screen, which its faint day lines would tint. */}
-      {!isBlank && <SkinOverlay />}
       <SocketViewListener />
       <ScreenListener />
 

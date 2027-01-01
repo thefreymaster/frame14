@@ -5,7 +5,6 @@ import { Board } from "../components/Board";
 import { PageTransition } from "../components/PageTransition";
 import { useDesktop } from "../hooks/useDesktop";
 import { HERO_SUFFIX_SIZE, HERO_TEXT, HOME_HERO_INSET } from "../lib/hero";
-import { skin } from "../lib/skins";
 
 type ClockStyle = "analog" | "digital";
 
@@ -238,7 +237,7 @@ function DigitalClock({ framed }: { framed: boolean }) {
       px={framed ? undefined : HOME_HERO_INSET}
       css={{ containerType: "inline-size" }}
     >
-      <Text {...HERO_TEXT} color="fg" css={skin("clockFigure")} data-clock-digital="">
+      <Text {...HERO_TEXT} color="fg">
         <NumberFlow
           digits={{ 2: { max: 2 } }}
           value={hours}

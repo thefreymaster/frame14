@@ -46,9 +46,6 @@ describe("PaletteSwatch", () => {
       const chip = container.querySelector(`[data-palette-swatch="${palette}"]`);
       expect(chip, palette).not.toBeNull();
       const image = getComputedStyle(chip as Element).backgroundImage;
-      if (PALETTES[palette].outlined) return image;
-      // A dimple, not a split chip: told apart by its shade (below).
-      if (PALETTES[palette].embossed) return getComputedStyle(chip as Element).boxShadow;
       // A skin's own drawing (below).
       if (PALETTES[palette].skin) return ruleValue(chip as Element, "background-image");
       // A wallpaper, not a split chip (below).
@@ -58,47 +55,6 @@ describe("PaletteSwatch", () => {
       return image;
     });
     expect(new Set(chips).size).toBe(THEME_PALETTES.length);
-  });
-
-  it("shows Outlines as what it draws: an empty ring, not gray's chip again (0.166.0)", () => {
-    const { container } = renderWithProviders(
-      <>
-        <PaletteSwatch palette="gray" />
-        <PaletteSwatch palette="outlines" />
-      </>,
-    );
-    const ring = container.querySelector('[data-palette-swatch="outlines"]') as Element;
-    const gray = container.querySelector('[data-palette-swatch="gray"]') as Element;
-    expect(ring).toHaveAttribute("data-outlined");
-    expect(gray).not.toHaveAttribute("data-outlined");
-    // Nothing filled in, and a heavier edge than a filled chip's hairline.
-    expect(getComputedStyle(ring).backgroundImage).not.toContain("gradient");
-    expect(getComputedStyle(gray).backgroundImage).toContain("gradient");
-    expect(ruleBorderWidth(ring)).toBe("2px");
-    expect(ruleBorderWidth(gray)).toBe("1px");
-    expect(getComputedStyle(ring).borderColor).toBe(rgb(PALETTES.outlines.scale["400"]));
-  });
-
-  it("shows Embossed as what it draws: a dimple, shaded inside its top edge, not gray's chip again (0.168.0)", () => {
-    const { container } = renderWithProviders(
-      <>
-        <PaletteSwatch palette="gray" />
-        <PaletteSwatch palette="embossed" />
-      </>,
-    );
-    const dimple = container.querySelector('[data-palette-swatch="embossed"]') as Element;
-    const gray = container.querySelector('[data-palette-swatch="gray"]') as Element;
-    expect(dimple).toHaveAttribute("data-embossed");
-    expect(dimple).not.toHaveAttribute("data-outlined");
-    expect(gray).not.toHaveAttribute("data-embossed");
-    // One flat step of the palette, pressed in: an inner shadow, no split.
-    const drawn = getComputedStyle(dimple);
-    expect(drawn.backgroundImage).not.toContain("gradient");
-    expect(drawn.backgroundColor).toBe(rgb(PALETTES.embossed.scale["300"]));
-    expect(drawn.boxShadow).toContain("inset");
-    expect(getComputedStyle(gray).boxShadow).not.toContain("inset");
-    // A filled chip's hairline edge, not the ring's.
-    expect(ruleBorderWidth(dimple)).toBe("1px");
   });
 
   it("shows Apple Home as what it draws: its wallpaper, glows over a wash, not gray's chip again (0.188.0)", () => {
@@ -111,8 +67,6 @@ describe("PaletteSwatch", () => {
     const chip = container.querySelector('[data-palette-swatch="apple"]') as Element;
     const gray = container.querySelector('[data-palette-swatch="gray"]') as Element;
     expect(chip).toHaveAttribute("data-glass");
-    expect(chip).not.toHaveAttribute("data-outlined");
-    expect(chip).not.toHaveAttribute("data-embossed");
     expect(gray).not.toHaveAttribute("data-glass");
     // The day's wallpaper, whose glows are its colours at their clearest:
     // a radial gradient a glow over the wash's linear one, in its colours
@@ -124,23 +78,15 @@ describe("PaletteSwatch", () => {
     for (const stop of day.wash) expect(drawn).toContain(rgb(stop));
     expect(wallpaperImage(day)).toContain(day.wash[0]);
     expect(ruleValue(gray, "background-image")).not.toContain("radial-gradient");
-    // A filled chip's hairline edge, not the ring's.
+    // A filled chip's hairline edge.
     expect(ruleBorderWidth(chip)).toBe("1px");
   });
 
-  it("shows the skins as small squares of their own: a grey panel with a pane and a lemon bar, red glass with a reticle", () => {
-    const { container } = renderWithProviders(
-      <>
-        <PaletteSwatch palette="jurassic" />
-        <PaletteSwatch palette="skynet" />
-      </>,
-    );
+  it("shows the skin as a small square of its own: a grey panel with a pane and a lemon bar", () => {
+    const { container } = renderWithProviders(<PaletteSwatch palette="jurassic" />);
     const park = container.querySelector('[data-palette-swatch="jurassic"]') as Element;
-    const hud = container.querySelector('[data-palette-swatch="skynet"]') as Element;
-    for (const chip of [park, hud]) expect(chip).toHaveAttribute("data-skin");
+    expect(park).toHaveAttribute("data-skin");
     expect(ruleValue(park, "background-image")).toContain(rgb("#f0fc60"));
     expect(ruleValue(park, "background-image")).toContain(rgb("#000000"));
-    expect(ruleValue(hud, "background-image")).toContain("data:image/svg+xml");
-    expect(ruleValue(hud, "background-image")).toContain("radial-gradient");
   });
 });

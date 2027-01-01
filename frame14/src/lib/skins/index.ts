@@ -6,14 +6,12 @@
 import type { SystemStyleObject } from "@chakra-ui/react";
 import { PALETTES, SKIN_PALETTES, type ThemePalette } from "../themePalettes";
 import { jurassicPark } from "./jurassicPark";
-import { skynet } from "./skynet";
 import type { Skin, SkinPartName } from "./types";
 
 export type { Skin, SkinPart, SkinPartName, SkinValue } from "./types";
 
 export const SKINS: Partial<Record<ThemePalette, Skin>> = {
   jurassic: jurassicPark,
-  skynet,
 };
 
 /**

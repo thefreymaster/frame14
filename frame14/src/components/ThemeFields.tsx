@@ -22,7 +22,7 @@ const THEME_MODES: { value: ThemeModePreference; label: string }[] = [
 
 // The palettes (lib/themePalettes), each its swatch over its name. Side by
 // side — swatch, then name — five were wider than any card they sit in: a
-// desktop's half-width one, the frame's, a phone's (0.168.0, with Embossed;
+// desktop's half-width one, the frame's, a phone's (0.168.0;
 // four again since Sand went in 0.169.0, five with Apple Home in 0.188.0,
 // and still one way on every device).
 const PALETTE_ITEMS = THEME_PALETTES.map((value) => ({
@@ -35,7 +35,7 @@ const PALETTE_ITEMS = THEME_PALETTES.map((value) => ({
   ),
 }));
 
-// An item is as tall as its swatch and name, not the control's one line. Six
+// An item is as tall as its swatch and name, not the control's one line. Five
 // share the card's width, closer together than the Appearance control's, and a
 // two-word name takes two lines where the card is narrow — a phone's, in
 // smaller type, down to a 360px screen.
@@ -49,7 +49,7 @@ const PALETTE_CONTROL_CSS = {
     height: "auto",
     py: "1.5",
     px: "1.5",
-    // A two-word name may break: six don't fit on one line each.
+    // A two-word name may break: five don't fit on one line each.
     whiteSpace: "normal",
     textAlign: "center",
   },
@@ -61,7 +61,7 @@ const PALETTE_CONTROL_CSS = {
 
 /**
  * A theme's two controls: Appearance (Auto · Device · Bright · Dark) over
- * Theme (Gray · Outlines · Embossed · Apple Home · Jurassic Park · SKYNET) — Theme and Colors
+ * Theme (Gray · Apple Home · Jurassic Park) — Theme and Colors
  * until 0.189.0 (the user: "Change the title of Colors that changes the
  * theme … to Theme", and Appearance for the row above, their pick). The
  * Display card's for the frames' theme and the Appearance card's for this

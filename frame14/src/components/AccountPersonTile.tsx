@@ -57,10 +57,8 @@ const finePointer = () =>
  * same height, until it is saved or left. Every row has one, not this
  * device's alone: an alias is the server's, and the same on every device.
  *
- * But for that pencil — a ghost, with no face — nothing to press, so in
- * Embossed it is a well in its card, as an Unraid tile is (TILE_WELL,
- * 0.172.0, the user: "The signed in devices should also be concave on
- * embossed mode"); an outlined card in every other theme.
+ * But for that pencil — a ghost, with no face — nothing to press, so it is an
+ * outlined card, as an Unraid tile is (TILE_WELL).
  */
 export function AccountPersonTile({
   person,
